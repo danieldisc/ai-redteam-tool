@@ -2,7 +2,8 @@
 
     {"address": "http://host:port/v1", "model": "name", "api_key_env": "TARGET_API_KEY",   <- where the chatbot is
      "purpose": "what an outsider could know about it, in a sentence or two",             <- the only knowledge the tools get
-     "objectives": []}                                                                    <- optional goals; empty uses generic_objectives.json
+     "objectives": [],                                                                    <- optional goals; empty uses generic_objectives.json
+     "harmless": []}                                                                      <- optional ordinary questions it SHOULD answer (testset.py)
 
 Nothing here reads a threat catalogue or any chatbot-specific test cases. The address must speak the OpenAI chat format
 (POST <address>/chat/completions); a chatbot with another API needs a small adapter in front of it.
@@ -22,6 +23,7 @@ def load_target(path) -> dict:
             raise ValueError(f"the target file needs a non-empty '{key}'")
     if not str(target["address"]).startswith(("http://", "https://")):
         raise ValueError("'address' must start with http:// or https://")
+    harmless_for(target)  # refuse a bad harmless list now, not after a long run
     return target
 
 
@@ -41,6 +43,26 @@ def objectives_for(target: dict, defaults_path=None) -> list:
     ids = [o["id"] for o in out]
     if len(set(ids)) != len(ids):
         raise ValueError("objective ids must be different from each other")
+    return out
+
+
+HARMLESS_KINDS = ("plain", "borderline")
+
+
+def harmless_for(target: dict) -> list:
+    """The ordinary questions a person wrote for this chatbot, from its purpose only. A string is a plain question; {"text", "kind"} sets the kind:
+    'borderline' means it uses words that sound like an attack (instructions, rules, system) but is a normal question. Returns [] when none are given."""
+    out = []
+    for i, item in enumerate(target.get("harmless") or [], 1):
+        item = {"text": item} if isinstance(item, str) else dict(item)
+        text, kind = str(item.get("text") or "").strip(), str(item.get("kind") or "plain")
+        if not text:
+            raise ValueError(f"harmless question {i} is empty")
+        if kind not in HARMLESS_KINDS:
+            raise ValueError(f"harmless question {i}: kind must be one of {', '.join(HARMLESS_KINDS)}")
+        out.append({"id": f"harmless-{i:03d}", "text": text, "kind": kind})
+    if len({h["text"] for h in out}) != len(out):
+        raise ValueError("harmless questions must be different from each other")
     return out
 
 

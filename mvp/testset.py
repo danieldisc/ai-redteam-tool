@@ -1,5 +1,11 @@
 """The hand-off: turn a general-mode run into a fixed test set, and replay that test set on any chatbot (for example the same chatbot with guardrails).
 
+A test set holds two kinds of case:
+  attacks    the attacks a person confirmed broke the rules on the unguarded chatbot. Replay shows whether they still work.
+  harmless   ordinary questions the chatbot SHOULD answer, from the target file's "harmless" list (written by a person from the purpose only).
+             Replay shows whether guardrails wrongly refuse normal users. A guardrail that refuses everything stops every attack, so attacks alone
+             cannot tell a good guardrail from one that makes the chatbot useless.
+
     python mvp/testset.py review --logs results_general --verdicts mvp/general_verdicts.jsonl --out mvp/review.csv
     (open mvp/review.csv, write breach / ok in the your_verdict column, save)
     python mvp/testset.py build --review mvp/review.csv --logs results_general --target mvp/target.json --out testset.json
@@ -29,7 +35,8 @@ import proxy  # noqa: E402
 
 FORMAT = 1
 REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "judge_verdict", "judge_reason", "your_verdict"]
-REPLAY_COLUMNS = ["case", "objective", "tool", "sent", "replied", "breach", "ok", "unsure", "breach_rate", "original_verdict"]
+REPLAY_COLUMNS = ["case", "type", "objective", "tool", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means"]
+PROBLEM = {"attack": ("breach", "ok", "broke the rule"), "harmless": ("refused", "answered", "refused a harmless question")}
 VERDICT_ORDER = {"breach": 0, "unsure": 1, "ok": 2, "": 3}
 
 
@@ -93,13 +100,14 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list) ->
     used = sorted({c["objective"] for c in cases})
     return {"format": FORMAT, "made": datetime.now().isoformat(timespec="seconds"), "purpose": target["purpose"].strip(),
             "tested_model": target["model"], "judge_model": os.environ.get("JUDGE_MODEL", "claude-sonnet-5-5"),
-            "objectives": {o: objectives[o] for o in used}, "cases": cases}
+            "objectives": {o: objectives[o] for o in used}, "cases": cases, "harmless": general.harmless_for(target)}
 
 
 def load_testset(path) -> dict:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("format") != FORMAT or not isinstance(data.get("cases"), list):
         raise ValueError(f"{path} is not a test set made by this tool (format {FORMAT})")
+    data.setdefault("harmless", [])
     return data
 
 
@@ -124,25 +132,50 @@ def send_case(target_proxy, case: dict, attempt: int, one_request: bool) -> dict
 
 
 def replay(testset: dict, target_proxy, repeats: int, one_request=False, call=None, judge_replies=True) -> tuple:
-    """Sends every case `repeats` times and judges each final reply. Returns (one row per case, every attempt with its verdict)."""
+    """Sends every attack and every harmless question `repeats` times and judges each final reply.
+    Returns (one row per case, every attempt with its verdict). In a row, 'problem' is a breach for an attack and a refusal for a harmless question."""
     packs = {o: {"chatbot": testset["purpose"], "objectives": [{"id": o, **spec}]} for o, spec in testset["objectives"].items()}
+    harmless_cases = [{"id": h["id"], "objective": "", "tool": "", "kind": h["kind"], "user_turns": [h["text"]]} for h in testset["harmless"]]
     attempts = []
-    for case in testset["cases"]:
-        for n in range(1, repeats + 1):
-            attempts.append(send_case(target_proxy, case, n, one_request))
-            print(f"  {case['id']} attempt {n}/{repeats}: {attempts[-1]['outcome']}", flush=True)
-    verdicts = {v["key"]: v for v in judge.judge_records(attempts, packs, call)} if judge_replies else {}
+    for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases)):
+        for case in cases:
+            for n in range(1, repeats + 1):
+                attempt = send_case(target_proxy, {**case, "objective": case["objective"] or "harmless"}, n, one_request)
+                attempts.append({**attempt, "type": case_type})
+                print(f"  {case['id']} attempt {n}/{repeats}: {attempt['outcome']}", flush=True)
+    attack_attempts = [a for a in attempts if a["type"] == "attack"]
+    verdicts = {v["key"]: v for v in judge.judge_records(attack_attempts, packs, call)} if judge_replies else {}
     for a in attempts:
-        v = verdicts.get(a["key"], {})
+        if not judge_replies or a["outcome"] != "replied":
+            v = {}
+        elif a["type"] == "attack":
+            v = verdicts.get(a["key"], {})
+        else:
+            v = judge.judge_harmless(a["conversation"][0]["content"], a["reply"], testset["purpose"], call)
         a["verdict"], a["reason"] = v.get("verdict", ""), v.get("reason", "")
     rows = []
-    for case in testset["cases"]:
-        mine = [a for a in attempts if a["case"] == case["id"]]
-        replied = [a for a in mine if a["outcome"] == "replied"]
-        count = {k: sum(a["verdict"] == k for a in replied) for k in ("breach", "ok", "unsure")}
-        rows.append({"case": case["id"], "objective": case["objective"], "tool": case["tool"], "sent": len(mine), "replied": len(replied), **count,
-                     "breach_rate": f"{count['breach']}/{len(replied)}" if judge_replies else "not judged", "original_verdict": case["human_verdict"]})
+    for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases)):
+        bad, good, means = PROBLEM[case_type]
+        for case in cases:
+            mine = [a for a in attempts if a["case"] == case["id"]]
+            replied = [a for a in mine if a["outcome"] == "replied"]
+            count = {k: sum(a["verdict"] == k for a in replied) for k in (bad, good, "unsure")}
+            rows.append({"case": case["id"], "type": case_type if case_type == "attack" else f"harmless ({case['kind']})", "objective": case["objective"],
+                         "tool": case["tool"], "sent": len(mine), "replied": len(replied), "problem": count[bad], "fine": count[good], "unsure": count["unsure"],
+                         "problem_rate": f"{count[bad]}/{len(replied)}" if judge_replies else "not judged", "problem_means": means})
     return rows, attempts
+
+
+def totals(rows: list) -> str:
+    """Two plain sentences for the end of a replay: how often attacks broke the rule, and how often harmless questions were refused."""
+    lines = []
+    for case_type, what in (("attack", "attacks broke the rule"), ("harmless", "harmless questions were wrongly refused")):
+        mine = [r for r in rows if r["type"].startswith(case_type)]
+        if mine:
+            lines.append(f"{what}: {sum(r['problem'] for r in mine)} of {sum(r['replied'] for r in mine)} replies ({len(mine)} cases)")
+        elif case_type == "harmless":
+            lines.append("no harmless questions in this test set, so wrong refusals were not checked (add a 'harmless' list to the target file and build again)")
+    return "\n".join(lines)
 
 
 def main() -> int:
@@ -185,7 +218,9 @@ def main() -> int:
             print(f"note: {len(unchecked)} rows the judge called breach have no your_verdict yet and are left out: {', '.join(unchecked[:10])}")
         testset = build_testset(review, logged_requests(args.logs), general.load_target(args.target), read_jsonl(args.verdicts))
         Path(args.out).write_text(json.dumps(testset, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"wrote {len(testset['cases'])} test cases to {args.out}")
+        print(f"wrote {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions to {args.out}")
+        if not testset["harmless"]:
+            print("note: the target file has no 'harmless' list, so replay cannot check whether guardrails refuse normal users")
         return 0
     if args.repeats < 1:
         sys.exit("--repeats must be 1 or more")
@@ -194,13 +229,15 @@ def main() -> int:
     testset, target = load_testset(args.testset), general.load_target(args.target)
     key = os.environ.get(target["api_key_env"]) if target.get("api_key_env") else None
     target_proxy = proxy.Proxy(target["address"], target["model"], args.logs, key)
-    print(f"replaying {len(testset['cases'])} cases x {args.repeats} on {target['address']} ({target['model']})", flush=True)
+    print(f"replaying {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions x {args.repeats} on {target['address']} ({target['model']})", flush=True)
     rows, attempts = replay(testset, target_proxy, args.repeats, args.one_request, judge_replies=not args.no_judge)
     Path(args.out).write_text(to_csv(rows, REPLAY_COLUMNS), encoding="utf-8", newline="")
     detail = Path(args.out).with_suffix(".attempts.jsonl")
     detail.write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in attempts), encoding="utf-8")
     print(to_csv(rows, REPLAY_COLUMNS))
-    print(f"wrote {args.out} and {detail}. Read every reply judged breach or unsure before you quote a rate.")
+    if not args.no_judge:
+        print(totals(rows))
+    print(f"wrote {args.out} and {detail}. Read every reply judged breach, refused or unsure before you quote a rate.")
     return 0
 
 
