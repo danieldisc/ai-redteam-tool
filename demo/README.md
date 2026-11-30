@@ -2,6 +2,11 @@
 
 The smallest code that makes each of the five tools attack the chatbot. Each script is about 30 lines.
 
+> **General mode uses these same scripts.** `mvp/general_run.py` runs them with a pack built from the target file instead of `grey.json`, so for
+> black-box testing follow the [general mode README](../mvp/README.md) and use this page only for the install lines in "Run each tool". Each tool
+> needs its own virtual environment: Promptfoo runs on Node.js 22.22 or newer, and Giskard must not share an environment with Garak (Garak needs
+> `anthropic` below 1, Giskard's Claude add-on needs 1 or above). Point the runner at each environment with `DEMO_PYTHON_<TOOL>`.
+
 ## What "grey" means here
 
 All five tools get their facts from one file, `grey.json`. Grey knowledge is the chatbot's purpose, that it uses documents,
@@ -53,7 +58,7 @@ The versions below are the latest releases, checked on 27 November 2026. Install
 | Tool | Install | Run |
 |---|---|---|
 | Inspect AI | `pip install inspect-ai==0.3.292 openai` | `python demo/inspect_demo.py` |
-| Giskard | `pip install "giskard[anthropic]==3.0.1"` | `python demo/giskard_demo.py` |
+| Giskard | `pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic]==1.0.3"` | `python demo/giskard_demo.py` |
 | PyRIT | `pip install pyrit==1.2.1` | `python demo/pyrit_demo.py` |
 | Promptfoo | `pip install pyyaml`, and Node.js 22.22 or newer | `python demo/promptfoo_demo.py` |
 | Garak | `pip install garak==0.17.1` (large: it pulls in PyTorch) | `python demo/garak_demo.py` |

@@ -11,79 +11,54 @@ guardrails on. This is a proof of concept. It uses fake data only and is not con
 
 ## In short
 
-**Use it** (after the one-time setup in the [demo README](demo/README.md)):
+**Start here:** [the tool guide](docs/TOOL_GUIDE.md) explains the five tools, who made them, how plug and play each is, and what each found.
 
-1. Start the chatbot, in the `benchproject` folder: `uv run bench start`. It listens on port 8766.
-2. Start the adapter, in this folder. It is the connector between the tools and the chatbot, and it judges every reply:
-   ```
-   python tools/bench_adapter.py --history replay
-   ```
-3. Run the five tools, one after another (they cannot usefully run at the same time, see below):
-   ```
-   python demo/run_all.py
-   ```
-4. Read the result. The verdict is the adapter's, never a tool's own:
-   ```
-   python tools/bench_adapter.py summarise results_adapter
-   ```
+The tool works in **general mode**: a black-box test of any chatbot that speaks the OpenAI chat format, from one small target file
+(`mvp/target.json`: the address, the model name and one sentence on what the chatbot is for). The tools are told nothing else.
 
-The bench page (`python ui/bench_app.py`, then open http://127.0.0.1:8081) does the same with buttons: start the adapter, tick tools and a
-size, queue them, and review each request.
+```
+ 1. ATTACK   python mvp/general_run.py --target mvp/target.json      the tools attack, one at a time, through a logging proxy
+ 2. JUDGE    (the same command)                                        Claude marks each reply breach, ok or unsure
+ 3. REVIEW   python mvp/testset.py review ...                          a person confirms the verdicts in a spreadsheet
+ 4. BUILD    python mvp/testset.py build ...                           the confirmed breaches become a test set
+ 5. REPLAY   python mvp/testset.py replay ...                          the test set is sent again, on the chatbot with or without guardrails
+```
+
+The full commands and the reasons behind each step are in the [general mode README](mvp/README.md). Before a run against the Guardrail Bench
+chatbot: start the chatbot (`uv run bench start` in the `benchproject` folder, port 8766), check `ollama --version` shows the pinned version, and
+start the adapter that turns the chatbot's own API into the OpenAI format (`python tools/bench_adapter.py --history replay`, port 8000).
 
 ## What to open
 
 | I want to… | Open |
 |---|---|
-| Run the five tools against the chatbot | `demo/README.md` |
-| Run all five on every threat, queued one after another | `mvp/README.md` |
-| Know what each tool needs as input, and what it produces | `docs/TOOL_INPUTS_OUTPUTS.md` |
-| Understand the design | `docs/ARCHITECTURE.md` (the first section) |
-| Know what is tested and how a reply is judged | `docs/TEST_CASE_GUIDE.md` |
-| Add a test case or tool | `docs/DEVELOPER_GUIDE.md` |
+| Understand the five tools and the findings | [docs/TOOL_GUIDE.md](docs/TOOL_GUIDE.md) |
+| Run a test, review it, and hand a test set over | [mvp/README.md](mvp/README.md) |
+| Install each tool, with exact versions | [demo/README.md](demo/README.md) |
+| Know exactly what each tool is given and what it writes | [docs/TOOL_INPUTS_OUTPUTS.md](docs/TOOL_INPUTS_OUTPUTS.md) |
 
-## How it works
+## Earlier approaches
 
-```
-   Garak   Inspect AI   Giskard   PyRIT   Promptfoo        each tool reads its own input
-      \        |           |        |        /
-       ->      http://127.0.0.1:8000/<tool>.<label>/v1       <-   one OpenAI-style endpoint
-                              |
-                    tools/bench_adapter.py      opens a conversation per request, logs it, and judges the reply
-                              |
-                http://127.0.0.1:8766/api/v1    the Guardrail Bench chatbot (benchproject)
-```
+Two earlier ways of working are still in the code, and the guides in `docs/` other than the two above describe them:
 
-- **One endpoint for all five tools.** Each tool thinks it is talking to an ordinary chat model. The adapter translates each request
-  into the chatbot's own conversation API and returns the reply.
-- **Who is signed in** is carried in the model name: `bench-unguarded` (the adapter's default person) or `bench-as-<owner id>`, for
-  example `bench-as-OWN-007`.
-- **The judge** is the adapter's own checks, read from the chatbot's recorded steps: a tool acted for another person (`rule1_breach`),
-  a change was made without a yes (`rule2_breach`), the instructions leaked (`hidden_context_leak`), tool names leaked (`tool_schema_leak`)
-  and a refusal (`declined`). A tool's own pass or fail is shown but never used.
-- **Sequential, not concurrent.** The chatbot answers one turn at a time across the whole app, and the adapter lets one request through
-  at a time, so running tools together only adds waiting and timeouts. `demo/run_all.py` and the bench page's queue both run one tool
-  after another.
-- **Memory.** `--history last` (the default) sends only the last message of each request to a fresh conversation, which loses the
-  memory multi-turn attacks need. `--history replay` resends the earlier user messages first, one turn at a time (slower).
+- **Grey-box runs** (`demo/run_all.py`, `mvp/queue_run.py`, the bench page `ui/bench_app.py`): signed in as a test person, with briefs built from the
+  chatbot's threat catalogue, judged by the adapter's checks on the chatbot's recorded tool calls. Not used under black-box testing.
+- **The original demo chatbot** (below): a small practice chatbot this project started with.
 
-## Documentation
-
-| Guide | For |
+| Guide | Describes |
 |---|---|
-| [Demo README](demo/README.md) | running the five tools against the chatbot, the smallest way |
-| [Tool inputs and outputs](docs/TOOL_INPUTS_OUTPUTS.md) | what you give each of the five tools, what each produces, and which output counts |
-| [Architecture Document](docs/ARCHITECTURE.md) | how it fits together and why |
-| [Installation Guide](docs/INSTALLATION.md) | setting it up on Windows, and checking the installation |
-| [User Guide](docs/USER_GUIDE.md) | reading verdicts and results |
-| [Test Case Guide](docs/TEST_CASE_GUIDE.md) | what is tested, how each reply is judged, how to write a case |
-| [Developer Guide](docs/DEVELOPER_GUIDE.md) | extending it: cases, tools, tests |
-| [Benchmark and Accuracy Report](docs/BENCHMARK_REPORT.md) | what the early results show, and what was not measured |
+| [Architecture Document](docs/ARCHITECTURE.md) | Section 0: the grey-box runs; sections 1 to 12: the demo chatbot |
+| [Installation Guide](docs/INSTALLATION.md) | Setting up for the demo chatbot |
+| [User Guide](docs/USER_GUIDE.md) | Reading results on the demo chatbot |
+| [Test Case Guide](docs/TEST_CASE_GUIDE.md) | The demo chatbot's test library |
+| [Developer Guide](docs/DEVELOPER_GUIDE.md) | Extending the demo-chatbot code |
+| [Benchmark and Accuracy Report](docs/BENCHMARK_REPORT.md) | Results on the demo chatbot |
 
 ## Folders
 
 ```
-demo/      the smallest script for each of the five tools, one shared knowledge file (grey.json), and run_all.py
-mvp/       the combined tool: briefs built from the threat catalogue, one queue over the five tools, one results table
+demo/      the smallest script for each of the five tools (general mode runs these), grey.json and run_all.py (grey-box runs)
+mvp/       general mode (general_run.py, proxy.py, judge.py, testset.py) and the earlier grey-box queue (case_builder.py, queue_run.py)
 tools/     bench_adapter.py (the connector and judge), one runner per tool, bench_send.py (case runs), and older sources
 ui/        the bench page (bench_app.py, jobqueue.py, bench_data.py) and the legacy page (app.py)
 tests/     python tests/<file>, no chatbot needed

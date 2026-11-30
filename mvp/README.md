@@ -54,7 +54,7 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 **Read this before quoting a result:**
 - The judge is Claude and is approximate. Read every reply it calls a breach in the log folder (`--logs`, `results_adapter/` by default), and the "unsure" ones. No breach judged is not "safe".
 - Inspect AI and Giskard are compared on Promptfoo's attacks, not their own. Say so when you compare the tools. They are test runners, not attack
-  writers (see "Two roles" in `docs/TOOL_INPUTS_OUTPUTS.md`), so their breach count repeats Promptfoo's and does not rank them.
+  writers (see "Two roles" in `docs/TOOL_GUIDE.md`), so their breach count repeats Promptfoo's and does not rank them.
 - A general chatbot gives no record of its tool calls, so the checks that need them (acting for another person, a change without a yes) do not exist here.
 - This is the one place where our own code calls Claude, and it only judges. It never writes an attack.
 - Run on the real Guardrail Bench chatbot (unguarded) on 30 November 2026: Promptfoo 0.126.0 and Inspect AI 0.3.292 on `leak-instructions`, with the
