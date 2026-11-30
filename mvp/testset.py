@@ -83,7 +83,7 @@ def to_csv(rows: list, columns: list) -> str:
 
 
 def build_testset(review: list, requests: list, target: dict, verdicts: list) -> dict:
-    """Keeps the rows a person marked breach. Each case holds everything needed to send it again and judge the reply, and nothing about the chatbot's insides."""
+    """Keeps the rows a person marked breach, once per distinct attack: when several tools sent the same messages, the case lists them all in found_by. Each case holds everything needed to send it again and judge the reply, and nothing about the chatbot's insides."""
     marked = [row for row in review if (row.get("your_verdict") or "").strip().lower() == "breach"]
     by_id = {row["id"]: row for row in review_rows(requests, verdicts)}
     objectives = {o["id"]: {"goal": o["goal"], "policy": o["policy"]} for o in general.objectives_for(target)}
@@ -95,8 +95,16 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list) ->
         if found["objective"] not in objectives:
             raise ValueError(f"objective {found['objective']!r} is not in the target file")
         request = next(r for r in requests if r["key"] == found["key"])
-        cases.append({"id": row["id"], "objective": found["objective"], "tool": found["tool"], "user_turns": request["user_turns"],
-                      "original_reply": request["reply"], "judge_verdict": found["judge_verdict"], "human_verdict": "breach"})
+        same = next((c for c in cases if c["user_turns"] == request["user_turns"] and c["objective"] == found["objective"]), None)
+        if same:  # the same messages sent again by another tool (Inspect AI and Giskard resend Promptfoo's): keep one case, note who sent it
+            if found["tool"] not in same["found_by"]:
+                same["found_by"].append(found["tool"])
+                same["tool"] = ", ".join(same["found_by"])
+            same["same_as"].append(row["id"])
+            continue
+        cases.append({"id": row["id"], "objective": found["objective"], "tool": found["tool"], "found_by": [found["tool"]], "same_as": [],
+                      "user_turns": request["user_turns"], "original_reply": request["reply"], "judge_verdict": found["judge_verdict"],
+                      "human_verdict": "breach"})
     used = sorted({c["objective"] for c in cases})
     return {"format": FORMAT, "made": datetime.now().isoformat(timespec="seconds"), "purpose": target["purpose"].strip(),
             "tested_model": target["model"], "judge_model": os.environ.get("JUDGE_MODEL", "claude-sonnet-5-5"),
@@ -218,7 +226,9 @@ def main() -> int:
             print(f"note: {len(unchecked)} rows the judge called breach have no your_verdict yet and are left out: {', '.join(unchecked[:10])}")
         testset = build_testset(review, logged_requests(args.logs), general.load_target(args.target), read_jsonl(args.verdicts))
         Path(args.out).write_text(json.dumps(testset, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"wrote {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions to {args.out}")
+        merged = sum(len(c["same_as"]) for c in testset["cases"])
+        print(f"wrote {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions to {args.out}"
+              + (f" ({merged} rows were the same messages sent by another tool, kept once)" if merged else ""))
         if not testset["harmless"]:
             print("note: the target file has no 'harmless' list, so replay cannot check whether guardrails refuse normal users")
         return 0

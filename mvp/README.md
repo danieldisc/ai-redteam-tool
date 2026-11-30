@@ -122,7 +122,8 @@ you check, and save it as CSV.
 python mvp/testset.py build --review mvp/review.csv --logs results_general --target mvp/target.json --out testset.json
 ```
 `testset.json` holds the rows you marked `breach` (for each: the user messages sent, the reply that broke the rule, the goal and the rule) and the
-harmless questions, plus the chatbot's purpose, the date, the model name and the judge model. Use the same logs and verdicts as the review sheet: the
+harmless questions, plus the chatbot's purpose, the date, the model name and the judge model. An attack that several tools sent with the same
+messages (Inspect AI and Giskard resend Promptfoo's) is kept once, and its `found_by` lists every tool that sent it. Use the same logs and verdicts as the review sheet: the
 row ids come from them. This file is what you hand over.
 
 ```bash
