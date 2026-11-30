@@ -59,6 +59,7 @@ def run_queue(briefs: list, tools: list, workdir: Path, runner=None) -> list:
             job["exit"] = runner(job, packs[job["brief"]], env)
         except Exception as error:  # a broken tool must not stop the queue
             job["exit"], job["error"] = -1, str(error)
+            print(f"  could not run {job['tool']}: {error}", flush=True)
         job["seconds"] = round(time.time() - started)
         job["status"] = "done" if job["exit"] == 0 else "skipped" if job["exit"] == "skipped" else "failed"
         write_status(status, jobs)
