@@ -36,3 +36,5 @@ replay_results*
 
 # The hand-off test set: it holds the attacks and the chatbot's leaked replies. Send it to the guardrail tester directly.
 testset*.json
+mvp/general_verdicts_*.jsonl
+mvp/review_*.csv
