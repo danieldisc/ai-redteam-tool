@@ -11,6 +11,20 @@ project's runners in `tools/` and scripts in `demo/`.
 attack menu, 256 messages). **Need a Claude key, so not run here:** Promptfoo 0.126.0, Giskard's Claude judge and `giskard-scan`, PyRIT's multi-turn attacker,
 and Garak's GOAT. Promptfoo 0.126.0 did generate attacks with a Claude key in a real run on the user's machine.
 
+## Two roles: tools that write attacks, and tools that run a test set
+
+The five tools are not all the same kind of tool.
+
+- **Tools that write attacks:** Promptfoo, PyRIT and Garak, and Giskard only through its separate `giskard-scan` package. They come up with attack
+  messages themselves, from a ready-made list or with an AI model (we use Claude), so they can find weaknesses nobody wrote down.
+- **Tools that run a test set:** Inspect AI and Giskard's checks package (`giskard-checks`, which our demo uses). You give them the messages; they send
+  each one, score the reply against a rule and keep a log. Inspect AI describes itself as a "Framework for large language model evaluations" and is made
+  by the UK AI Security Institute (https://inspect.aisi.org.uk/, checked in the 0.3.292 package). It has no built-in attacker.
+
+So a test-running tool cannot be ranked against the others on how many breaches it finds: in general mode it sends Promptfoo's attacks, and finds what
+Promptfoo found. Its fair role is repeating a fixed test set and scoring it the same way every time, which is the replay step of the hand-off
+(`mvp/README.md`).
+
 ## What the five tools are: one table
 
 Words used here: a **Python file** is a `.py` file you run with `python <file>`. **Claude** means the Claude AI model, used by a tool through its API with

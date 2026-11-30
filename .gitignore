@@ -33,3 +33,6 @@ mvp/verdicts.jsonl
 mvp/target.json
 mvp/review.csv
 replay_results*
+
+# The hand-off test set: it holds the attacks and the chatbot's leaked replies. Send it to the guardrail tester directly.
+testset*.json
