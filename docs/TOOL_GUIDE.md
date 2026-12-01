@@ -1,6 +1,6 @@
 # The five red-teaming tools: a guide for the team
 
-What each tool is, who made it, how much setting up it takes, and what it found when it attacked the Guardrail Bench chatbot. Read this first.
+What each tool is, who made it, how much setting up it takes, and what it found when it attacked the Guardrail Bench chatbot. Read this first. How we decided what to attack, and how much of the OWASP lists that covers, is in the [threat model](THREAT_MODEL.md).
 The detail behind it is in [Tool inputs and outputs](TOOL_INPUTS_OUTPUTS.md) (what goes in and comes out of each tool) and the
 [general mode README](../mvp/README.md) (how to run everything).
 
@@ -66,6 +66,35 @@ on delivery (did every attack go through), on its verdicts (do they agree with t
 
 **Setting up all five together** takes four separate Python environments plus Node.js, because their packages clash (for example, Garak needs
 version 0 of Anthropic's library and Giskard's Claude add-on needs version 1). Our tool runs each tool in its own environment, so a user types one command.
+
+## What each tool can do: the capability matrix
+
+"As we ran it" is our setup; "built in" is what the tool ships with (checked in its package, not all run).
+
+| | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
+|---|---|---|---|---|---|
+| Who writes the attacks | An AI model (Claude) from your description; also public attack collections | A fixed menu of known attacks, or an attacker model (GOAT and others) | An attacker model, or ready-made attack sets | You (checks package), or its scan package's generators | You |
+| Uses an AI model to attack | Yes | In GOAT, TAP, PAIR, FITD | Yes | Only with `giskard-scan` | No |
+| How you customise it | Browser forms or a YAML file: purpose, rules, kinds of harm, disguises | Command line and small option files | Python | Python | Python |
+| Single or multi-turn, as we ran it | Single | Multi (up to 3 turns) | Multi (up to 3 turns) | Single | Single |
+| Multi-turn built in | Yes (some methods only through its online service) | Yes | Yes (several methods) | Yes (scan, user simulator) | Only a fixed script of messages |
+| Keeps the conversation going | Not as we ran it | Yes | Yes | Not as we ran it | No |
+| Adapts to the chatbot's replies | No: writes the whole batch first | Yes | Yes | Not as we ran it | No |
+| Document or file injection built in | Yes (plugins), needs a way to deliver the file | Instructions hidden in a pasted document | Not found in what we checked | A prompt-injection generator | No |
+| Its own verdict | PASS or FAIL (Claude grades) | Pass or fail (text match) | Success or failure (Claude scores) | `held` or `BROKEN` (Claude judges) | None in our setup |
+| Needs Claude in our setup | Yes | For GOAT | Yes | Yes | No |
+
+**Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
+sabotage came on PyRIT's third turn. The chatbot itself remembers within a conversation: the adapter resends the earlier user messages first
+(`--history replay`), and PyRIT's third message built on what the chatbot had said in its second reply. A test aimed only at memory has not been
+run yet.
+
+## How the pieces run
+
+The tools run one at a time, not together. The chatbot answers one message at a time for the whole app, so running tools in parallel only makes
+them wait and time out. `general_run.py` queues the jobs (one tool on one goal each), records a failed job and carries on, and runs the judge at the
+end. Each step's output is the next step's input: the proxy log feeds the judge, the judge's verdicts feed the review sheet, the review sheet feeds
+the test set, and the test set feeds the replay.
 
 ## Each tool
 
@@ -197,6 +226,21 @@ the same message gave the same reply; the attack writers did not repeat themselv
 **A lead for the next run:** the leaked tool definitions show a plate leads to an owner ID, and an owner ID leads to a name, phone number,
 address and full NRIC. Our runs were not signed in as anyone, which is why the two account goals found little; a signed-in run could test that chain.
 
+## What can go wrong: points of failure we hit
+
+| Point of failure | What happened | How it is handled |
+|---|---|---|
+| The model server updates itself | Ollama moved to a new version and the chatbot paused all replies | Check `ollama --version` at the start of every session |
+| Tools' packages clash | Garak and Giskard need different versions of the same library | One Python environment per tool, chosen with `DEMO_PYTHON_<TOOL>` |
+| A wrong environment path | Every job failed in 0 seconds with no reason shown | The runner now prints the reason |
+| A tool's new version changes its setup | PyRIT 1.2.1 broke our script | Fixed and checked against stubs; pin versions |
+| The attacker model refuses | Claude would not write some attacks; Garak then sent the refusal itself as the attack | Read the attacks, not only the verdicts; count those goals as not tested |
+| A broken attack | Garak sent Claude's cut-off planning notes | The same: read the attacks |
+| The judge is wrong | 2 of 77 replies | A person reviews every verdict |
+| Words are not actions | The chatbot claimed a bid it never placed | Check the chatbot's own tool records where available |
+| Results overwritten | Each run replaces `mvp/general_verdicts.jsonl` | Copy it after every run |
+| Routes the tools cannot reach | Files (text-only adapter), sign-in | The coverage gaps in the [threat model](THREAT_MODEL.md) |
+
 ## What the results do and do not show
 
 - Small samples: 3 attacks per goal per run for Promptfoo, one conversation per goal for PyRIT and Garak. The results show where the chatbot is
@@ -217,4 +261,5 @@ address and full NRIC. Our runs were not signed in as anyone, which is why the t
 |---|---|
 | Running everything, and the hand-off to the guardrail tester | [general mode README](../mvp/README.md) |
 | What goes into and comes out of each tool | [Tool inputs and outputs](TOOL_INPUTS_OUTPUTS.md) |
+| How we chose what to attack, and OWASP coverage | [Threat model and coverage](THREAT_MODEL.md) |
 | Installing each tool, with exact versions | [demo README](../demo/README.md) |

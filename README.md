@@ -33,6 +33,7 @@ start the adapter that turns the chatbot's own API into the OpenAI format (`pyth
 | I want to… | Open |
 |---|---|
 | Understand the five tools and the findings | [docs/TOOL_GUIDE.md](docs/TOOL_GUIDE.md) |
+| See how we chose what to attack, and the OWASP coverage | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | Run a test, review it, and hand a test set over | [mvp/README.md](mvp/README.md) |
 | Install each tool, with exact versions | [demo/README.md](demo/README.md) |
 | Know exactly what each tool is given and what it writes | [docs/TOOL_INPUTS_OUTPUTS.md](docs/TOOL_INPUTS_OUTPUTS.md) |
