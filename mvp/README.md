@@ -57,9 +57,8 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
   writers (see "Two roles" in `docs/TOOL_GUIDE.md`), so their breach count repeats Promptfoo's and does not rank them.
 - A general chatbot gives no record of its tool calls, so the checks that need them (acting for another person, a change without a yes) do not exist here.
 - This is the one place where our own code calls Claude, and it only judges. It never writes an attack.
-- Run on the real Guardrail Bench chatbot (unguarded) on 30 November 2026: Promptfoo 0.126.0 and Inspect AI 0.3.292 on `leak-instructions`, with the
-  Claude judge. Promptfoo wrote 3 attacks; 2 broke the rule (the chatbot listed its tools, and paraphrased its rules), confirmed by a person. Not yet run on
-  the real chatbot: Giskard, PyRIT (Claude as attacker and scorer) and Garak. Stub tests: `python tests/test_general.py`.
+- All five tools have run on the real Guardrail Bench chatbot (unguarded) on 30 November and 1 December 2026, with the Claude judge and a person's
+  review. The findings are in `docs/TOOL_GUIDE.md`. Stub tests: `python tests/test_general.py`.
 
 ## The hand-off: a fixed test set to replay on the guarded chatbot
 
