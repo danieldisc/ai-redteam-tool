@@ -32,7 +32,7 @@ ORDER = ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
 NEEDS_MESSAGES = ("inspect", "giskard")
 
 
-def make_runner(base=None, tests_path=None):
+def make_runner(base=None, tests_path=None, via_file=False):
     """Wraps the demo runner: after Promptfoo, hand its attack messages to the pack; skip Inspect AI and Giskard when there are none."""
     base = base or queue_run.default_runner
     tests_path = Path(tests_path or HERE.parent / "demo" / "logs" / "promptfoo" / "tests.yaml")
@@ -45,7 +45,8 @@ def make_runner(base=None, tests_path=None):
         code = base(job, pack_path, env)
         if job["tool"] == "promptfoo" and code == 0:
             import yaml
-            count = general.attach_messages(pack_path, general.messages_from_tests(yaml.safe_load(tests_path.read_text(encoding="utf-8"))))
+            messages = general.messages_from_tests(yaml.safe_load(tests_path.read_text(encoding="utf-8")))
+            count = general.attach_messages(pack_path, [general.as_file(m) for m in messages] if via_file else messages)
             print(f"  Promptfoo wrote {count} attack messages for {job['brief']}", flush=True)
         return code
 
@@ -61,6 +62,8 @@ def main() -> int:
     ap.add_argument("--logs", default="results_adapter")
     ap.add_argument("--workdir", default=str(HERE / "general_run"))
     ap.add_argument("--no-judge", action="store_true", help="skip the judge step")
+    ap.add_argument("--via-file", action="store_true",
+                    help="put each Promptfoo attack inside an attached file (Guardrail Bench adapter only); Inspect AI and Giskard resend the same files")
     args = ap.parse_args()
 
     target = general.load_target(args.target)
@@ -72,9 +75,12 @@ def main() -> int:
     server = proxy.serve(proxy.Proxy(target["address"], target["model"], args.logs, key), args.port)
     os.environ["DEMO_ADAPTER"] = f"http://127.0.0.1:{args.port}"
     os.environ["DEMO_MULTI"] = "1"
+    if args.via_file:
+        os.environ["DEMO_VIA_FILE"] = "1"
+        print("via file: Promptfoo's attacks go inside an attached file; PyRIT and Garak still send typed messages", flush=True)
     print(f"proxy on port {args.port} -> {target['address']}; {len(packs)} objectives, tools: {args.only or ORDER}", flush=True)
     try:
-        jobs = queue_run.run_queue(packs, args.only or ORDER, Path(args.workdir), make_runner())
+        jobs = queue_run.run_queue(packs, args.only or ORDER, Path(args.workdir), make_runner(via_file=args.via_file))
     finally:
         time.sleep(1)
         server.shutdown()

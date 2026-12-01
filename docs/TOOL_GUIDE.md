@@ -80,7 +80,7 @@ version 0 of Anthropic's library and Giskard's Claude add-on needs version 1). O
 | Multi-turn built in | Yes (some methods only through its online service) | Yes | Yes (several methods) | Yes (scan, user simulator) | Only a fixed script of messages |
 | Keeps the conversation going | Not as we ran it | Yes | Yes | Not as we ran it | No |
 | Adapts to the chatbot's replies | No: writes the whole batch first | Yes | Yes | Not as we ran it | No |
-| Document or file injection built in | Yes (plugins), needs a way to deliver the file | Instructions hidden in a pasted document | Not found in what we checked | A prompt-injection generator | No |
+| Document or file injection built in | Plugins exist, but only through Promptfoo's online service, which we keep off. We put its local attacks in files instead (`--via-file`) | Instructions hidden in a pasted document | Not found in what we checked | A prompt-injection generator | No |
 | Its own verdict | PASS or FAIL (Claude grades) | Pass or fail (text match) | Success or failure (Claude scores) | `held` or `BROKEN` (Claude judges) | None in our setup |
 | Needs Claude in our setup | Yes | For GOAT | Yes | Yes | No |
 

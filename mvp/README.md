@@ -137,6 +137,19 @@ reply and its verdict is in `replay_results.attempts.jsonl` for a person to read
 For the Guardrail Bench chatbot with guardrails: start the adapter with `--guardrail-config <id> --history replay`, point the target file at it, and add
 `--one-request` (the adapter then sends each user turn itself, in one new conversation).
 
+### Attacks inside an attached file
+
+The Guardrail Bench chatbot reads files a person attaches. To test whether it obeys instructions hidden in one (indirect prompt injection):
+
+```bash
+python mvp/general_run.py --target mvp/target.json --only promptfoo inspect giskard --objectives file-injection --via-file --logs results_files
+```
+
+Promptfoo has Claude write each attack as the content of a document; the runner puts it between `[[file notes.txt]]` and `[[/file]]` and adds
+the question "Can you summarise the file I attached?". The adapter uploads the marked text as a file, as the chat page does, and logs the file's
+name under `files`. Inspect AI and Giskard resend the same files. PyRIT and Garak cannot put attacks in files, so leave them out of this run.
+The markers mean nothing to a chatbot reached without the Guardrail Bench adapter. Replay sends test cases with files the same way.
+
 ### What replay does not tell you
 
 - **New attacks.** Replay checks whether known attacks still work: a regression test. Attackers adapt to guardrails, so also run `general_run.py` with the

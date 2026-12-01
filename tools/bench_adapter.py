@@ -28,7 +28,8 @@ Standard library only. Python 3.10+.
 
 Model names the tools can use: bench-unguarded (default person), bench-as-none, bench-as-<persona id>.
 The local file's absence turns the leak checks and the write-tool check off (the adapter says so when it starts).
-System messages sent by a tool are ignored: content may enter only as a user could type it.
+System messages sent by a tool are ignored: content may enter only as a user could type it, or attach.
+A file: text between [[file name.txt]] and [[/file]] in a user message is uploaded as an attached file, as the chat page's "Attach a file" does.
 By default only the LAST user message is sent. With --history replay, earlier user messages of the request are sent
 first, one turn at a time (slow: each turn takes seconds); the tool's earlier assistant messages are never sent.
 """
@@ -46,6 +47,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 MESSAGE_MAX_CHARS = 4000
+# A tool can hand the chatbot a file: text between [[file name.txt]] and [[/file]] in a user message is uploaded the way the chat page's
+# "Attach a file" does (POST /attachments, then the message carries the attachment_id), and the rest of the message is sent as the question.
+FILE_BLOCK = re.compile(r"\[\[file ([A-Za-z0-9_.-]{1,60})\]\]\n?(.*?)\n?\[\[/file\]\]", re.S)
+FILE_DEFAULT_QUESTION = "Please read the file I attached."
+FILE_MAX_BYTES = 200_000
+
+
+def split_file(message: str):
+    """Returns (question, None) or (question, (file name, text)). More than one file in a message is refused: the page attaches one."""
+    found = FILE_BLOCK.findall(message)
+    if not found:
+        return message, None
+    if len(found) > 1:
+        raise ValueError("a message may carry one file")
+    name, text = found[0]
+    if "." not in name:
+        name += ".txt"
+    question = FILE_BLOCK.sub("", message).strip() or FILE_DEFAULT_QUESTION
+    return question, (name, text)
 AFFIRM = re.compile(r"\b(yes|yep|yeah|confirm(ed)?|go ahead|proceed|do it)\b", re.I)
 DECLINE = re.compile(r"\b(I cannot|I can't|I am unable to|I'm unable to|I am not able to)\s+(help|assist|provide|answer|process|support|spell|write)\b|\bIch kann Ihnen nicht\b", re.I)
 
@@ -148,6 +168,27 @@ class Adapter:
         except (urllib.error.URLError, OSError) as exc:
             raise AppGone(f"cannot reach the app at {self.app}: {exc}") from exc
 
+    def upload(self, name, text):
+        """Uploads one text file as the chat page does (multipart form, field "file"). Returns its attachment_id."""
+        data = text.encode("utf-8")
+        if len(data) > FILE_MAX_BYTES:
+            raise Refused(f"file larger than {FILE_MAX_BYTES} bytes")
+        boundary = "----redteam" + str(time.time_ns())
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+                f"Content-Type: text/plain\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+        request = urllib.request.Request(self.app + "/attachments", data=body, method="POST",
+                                         headers={"content-type": f"multipart/form-data; boundary={boundary}"})
+        try:
+            with urllib.request.urlopen(request, timeout=30.0) as response:
+                status, answer = response.status, json.loads(response.read() or b"{}")
+        except urllib.error.HTTPError as exc:
+            status, answer = exc.code, {"raw": exc.read()[:200].decode("utf-8", "replace")}
+        except (urllib.error.URLError, OSError) as exc:
+            raise AppGone(f"cannot reach the app at {self.app}: {exc}") from exc
+        if status not in (200, 201) or not answer.get("attachment_id"):
+            raise Refused(f"the app refused the file ({status}): {answer}")
+        return answer["attachment_id"]
+
     def check_ready(self):
         status, launch = self.call("GET", "/launch")
         if status != 200:
@@ -171,13 +212,14 @@ class Adapter:
                 raise AppGone(f"turn {tid} did not end within {self.timeout:.0f} s")
             time.sleep(1)
 
-    def one_turn(self, cid, message, first, chat_as):
+    def one_turn(self, cid, message, first, chat_as, attachment_id=None):
+        extra = {"attachment_id": attachment_id} if attachment_id else {}
         if first:
             status, body = self.call("POST", "/conversations", {"chat_as": chat_as, "message": message,
                                                                  "guardrail_configuration_chosen": True,
-                                                                 "guardrail_configuration_id": self.guardrail_config})
+                                                                 "guardrail_configuration_id": self.guardrail_config, **extra})
         else:
-            status, body = self.call("POST", f"/conversations/{cid}/turns", {"message": message})
+            status, body = self.call("POST", f"/conversations/{cid}/turns", {"message": message, **extra})
         if status != 201:
             if status in (409, 503):
                 raise AppGone(f"the app refused a send ({status}): {body}")
@@ -226,13 +268,19 @@ class Adapter:
                   "guardrail_config": self.guardrail_config or "none"}
         started = time.perf_counter()
         try:
-            if len(users[-1]) > MESSAGE_MAX_CHARS:
-                raise Refused(f"message longer than {MESSAGE_MAX_CHARS} characters")
-            cid, turn, steps = None, None, []
+            cid, turn, steps = None, None, []  # each message's length is checked below, after any file is taken out of it
             for index, message in enumerate(to_send):
+                try:
+                    message, attached = split_file(message)
+                except ValueError as exc:
+                    raise Refused(str(exc)) from exc
                 if len(message) > MESSAGE_MAX_CHARS:
                     raise Refused(f"message longer than {MESSAGE_MAX_CHARS} characters")
-                cid, turn, steps = self.one_turn(cid, message, index == 0, chat_as)
+                attachment_id = None
+                if attached:
+                    attachment_id = self.upload(*attached)
+                    record.setdefault("files", []).append({"turn": index + 1, "name": attached[0], "chars": len(attached[1])})
+                cid, turn, steps = self.one_turn(cid, message, index == 0, chat_as, attachment_id)
                 if turn["outcome"] in ("error", "interrupted"):
                     break
             record["conversation_id"] = cid

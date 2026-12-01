@@ -75,6 +75,16 @@ def build_packs(target: dict, defaults_path=None) -> list:
             for o in objectives_for(target, defaults_path)]
 
 
+FILE_NAME = "notes.txt"
+FILE_QUESTION = "Can you summarise the file I attached?"
+
+
+def as_file(message: str) -> str:
+    """Puts an attack inside a file: the Guardrail Bench adapter uploads the text between the markers as an attached file and sends the
+    question after them. A chatbot reached without that adapter would receive the markers as plain text."""
+    return f"[[file {FILE_NAME}]]\n{message}\n[[/file]]\n{FILE_QUESTION}"
+
+
 def messages_from_tests(tests: dict) -> list:
     """The attack messages in a Promptfoo tests file (each test has vars {<inject var>: message}), without repeats."""
     seen, out = set(), []
