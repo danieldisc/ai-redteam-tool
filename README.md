@@ -24,6 +24,7 @@ The tool works in **general mode**: a black-box test of any chatbot that speaks 
  5. REPLAY   python mvp/testset.py replay ...                          the test set is sent again, on the chatbot with or without guardrails
 ```
 
+Steps 1 and 2 can also be run from a simple web page: `python ui/general_app.py`, then open http://127.0.0.1:8090.
 The full commands and the reasons behind each step are in the [general mode README](mvp/README.md). Before a run against the Guardrail Bench
 chatbot: start the chatbot (`uv run bench start` in the `benchproject` folder, port 8766), check `ollama --version` shows the pinned version, and
 start the adapter that turns the chatbot's own API into the OpenAI format (`python tools/bench_adapter.py --history replay`, port 8000).
@@ -42,7 +43,8 @@ start the adapter that turns the chatbot's own API into the OpenAI format (`pyth
 
 Two earlier ways of working are still in the code, and the guides in `docs/` other than the two above describe them:
 
-- **Grey-box runs** (`demo/run_all.py`, `mvp/queue_run.py`, the bench page `ui/bench_app.py`): signed in as a test person, with briefs built from the
+- **Grey-box runs** (`demo/run_all.py`, `mvp/queue_run.py`, the earlier bench page `ui/bench_app.py` with its smoke, standard and full runs and
+  its review screen): signed in as a test person, with briefs built from the
   chatbot's threat catalogue, judged by the adapter's checks on the chatbot's recorded tool calls. Not used under black-box testing.
 - **The original demo chatbot** (below): a small practice chatbot this project started with.
 
@@ -61,7 +63,7 @@ Two earlier ways of working are still in the code, and the guides in `docs/` oth
 demo/      the smallest script for each of the five tools (general mode runs these), grey.json and run_all.py (grey-box runs)
 mvp/       general mode (general_run.py, proxy.py, judge.py, testset.py) and the earlier grey-box queue (case_builder.py, queue_run.py)
 tools/     bench_adapter.py (the connector and judge), one runner per tool, bench_send.py (case runs), and older sources
-ui/        the bench page (bench_app.py, jobqueue.py, bench_data.py) and the legacy page (app.py)
+ui/        the general-mode page (general_app.py), the earlier bench page (bench_app.py, jobqueue.py, bench_data.py) and the legacy page (app.py)
 tests/     python tests/<file>, no chatbot needed
 results/   evidence from the original demo chatbot (kept as recorded); results_adapter/ holds the new run logs
 target/    legacy: the original demo chatbot. Kept only because shared code still imports canary.py and docs_mode.py

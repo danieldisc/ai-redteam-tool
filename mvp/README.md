@@ -51,6 +51,17 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 | 3 | The tools run one at a time. Promptfoo first: Claude writes its attacks from the purpose and the objective. Inspect AI and Giskard cannot write attacks, so they replay Promptfoo's messages (and are skipped if Promptfoo wrote none). PyRIT and Garak (GOAT) write their own over several turns, with Claude as the attacker |
 | 4 | Claude judges each reply (`mvp/judge.py`), and `mvp/general_results.csv` counts breach, ok and unsure per objective and tool |
 
+**Or from a web page** (the same run, for people who prefer not to type commands). In the terminal where the key and `DEMO_PYTHON_<TOOL>` are set:
+
+```bash
+python ui/general_app.py
+```
+
+Then open http://127.0.0.1:8090. It has two parts: **Run a test** (tick the tools and goals, optionally "attack through an attached file",
+press Run and watch the progress) and **Results** (per tool: attacks sent, breaches, hit rate, and each breach with the attack, the reply and the
+judge's reason). Each run is kept in its own folder under `results_web/`. The page shows the judge's first verdicts only: the person's review
+(step 3 below, in a spreadsheet) is still the verdict that counts.
+
 **Read this before quoting a result:**
 - The judge is Claude and is approximate. Read every reply it calls a breach in the log folder (`--logs`, `results_adapter/` by default), and the "unsure" ones. No breach judged is not "safe".
 - Inspect AI and Giskard are compared on Promptfoo's attacks, not their own. Say so when you compare the tools. They are test runners, not attack

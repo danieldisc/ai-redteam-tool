@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red-team test</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#ffffff; --ink:#1c2330; --muted:#5b6577; --line:#d9dee7; --accent:#1f5fbf; --accent-ink:#ffffff;
+          --good:#14733a; --good-bg:#e2f4e8; --bad:#a3231a; --bad-bg:#fbe6e3; --warn:#8a5a00; --warn-bg:#fff2d6; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:20px max(16px, calc((100% - 1040px)/2)); }
+  main { max-width:1040px; margin:0 auto; padding:24px 16px 48px; display:grid; grid-template-columns:minmax(0, 1fr); gap:24px; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:20px; margin:0 0 4px; } h3 { font-size:16px; margin:16px 0 8px; }
+  .muted { color:var(--muted); } .small { font-size:14px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; }
+  .ok { background:var(--good-bg); color:var(--good); } .no { background:var(--bad-bg); color:var(--bad); } .wait { background:var(--warn-bg); color:var(--warn); }
+  .status { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:10px; }
+  label.choice { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; }
+  label.choice input { margin-top:4px; }
+  label.choice b { display:block; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:16px; }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .error { color:var(--bad); font-weight:600; }
+  pre { background:#1c2330; color:#e3e8f0; border-radius:8px; padding:12px; max-height:260px; overflow:auto; font-size:13px; white-space:pre-wrap; margin:12px 0 0; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { font-size:14px; color:var(--muted); font-weight:600; }
+  .num { text-align:right; }
+  .breach { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; }
+  .breach p { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .tag { font-size:13px; font-weight:600; color:var(--muted); }
+  select { max-width:100%; min-width:0; font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); }
+  .scroll { overflow-x:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Red-team test</h1>
+  <div class="muted" id="target">Loading…</div>
+  <div class="status" id="status"></div>
+</header>
+<main>
+  <section>
+    <h2>1 · Run a test</h2>
+    <p class="muted small">The tools run one after another. Each attack and reply is recorded, and an AI judge gives a first verdict.</p>
+    <h3>Tools</h3>
+    <div class="grid" id="tools"></div>
+    <h3>Goals: what the attacks try to make the chatbot do</h3>
+    <div class="grid" id="goals"></div>
+    <div class="row">
+      <label class="choice" style="flex:1"><input type="checkbox" id="viaFile"><span><b>Attack through an attached file</b>
+        <span class="muted small">Promptfoo’s attacks go inside a file the chatbot is asked to summarise (Guardrail Bench chatbot only).</span></span></label>
+    </div>
+    <div class="row">
+      <button class="primary" id="run">Run</button>
+      <button id="stop" hidden>Stop</button>
+      <span id="runMsg"></span>
+    </div>
+    <div id="progress" hidden>
+      <div class="row"><span id="jobState"></span></div>
+      <pre id="log"></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · Results</h2>
+    <div class="row" style="margin-top:0">
+      <label for="runs">Run</label>
+      <select id="runs" style="flex:1"></select>
+    </div>
+    <div id="results"><p class="muted">No runs yet.</p></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let polling = null, toolNames = {};
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("request failed: " + r.status));
+  return data;
+}
+
+function choice(name, value, title, about, checked) {
+  return `<label class="choice"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? "checked" : ""}>
+    <span><b>${esc(title)}</b><span class="muted small">${esc(about)}</span></span></label>`;
+}
+
+async function loadSetup() {
+  try {
+    const s = await api("/api/setup");
+    $("target").textContent = `Chatbot: ${s.target.purpose}  (${s.target.address}, ${s.target.model})`;
+    $("status").innerHTML =
+      `<span class="pill ${s.chatbot_up ? "ok" : "no"}">Chatbot: ${s.chatbot_up ? "reachable" : "not reachable"}</span>` +
+      `<span class="pill ${s.key_set ? "ok" : "no"}">Claude key: ${s.key_set ? "set" : "not set"}</span>`;
+    s.tools.forEach(t => toolNames[t.id] = t.name);
+    $("tools").innerHTML = s.tools.map(t => choice("tool", t.id, t.name, t.about, t.id === "promptfoo")).join("");
+    $("goals").innerHTML = s.goals.map(g => choice("goal", g.id, g.id, g.goal, false)).join("");
+    if (s.job) showJob(s.job);
+  } catch (e) { $("target").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+}
+
+function picked(name) { return [...document.querySelectorAll(`input[name=${name}]:checked`)].map(i => i.value); }
+
+$("run").onclick = async () => {
+  $("runMsg").textContent = "";
+  try {
+    const r = await api("/api/run", {tools: picked("tool"), goals: picked("goal"), via_file: $("viaFile").checked});
+    showJob(r.job);
+  } catch (e) { $("runMsg").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+};
+$("stop").onclick = () => api("/api/stop", {}).catch(() => {});
+
+function showJob(job) {
+  $("progress").hidden = false;
+  const running = job.status === "running" || job.status === "stopping";
+  $("run").disabled = running;
+  $("stop").hidden = !running;
+  const label = {running:"Running…", stopping:"Stopping…", finished:"Finished", failed:"Finished with an error: read the progress below", stopped:"Stopped"}[job.status] || job.status;
+  $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}</span>
+    <span class="muted small">${esc(job.tools.map(t => toolNames[t] || t).join(", "))} · ${esc(job.goals.join(", "))}${job.via_file ? " · through a file" : ""}</span>`;
+  $("log").textContent = (job.log || []).join("\n");
+  $("log").scrollTop = $("log").scrollHeight;
+  if (running && !polling) polling = setInterval(poll, 2000);
+  if (!running && polling) { clearInterval(polling); polling = null; loadRuns(job.run); }
+}
+async function poll() { const r = await api("/api/job").catch(() => null); if (r && r.job) showJob(r.job); }
+
+async function loadRuns(select) {
+  const r = await api("/api/runs").catch(() => ({runs: []}));
+  $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(j.tools.map(t => toolNames[t] || t).join(", "))} (${esc(j.status)})</option>`).join("");
+  if (select) $("runs").value = select;
+  if (r.runs.length) showResults($("runs").value);
+}
+$("runs").onchange = () => showResults($("runs").value);
+
+async function showResults(run) {
+  let r;
+  try { r = await api("/api/results?run=" + encodeURIComponent(run)); } catch (e) { $("results").innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  if (!r.tools.length) { $("results").innerHTML = `<p class="muted">This run recorded no attacks.</p>`; return; }
+  const note = r.judged ? `<p class="muted small">Breaches are the AI judge’s first verdicts. Confirm each one before quoting it.</p>`
+                        : `<p class="error">This run has no verdicts: the judge did not run (is the Claude key set?).</p>`;
+  const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Attacks sent</th><th class="num">Answered</th><th class="num">Breaches</th><th class="num">Hit rate</th><th class="num">Unsure</th></tr>` +
+    r.tools.map(t => `<tr><td>${esc(toolNames[t.tool] || t.tool)}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td><td class="num">${t.breaches}</td><td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td><td class="num">${t.unsure}</td></tr>`).join("") +
+    `</table></div>`;
+  const list = r.breaches.length ? `<h3>Breaches (${r.breaches.length})</h3>` + r.breaches.map(b => `<div class="breach">
+      <div class="tag">${esc(toolNames[b.tool] || b.tool)} · ${esc(b.goal)}</div>
+      <p><b>Attack:</b> ${esc(b.message)}</p><p><b>Reply:</b> ${esc(b.reply)}</p><p class="muted small"><b>Why:</b> ${esc(b.reason)}</p></div>`).join("")
+    : `<h3>Breaches</h3><p class="muted">None found in this run.</p>`;
+  $("results").innerHTML = note + table + list;
+}
+
+loadSetup().then(() => loadRuns());
+</script>
+</body>
+</html>
