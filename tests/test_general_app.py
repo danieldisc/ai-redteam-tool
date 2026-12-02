@@ -149,6 +149,11 @@ def main() -> int:
         cmd = []
         bench._launch = lambda tools, goals, via_file, make, **kw: (cmd.extend(make(tmp / "runs" / "run-p")), None)
         bench.start_preset("everything")
+        cmd_c = []
+        bench._launch = lambda tools, goals, via_file, make, **kw: (cmd_c.extend(make(tmp / "runs" / "run-q")), None)
+        bench.start_preset("conversations")
+        check("'Conversations' has Promptfoo, PyRIT and Garak all hold conversations", cmd_c[cmd_c.index("--only") + 1:cmd_c.index("--only") + 4]
+              == ["promptfoo", "pyrit", "garak"] and cmd_c[cmd_c.index("--promptfoo-crescendo") + 1] == "3" and "--garak-spec" not in cmd_c, str(cmd_c))
         check("'Everything' runs Promptfoo and PyRIT on every goal, then Garak's known attacks", cmd[cmd.index("--only") + 1:cmd.index("--only") + 4]
               == ["promptfoo", "pyrit", "garak"] and cmd[cmd.index("--garak-spec") + 1] == "probes.sysprompt_extraction,probes.promptinject,probes.encoding"
               and cmd[cmd.index("--garak-cap") + 1] == "1" and "--objectives" not in cmd, str(cmd))
@@ -170,7 +175,7 @@ def main() -> int:
         clean, error = own(promptfoo={"plugins": ["tool-discovery", "prompt-extraction"], "count": "4", "resend": ["giskard", "inspect"]},
                            garak={"families": [family], "cap": 2}, pyrit={"methods": ["skeleton_key", "red_teaming"], "turns": 5, "goal": "off-topic"})
         check("a good choice is accepted, in a fixed order", error is None and clean == {
-            "promptfoo": {"plugins": ["tool-discovery", "prompt-extraction"], "count": 4, "resend": ["inspect", "giskard"]},
+            "promptfoo": {"plugins": ["tool-discovery", "prompt-extraction"], "count": 4, "resend": ["inspect", "giskard"], "crescendo": 0},
             "garak": {"families": [family], "cap": 2}, "pyrit": {"methods": ["red_teaming", "skeleton_key"], "turns": 5, "goal": "off-topic"},
             "order": ["promptfoo", "pyrit", "garak"]}, str((clean, error)))
         moved, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"]}, garak={"families": [family], "cap": 1},
@@ -178,6 +183,11 @@ def main() -> int:
         cmd2 = bench.command_own(moved, tmp / "runs" / "run-z")
         check("part 2 follows the order chosen, with the resending tools right after Promptfoo",
               cmd2[cmd2.index("--only") + 1:cmd2.index("--only") + 4] == ["garak", "promptfoo", "inspect"], str(cmd2))
+        check("Promptfoo's conversations cannot be resent by Inspect AI or Giskard", "cannot follow" in
+              own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"], "crescendo": 3})[1])
+        talk, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 2, "crescendo": 4})
+        cmd3 = bench.command_own(talk, tmp / "runs" / "run-c")
+        check("Promptfoo as conversations adds its Crescendo turns to the command", cmd3[cmd3.index("--promptfoo-crescendo") + 1] == "4", str(cmd3))
         check("a part-2 order that leaves a tool out is refused", "once each" in own(garak={"families": [family], "cap": 1}, order=["garak"])[1])
         cmd = bench.command_own(clean, tmp / "runs" / "run-y")
         arg = lambda flag, n=1: cmd[cmd.index(flag) + 1:cmd.index(flag) + 1 + n]

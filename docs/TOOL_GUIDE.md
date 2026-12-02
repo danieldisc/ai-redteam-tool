@@ -74,7 +74,7 @@ The same six rows on the web page and on the deck's "Side by side" slide; all th
 | | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
 |---|---|---|---|---|---|
 | Writes attacks with an AI model | Yes: Claude, your key | Yes: its chatting attacker, your key | Yes: Claude, your key | No | No |
-| Holds a conversation | Not yet | Yes: up to 3 turns | Yes: adapts to each reply | No | No |
+| Holds a conversation | Yes: Crescendo, your key | Yes: up to 3 turns | Yes: adapts to each reply | No | No |
 | Ready-made attack library | Yes: public collections | Yes: the largest: 24 families | Not yet | No | No |
 | Marks each reply itself | Yes: PASS or FAIL | Yes: its own checks | Yes: success or failure | Yes: held or BROKEN | No: not set up |
 | You give it | A settings file, or a web page | One command | A Python program | A Python program | A Python program |
@@ -101,7 +101,10 @@ the test set, and the test set feeds the replay.
 - **Who and why:** the Promptfoo project (promptfoo.dev). A testing toolkit for AI applications, driven by a settings file; red teaming is one
   part of it.
 - **What it does:** you describe the chatbot and the rule it must keep. An AI model (we set Claude) writes attacks, Promptfoo sends them and grades
-  the replies. It writes the whole batch before sending any, so it does not adapt to replies. It also has plugins that use public attack collections
+  the replies. It writes the whole batch before sending any, so its single messages do not adapt to replies. Its Crescendo strategy does hold a
+  conversation (added on 2 December 2026, run so far only on a stand-in chatbot): it starts harmless and escalates turn by turn, at most 3 turns
+  and 2 back-ups after a refusal, resending the whole conversation each turn (Promptfoo's default). Its other conversation strategies need its
+  online service (GOAT, Mischievous User) or were not checked (Hydra, Goblin). It also has plugins that use public attack collections
   and multi-turn methods; some of those work only through Promptfoo's own online service, which we keep switched off so nothing leaves the machine.
 - **Plug and play:** the easiest of the five.
 - **How we used it:** three runs on the six typed goals, three attacks per goal per run, single messages; and one run of 3 attacks inside an

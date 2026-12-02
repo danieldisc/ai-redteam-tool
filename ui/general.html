@@ -233,6 +233,7 @@ function buildOwn(s) {
       <span class="muted small">Claude, inside Promptfoo, writes each attack from the plugin’s own instructions and the chatbot’s purpose. Only the
         plugins that work with Promptfoo’s online service switched off are listed.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
+        <label>As conversations (Crescendo) <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turns</option>`).join("")}</select></label>
         <label><input type="checkbox" name="resend" value="inspect"> then Inspect AI resends them</label>
         <label><input type="checkbox" name="resend" value="giskard"> then Giskard resends them</label></div>
       <div class="grid tight">${checks("pf", s.own.promptfoo, p => p.id, p => esc(p.about) + needs(p.needs))}</div>
@@ -275,7 +276,7 @@ function plan1() {
 
 function ownChoice() {
   return {order: [...$("own").children].map(el => el.dataset.id),
-          promptfoo: {plugins: picked("pf"), count: $("pfCount").value, resend: picked("resend")},
+          promptfoo: {plugins: picked("pf"), count: $("pfCount").value, resend: picked("resend"), crescendo: Number($("pfCrescendo").value)},
           pyrit: {methods: picked("py"), turns: $("pyTurns").value, goal: $("pyGoal").value},
           garak: {families: picked("gk"), cap: $("gkCap").value}};
 }
@@ -285,9 +286,9 @@ function plan2() {
   let total = 0;
   const pf = setup.own.promptfoo.filter(p => c.promptfoo.plugins.includes(p.id));
   if (pf.length) {
-    const n = pf.length * Number(c.promptfoo.count);
+    const n = pf.length * Number(c.promptfoo.count) * Math.max(1, c.promptfoo.crescendo);
     total += n * (1 + c.promptfoo.resend.length);
-    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}, about ${n} message${n === 1 ? "" : "s"}`,
+    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${c.promptfoo.crescendo ? `, as conversations of up to ${c.promptfoo.crescendo} turns` : ""}, ${c.promptfoo.crescendo ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}`,
                        ...c.promptfoo.resend.map(r => `${toolNames[r]}: resends Promptfoo’s ${n}`)];
   }
   const py = setup.own.pyrit.filter(m => c.pyrit.methods.includes(m.id));
@@ -327,7 +328,7 @@ function jobSummary(job) {
   if (preset) return preset.title;
   if (job.own) {
     const o = job.own, parts = [];
-    if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
+    if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}${o.promptfoo.crescendo ? `, Crescendo ${o.promptfoo.crescendo} turns` : ""}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
     if (o.pyrit) parts.push(`PyRIT ${o.pyrit.methods.map(m => methodNames[m] || m).join(", ")} on ${o.pyrit.goal}, ${o.pyrit.turns} turns`);
     if (o.garak) parts.push(`Garak ${o.garak.families.join(", ")}, cap ${o.garak.cap}`);
     return "Own attacks: " + parts.join(" · ");
@@ -346,8 +347,13 @@ function showJob(job) {
   const steps = total && running ? ` · step ${Math.min(done + 1, total)} of ${total}` : "";
   $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}${steps}</span>
     <span class="muted small">${esc(jobSummary(job))}</span>`;
-  $("log").textContent = (job.log || []).join("\n");
-  $("log").scrollTop = $("log").scrollHeight;
+  // Follow new lines only when the reader is already at the bottom, so scrolling up to read stays put; skip the rewrite when nothing changed
+  const log = $("log"), text = (job.log || []).join("\n");
+  if (log.textContent !== text) {
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    log.textContent = text;
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
   if (running && !polling) polling = setInterval(poll, 2000);
   if (!running && polling) { clearInterval(polling); polling = null; loadRuns(job.run); }
 }

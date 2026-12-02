@@ -154,6 +154,8 @@ def main() -> int:
     ap.add_argument("--promptfoo-plugins", nargs="+", metavar="PLUGIN", help="run Promptfoo once with these of its own plugins (see "
                                                                             "mvp/own_attacks.py) instead of on each goal; Inspect AI and Giskard resend its attacks")
     ap.add_argument("--promptfoo-count", type=int, default=3, help="with --promptfoo-plugins: attacks per plugin, 1 to 10 (default 3)")
+    ap.add_argument("--promptfoo-crescendo", type=int, metavar="TURNS", help="Promptfoo holds conversations instead of sending single "
+                    "messages: its Crescendo strategy, at most TURNS turns (1 to 10), one conversation per goal. Inspect AI and Giskard cannot resend these")
     ap.add_argument("--pyrit-methods", nargs="+", metavar="METHOD", help="PyRIT's attack methods to use on each goal (see mvp/own_attacks.py; "
                                                                          "default red_teaming)")
     ap.add_argument("--pyrit-turns", type=int, default=3, help="most turns of a PyRIT conversation, 1 to 10 (default 3)")
@@ -182,6 +184,15 @@ def main() -> int:
         own = [t for t in ("promptfoo", "inspect", "giskard") if t in tools]
         tools = [t for t in tools if t not in own]
         print(f"Promptfoo: its own plugins ({', '.join(args.promptfoo_plugins)}), {args.promptfoo_count} attacks each, run once", flush=True)
+    if args.promptfoo_crescendo is not None:
+        if not 1 <= args.promptfoo_crescendo <= 10:
+            sys.exit("--promptfoo-crescendo must be 1 to 10")
+        if any(t in tools for t in NEEDS_MESSAGES):
+            sys.exit("Inspect AI and Giskard resend single messages, so they cannot follow Promptfoo's Crescendo conversations: leave them out")
+        if args.via_file:
+            sys.exit("--via-file puts single messages in a file; it does not go with --promptfoo-crescendo")
+        os.environ["DEMO_PROMPTFOO_CRESCENDO"] = str(args.promptfoo_crescendo)
+        print(f"Promptfoo: Crescendo conversations, at most {args.promptfoo_crescendo} turns each", flush=True)
     unknown = [m for m in args.pyrit_methods or [] if m not in own_attacks.PYRIT_METHODS]
     if unknown:
         sys.exit(f"not a PyRIT method this tool knows (mvp/own_attacks.py): {', '.join(unknown)}")

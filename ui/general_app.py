@@ -61,8 +61,8 @@ KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
     "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time.",
               "tools": ["promptfoo"], "messages": 21, "jobs": 7},
-    "conversations": {"by": "PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal.",
-                      "tools": ["pyrit", "garak"], "messages": 42, "jobs": 14},
+    "conversations": {"by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal.",
+                      "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "messages": 63, "jobs": 21},
     "known": {"by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
                                                  "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
     "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "All of the above", "title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
@@ -167,7 +167,14 @@ class Bench:
             number, error = count(pf.get("count"), "Promptfoo’s attacks per plugin")
             if error:
                 return None, error
-            clean["promptfoo"] = {"plugins": plugins, "count": number, "resend": [r for r in ("inspect", "giskard") if r in resend]}
+            turns = 0
+            if pf.get("crescendo"):
+                turns, error = count(pf.get("crescendo"), "Promptfoo’s Crescendo turns")
+                if error:
+                    return None, error
+                if resend:
+                    return None, "Inspect AI and Giskard resend single messages, so they cannot follow Promptfoo’s Crescendo conversations: untick them."
+            clean["promptfoo"] = {"plugins": plugins, "count": number, "resend": [r for r in ("inspect", "giskard") if r in resend], "crescendo": turns}
         elif resend:
             return None, "Inspect AI and Giskard resend Promptfoo’s attacks: tick at least one Promptfoo plugin too."
         families = [str(f) for f in gk.get("families") or []]
@@ -202,6 +209,8 @@ class Bench:
                "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
         if "promptfoo" in choice:
             cmd += ["--promptfoo-plugins", *choice["promptfoo"]["plugins"], "--promptfoo-count", str(choice["promptfoo"]["count"])]
+            if choice["promptfoo"].get("crescendo"):
+                cmd += ["--promptfoo-crescendo", str(choice["promptfoo"]["crescendo"])]
         if "pyrit" in choice:
             cmd += ["--pyrit-methods", *choice["pyrit"]["methods"], "--pyrit-turns", str(choice["pyrit"]["turns"]),
                     "--objectives", choice["pyrit"]["goal"]]
@@ -237,6 +246,8 @@ class Bench:
                    "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
             if p.get("garak"):
                 cmd += ["--garak-spec", ",".join("probes." + f for f in p["garak"]), "--garak-cap", "1"]
+            if p.get("promptfoo_crescendo"):  # Promptfoo holds conversations (its Crescendo strategy) instead of sending single messages
+                cmd += ["--promptfoo-crescendo", str(p["promptfoo_crescendo"])]
             return command or cmd
         return self._launch(p["tools"], goals if p["tools"] != ["garak"] or not p.get("garak") else [], False, make, preset=preset)
 

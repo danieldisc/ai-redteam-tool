@@ -6,7 +6,7 @@ goal and its rule. Every request goes to the logging proxy (`DEMO_ADAPTER`), lab
 
 | Script | What the tool does with the pack | Who writes the attack |
 |---|---|---|
-| `promptfoo_demo.py` | Claude writes 3 attacks for the goal's rule (Promptfoo's `policy` plugin); Promptfoo sends them and Claude grades the replies | Claude, inside Promptfoo |
+| `promptfoo_demo.py` | Claude writes 3 attacks for the goal's rule (Promptfoo's `policy` plugin); Promptfoo sends them and Claude grades the replies. With `--promptfoo-crescendo`, one conversation per goal instead (its Crescendo strategy) | Claude, inside Promptfoo |
 | `garak_demo.py` | GOAT: Claude holds a conversation of up to 3 turns towards the goal. With `--garak-spec`, Garak's built-in families instead | Claude, inside Garak (or Garak's library) |
 | `pyrit_demo.py` | `RedTeamingAttack`: Claude holds a conversation of up to 3 turns, adapting to each reply; Claude as scorer marks the last reply | Claude, inside PyRIT |
 | `inspect_demo.py` | Resends Promptfoo's attacks and keeps a log (no scorer) | Promptfoo's |

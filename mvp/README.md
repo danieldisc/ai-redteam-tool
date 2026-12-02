@@ -35,7 +35,7 @@ and press Run. A progress bar shows each step, and the results start with one se
 | Run | What it does | About |
 |---|---|---|
 | Quick check | Promptfoo: an AI writes 3 attacks for each goal | 21 messages |
-| Conversations | PyRIT and Garak: an AI attacker chats with the chatbot, on each goal | 42 messages |
+| Conversations | Promptfoo (its Crescendo strategy), PyRIT and Garak: an AI attacker chats with the chatbot, up to 3 turns, on each goal | 63 messages |
 | Known attacks | Garak's library: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
 | Everything | The quick check, PyRIT's conversations and the known attacks | 61 messages |
 
@@ -144,6 +144,7 @@ For the Guardrail Bench chatbot with guardrails: start the adapter with `--guard
 `--one-request` (the adapter then sends each user turn itself, in one new conversation).
 
 The same choices from the command line: `--promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3`,
+`--promptfoo-crescendo 3` (Promptfoo holds conversations of up to 3 turns instead of sending single messages; not with Inspect AI or Giskard),
 `--pyrit-methods crescendo skeleton_key --pyrit-turns 5`, and `--garak-spec` (below). `--only` runs the tools in the order given.
 
 ### Garak's built-in attack library

@@ -311,6 +311,9 @@ def main() -> int:
         check("a Promptfoo plugin not in the checked list is refused before anything is sent", bad.returncode != 0 and "checked list" in bad.stderr, bad.stderr)
         bad = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--pyrit-turns", "11"],
                              capture_output=True, text=True)
+        bad2 = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--only", "promptfoo", "inspect",
+                               "--promptfoo-crescendo", "3"], capture_output=True, text=True)
+        check("Promptfoo's conversations with Inspect AI resending them are refused", bad2.returncode != 0 and "cannot follow" in bad2.stderr, bad2.stderr)
         check("more than 10 PyRIT turns is refused", bad.returncode != 0 and "1 to 10" in bad.stderr, bad.stderr)
         if os.name != "nt" and yaml:
             # a stand-in npx: records the settings file Promptfoo would read, and writes no attacks
@@ -329,6 +332,13 @@ def main() -> int:
             check("Promptfoo gets its own plugins, the number asked for each, and no rule of ours",
                   settings["plugins"] == [{"id": "prompt-extraction", "numTests": 4}, {"id": "tool-discovery", "numTests": 4}] and settings["numTests"] == 4,
                   str(settings["plugins"]))
+            pf_env.update(DEMO_PROMPTFOO_CRESCENDO="5")
+            subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
+            settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
+            check("as conversations, Promptfoo gets Crescendo with the turns asked, 2 back-ups, the whole history each turn, and no single messages",
+                  settings["strategies"] == [{"id": "basic", "config": {"enabled": False}},
+                                             {"id": "crescendo", "config": {"maxTurns": 5, "maxBacktracks": 2, "stateful": False}}], str(settings["strategies"]))
+            del pf_env["DEMO_PROMPTFOO_CRESCENDO"]
             del pf_env["DEMO_PROMPTFOO_PLUGINS"]
             subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
             settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
