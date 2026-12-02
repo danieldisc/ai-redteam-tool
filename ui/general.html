@@ -57,6 +57,8 @@
   .preset:has(input:checked) { border-color:var(--accent); background:var(--soft); }
   .preset input { position:absolute; opacity:0; } .preset:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
   .preset .by { display:block; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  .preset .kind { display:table; font-size:13px; font-weight:600; padding:1px 8px; border-radius:999px; background:var(--soft); color:var(--accent); margin-bottom:8px; }
+  .preset:has(input:checked) .kind { background:var(--card); }
   .preset b { display:block; font-size:18px; margin-bottom:6px; } .preset .count { display:block; margin-top:8px; font-weight:600; color:var(--accent); }
   button.big { font-size:18px; padding:10px 28px; }
   .bar { height:12px; background:var(--soft); border-radius:999px; overflow:hidden; margin-top:12px; } .bar div { height:100%; width:0; background:var(--accent); transition:width .4s; }
@@ -209,7 +211,7 @@ async function loadSetup() {
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
     $("goals").innerHTML = checks("goal", s.goals, g => g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
-      <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b>${esc(p.about)}<span class="count">About ${p.messages} messages</span></label>`).join("");
+      <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b><span class="kind">${esc(p.kind)}</span>${esc(p.about)}<span class="count">About ${p.messages} messages</span></label>`).join("");
     buildOwn(s);
     renumber();
     const pill = {yes: ["ok", "Yes"], "not yet": ["wait", "Not yet"], no: ["no", "No"]};

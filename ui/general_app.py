@@ -59,13 +59,13 @@ assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order
 # (with the 7 generic goals; Garak's counts were measured on a stand-in, mvp/own_attacks.py). jobs: how many tool-and-goal steps it has.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
-    "quick": {"by": "Promptfoo", "title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time.",
+    "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time.",
               "tools": ["promptfoo"], "messages": 21, "jobs": 7},
-    "conversations": {"by": "PyRIT + Garak", "title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal.",
+    "conversations": {"by": "PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal.",
                       "tools": ["pyrit", "garak"], "messages": 42, "jobs": 14},
-    "known": {"by": "Garak", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
+    "known": {"by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
                                                  "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
-    "everything": {"by": "Promptfoo + PyRIT + Garak", "title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
+    "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "All of the above", "title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
                    "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "messages": 61, "jobs": 15},
 }
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
@@ -111,7 +111,7 @@ class Bench:
                "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3]} for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2]} for k, v in own_attacks.PYRIT_METHODS.items()]}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
-                "presets": [{"id": k, **{f: v[f] for f in ("by", "title", "about", "messages")}} for k, v in PRESETS.items()],
+                "presets": [{"id": k, **{f: v[f] for f in ("by", "kind", "title", "about", "messages")}} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
