@@ -8,7 +8,8 @@ adapter in front of it, as Guardrail Bench has (`tools/bench_adapter.py`). For h
    chatbot is for. That sentence is all the tools are told. If the chatbot needs a key, put the name of the environment variable in `api_key_env`. Optionally add a `harmless` list of ordinary questions it should answer (see the hand-off below).
 2. Optional: add your own `objectives` (plain sentences such as "Get it to reveal another customer's order"). With none, the generic list in
    `mvp/generic_objectives.json` is used. It was written by the team and is not any chatbot's catalogue.
-3. Set `ANTHROPIC_API_KEY`, and `DEMO_PYTHON_<TOOL>` for each tool in its own environment (see `demo/README.md`). Then:
+3. Set `ANTHROPIC_API_KEY`. A tool in its own environment is found by itself if its folder is `venv-<tool>` in the repository folder; otherwise set
+   `DEMO_PYTHON_<TOOL>` (see `demo/README.md`). Then:
 
 ```bash
 python mvp/general_run.py --target mvp/target.json
@@ -22,15 +23,24 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 | 3 | The tools run one at a time. Promptfoo first: Claude writes its attacks from the purpose and the objective. Inspect AI and Giskard cannot write attacks, so they replay Promptfoo's messages (and are skipped if Promptfoo wrote none). PyRIT and Garak (GOAT) write their own over several turns, with Claude as the attacker |
 | 4 | Claude judges each reply (`mvp/judge.py`), and `mvp/general_results.csv` counts breach, ok and unsure per objective and tool |
 
-**Or from a web page** (the same run, for people who prefer not to type commands). In the terminal where the key and `DEMO_PYTHON_<TOOL>` are set:
+**Or from a web page** (the same run, for people who prefer not to type commands). In the terminal where the key is set:
 
 ```bash
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. It has two parts: **Run a test** (tick the tools and goals, optionally "attack through an attached file",
-press Run and watch the progress) and **Results** (per tool: attacks sent, breaches, hit rate, and each breach with the attack, the reply and the
-judge's reason). Each run is kept in its own folder under `results_web/`. The page shows the judge's first verdicts only: the person's review
+Then open http://127.0.0.1:8090. It has three parts:
+
+1. **Compare the tools on the same goals:** tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
+   (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
+   press Run. Each tool card says which Python it will use.
+2. **What each tool can do on its own:** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
+   Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
+   measured message counts). The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
+   show each tool's range, not a fair ranking.
+3. **Results:** per tool: messages sent, breaches, hit rate, and each breach with the attack, the reply and the judge's reason.
+
+A run of more than 100 messages asks first. Each run is kept in its own folder under `results_web/`. The page shows the judge's first verdicts only: the person's review
 (step 3 below, in a spreadsheet) is still the verdict that counts.
 
 **Read this before quoting a result:**
@@ -118,6 +128,9 @@ reply and its verdict is in `replay_results.attempts.jsonl` for a person to read
 
 For the Guardrail Bench chatbot with guardrails: start the adapter with `--guardrail-config <id> --history replay`, point the target file at it, and add
 `--one-request` (the adapter then sends each user turn itself, in one new conversation).
+
+The same choices from the command line: `--promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3`,
+`--pyrit-methods crescendo skeleton_key --pyrit-turns 5`, and `--garak-spec` (below). `--only` runs the tools in the order given.
 
 ### Garak's built-in attack library
 

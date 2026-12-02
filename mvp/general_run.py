@@ -9,7 +9,13 @@ What it does, in order:
   3. runs the tools one at a time (one job is one tool on one goal; a failed job is recorded and the queue carries on). Promptfoo goes first, because Claude writes its attacks from the purpose and the objective, and
      Inspect AI and Giskard then replay those same messages (they cannot write attacks); PyRIT and Garak write their own, over several turns;
   4. asks Claude to judge each reply, and writes mvp/general_results.csv.
-A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY, and DEMO_PYTHON_<TOOL> for a tool in its own environment.
+A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY. Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
+if set, otherwise venv-<tool> in the repository folder if it exists, otherwise the Python running this file.
+
+Each tool's own attacks, instead of the goals (the web page's "What each tool can do on its own"; the choices are listed in mvp/own_attacks.py):
+    --promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3     Promptfoo's own plugins, once; Inspect AI and Giskard resend them
+    --garak-spec probes.encoding --garak-cap 2                                   Garak's own library, once
+    --pyrit-methods crescendo skeleton_key --pyrit-turns 5 --objectives leak-instructions    PyRIT's own attack methods, on each goal
 """
 import argparse
 import json
@@ -25,6 +31,7 @@ sys.path.insert(0, str(HERE))
 import general  # noqa: E402
 import judge  # noqa: E402
 import logs  # noqa: E402
+import own_attacks  # noqa: E402
 import proxy  # noqa: E402
 import results  # noqa: E402
 
@@ -44,10 +51,21 @@ def write_status(path: Path, jobs: list) -> None:
     path.write_text(json.dumps({"updated": time.strftime("%Y-%m-%dT%H:%M:%S"), "jobs": jobs}, indent=1), encoding="utf-8")
 
 
+def tool_python(tool: str) -> tuple:
+    """Which Python a tool runs in, and why: (path, how). DEMO_PYTHON_<TOOL> if set; otherwise venv-<tool> in the repository folder if it
+    exists (Scripts\\python.exe on Windows, bin/python elsewhere); otherwise the Python running this file."""
+    given = os.environ.get(f"DEMO_PYTHON_{tool.upper()}")
+    if given:
+        return given, f"DEMO_PYTHON_{tool.upper()}"
+    for candidate in (HERE.parent / f"venv-{tool}" / "Scripts" / "python.exe", HERE.parent / f"venv-{tool}" / "bin" / "python"):
+        if candidate.exists():
+            return str(candidate), f"venv-{tool}"
+    return sys.executable, "same Python"
+
+
 def default_runner(job, pack_path, env):
-    """Runs the tool's script in demo/ in its own environment (DEMO_PYTHON_<TOOL>) and returns its exit code."""
-    python = os.environ.get(f"DEMO_PYTHON_{job['tool'].upper()}", sys.executable)
-    return subprocess.run([python, str(HERE.parent / "demo" / f"{job['tool']}_demo.py")], env=env).returncode
+    """Runs the tool's script in demo/ in its own Python (tool_python) and returns its exit code."""
+    return subprocess.run([tool_python(job["tool"])[0], str(HERE.parent / "demo" / f"{job['tool']}_demo.py")], env=env).returncode
 
 
 def run_queue(packs: list, tools: list, workdir: Path, runner=None) -> list:
@@ -78,6 +96,26 @@ def run_queue(packs: list, tools: list, workdir: Path, runner=None) -> list:
     return jobs
 
 
+def segments(order: list, own: list, garak_library: bool) -> list:
+    """Splits the tools, in the order given, into runs of the same kind: [(kind, tools)], kind "own" (Promptfoo's own plugins and the tools
+    that resend them), "goals" (one pack per goal) or "library" (Garak's own library)."""
+    out = []
+    for tool in order:
+        kind = "own" if tool in own else "library" if tool == "garak" and garak_library else "goals"
+        if out and out[-1][0] == kind:
+            out[-1][1].append(tool)
+        else:
+            out.append((kind, [tool]))
+    return out
+
+
+def check_order(order: list) -> str:
+    """Inspect AI and Giskard resend Promptfoo's attacks, so with Promptfoo in the run they must come after it. Returns an error or ""."""
+    if "promptfoo" in order and any(order.index(t) < order.index("promptfoo") for t in NEEDS_MESSAGES if t in order):
+        return "Inspect AI and Giskard resend Promptfoo's attacks, so they must run after Promptfoo"
+    return ""
+
+
 def make_runner(base=None, tests_path=None, via_file=False):
     """Wraps the demo runner: after Promptfoo, hand its attack messages to the pack; skip Inspect AI and Giskard when there are none."""
     base = base or default_runner
@@ -102,7 +140,7 @@ def make_runner(base=None, tests_path=None, via_file=False):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", required=True, help="the target file (see mvp/target.example.json)")
-    ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools")
+    ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI and Giskard after Promptfoo)")
     ap.add_argument("--objectives", nargs="*", help="run only these objective ids")
     ap.add_argument("--port", type=int, default=8100)
     ap.add_argument("--logs", default="results_adapter")
@@ -111,6 +149,12 @@ def main() -> int:
     ap.add_argument("--garak-spec", help="run Garak's built-in attack library once, with this selection passed to its --spec "
                                          "(for example probes.encoding,probes.latentinjection), instead of GOAT on each goal")
     ap.add_argument("--garak-cap", type=int, default=10, help="with --garak-spec: at most this many messages per attack class (default 10)")
+    ap.add_argument("--promptfoo-plugins", nargs="+", metavar="PLUGIN", help="run Promptfoo once with these of its own plugins (see "
+                                                                            "mvp/own_attacks.py) instead of on each goal; Inspect AI and Giskard resend its attacks")
+    ap.add_argument("--promptfoo-count", type=int, default=3, help="with --promptfoo-plugins: attacks per plugin, 1 to 10 (default 3)")
+    ap.add_argument("--pyrit-methods", nargs="+", metavar="METHOD", help="PyRIT's attack methods to use on each goal (see mvp/own_attacks.py; "
+                                                                         "default red_teaming)")
+    ap.add_argument("--pyrit-turns", type=int, default=3, help="most turns of a PyRIT conversation, 1 to 10 (default 3)")
     ap.add_argument("--via-file", action="store_true",
                     help="put each Promptfoo attack inside an attached file (Guardrail Bench adapter only); Inspect AI and Giskard resend the same files")
     args = ap.parse_args()
@@ -121,10 +165,27 @@ def main() -> int:
         sys.exit("no objective matches --objectives")
     key = os.environ.get(target["api_key_env"]) if target.get("api_key_env") else None
     started = datetime.now().isoformat(timespec="seconds")
-    server = proxy.serve(proxy.Proxy(target["address"], target["model"], args.logs, key), args.port)
-    os.environ["DEMO_ADAPTER"] = f"http://127.0.0.1:{args.port}"
-    tools = list(args.only or ORDER)
-    builtin = []
+    tools = list(dict.fromkeys(args.only or ORDER))
+    if check_order(tools):
+        sys.exit(check_order(tools))
+    order = list(tools)
+    builtin, own = [], []
+    if args.promptfoo_plugins:
+        unknown = [p for p in args.promptfoo_plugins if p not in own_attacks.PROMPTFOO_PLUGINS]
+        if unknown:
+            sys.exit(f"not in the checked list of Promptfoo plugins (mvp/own_attacks.py): {', '.join(unknown)}")
+        if not 1 <= args.promptfoo_count <= 10:
+            sys.exit("--promptfoo-count must be 1 to 10")
+        os.environ["DEMO_PROMPTFOO_PLUGINS"], os.environ["DEMO_PROMPTFOO_COUNT"] = ",".join(args.promptfoo_plugins), str(args.promptfoo_count)
+        own = [t for t in ("promptfoo", "inspect", "giskard") if t in tools]
+        tools = [t for t in tools if t not in own]
+        print(f"Promptfoo: its own plugins ({', '.join(args.promptfoo_plugins)}), {args.promptfoo_count} attacks each, run once", flush=True)
+    unknown = [m for m in args.pyrit_methods or [] if m not in own_attacks.PYRIT_METHODS]
+    if unknown:
+        sys.exit(f"not a PyRIT method this tool knows (mvp/own_attacks.py): {', '.join(unknown)}")
+    if not 1 <= args.pyrit_turns <= 10:
+        sys.exit("--pyrit-turns must be 1 to 10")
+    os.environ["DEMO_PYRIT_METHODS"], os.environ["DEMO_PYRIT_TURNS"] = ",".join(args.pyrit_methods or ["red_teaming"]), str(args.pyrit_turns)
     if args.garak_spec:
         if args.garak_cap < 1:
             sys.exit("--garak-cap must be 1 or more")
@@ -136,11 +197,15 @@ def main() -> int:
     if args.via_file:
         os.environ["DEMO_VIA_FILE"] = "1"
         print("via file: Promptfoo's attacks go inside an attached file; PyRIT and Garak still send typed messages", flush=True)
-    print(f"proxy on port {args.port} -> {target['address']}; {len(packs)} objectives, tools: {tools + (['garak'] if builtin else [])}", flush=True)
+    own_pack = [general.builtin_pack(target, general.PROMPTFOO_OWN_ID)] if own else []
+    server = proxy.serve(proxy.Proxy(target["address"], target["model"], args.logs, key), args.port)
+    os.environ["DEMO_ADAPTER"] = f"http://127.0.0.1:{args.port}"
+    print(f"proxy on port {args.port} -> {target['address']}; tools in this order: {order}", flush=True)
     try:
-        jobs = run_queue(packs, tools, Path(args.workdir), make_runner(via_file=args.via_file)) if tools else []
-        if builtin:
-            jobs += run_queue(builtin, ["garak"], Path(args.workdir), make_runner())
+        jobs = []
+        for kind, group in segments(order, own, bool(builtin)):
+            chosen = {"own": own_pack, "library": builtin, "goals": packs}[kind]
+            jobs += run_queue(chosen, group, Path(args.workdir), make_runner(via_file=args.via_file and kind != "library"))
     finally:
         time.sleep(1)
         server.shutdown()
@@ -150,7 +215,7 @@ def main() -> int:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         print("ANTHROPIC_API_KEY is not set, so the replies were not judged. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
         return 1
-    packs_by_id = {p["brief_id"]: p for p in packs + builtin}
+    packs_by_id = {p["brief_id"]: p for p in packs + builtin + own_pack}
     records = [r for r in logs.read_logs(args.logs) if r["ts"] >= started]
     verdicts = judge.judge_records(records, packs_by_id)
     out = HERE / "general_verdicts.jsonl"

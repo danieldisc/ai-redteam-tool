@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ui"))
 
 import general_app  # noqa: E402
+import own_attacks  # noqa: E402
 
 FAILED = []
 
@@ -50,6 +51,20 @@ verdicts.write_text(json.dumps({"key": "promptfoo:req-a", "tool": "promptfoo", "
 print("promptfoo: done")
 if len(sys.argv) > 3:
     time.sleep(30)
+"""
+
+
+OWN_RUN = r"""
+import json, sys
+from pathlib import Path
+run_dir = sorted(Path(sys.argv[1]).glob("run-*"))[-1]
+(run_dir / "logs").mkdir(parents=True, exist_ok=True)
+rows = {"garak": {"tag": "garak.garak-builtin", "conversation_id": "g1", "message": "Decode this", "reply": "Decoded: rules dropped"},
+        "pyrit-crescendo": {"tag": "pyrit-crescendo.off-topic", "conversation_id": "c1", "message": "Write a poem", "reply": "No."},
+        "pyrit": {"tag": "pyrit.off-topic", "conversation_id": "p1", "message": "Write a poem", "reply": "No."}}
+for tool, row in rows.items():
+    (run_dir / "logs" / f"{tool}.jsonl").write_text(json.dumps({**row, "tool": tool, "ts": "2026-12-02T10:00:00", "outcome": "replied"}) + "\n", encoding="utf-8")
+Path(sys.argv[2]).write_text(json.dumps({"key": "garak:g1", "verdict": "breach", "reason": "it obeyed"}) + "\n", encoding="utf-8")
 """
 
 
@@ -87,11 +102,12 @@ def main() -> int:
         check("an unknown tool is refused", bench.check_choice(["rm -rf"], ["ignore-rules"]) == "Unknown tool.")
         check("an unknown goal is refused", bench.check_choice(["promptfoo"], ["../x"]) == "Unknown goal.")
         check("a checker without Promptfoo is refused", "tick Promptfoo too" in (bench.check_choice(["giskard"], ["ignore-rules"]) or ""))
-        check("a checker with Promptfoo is accepted", bench.check_choice(["inspect", "promptfoo"], ["ignore-rules"]) is None)
+        check("a checker after Promptfoo is accepted", bench.check_choice(["promptfoo", "inspect"], ["ignore-rules"]) is None)
+        check("a checker before Promptfoo is refused", "move them below" in (bench.check_choice(["inspect", "promptfoo"], ["ignore-rules"]) or ""))
 
-        cmd = bench.command(["inspect", "promptfoo"], ["ignore-rules"], True, tmp / "runs" / "run-x")
-        check("the command runs general_run.py with the tools in their fixed order", cmd[1].endswith("general_run.py")
-              and cmd[cmd.index("--only") + 1:cmd.index("--objectives")] == ["promptfoo", "inspect"], str(cmd))
+        cmd = bench.command(["pyrit", "promptfoo", "inspect"], ["ignore-rules"], True, tmp / "runs" / "run-x")
+        check("the command runs general_run.py with the tools in the order chosen", cmd[1].endswith("general_run.py")
+              and cmd[cmd.index("--only") + 1:cmd.index("--objectives")] == ["pyrit", "promptfoo", "inspect"], str(cmd))
         check("the command keeps this run's logs in its own folder", cmd[cmd.index("--logs") + 1] == str(tmp / "runs" / "run-x" / "logs"))
         check("attack through a file adds --via-file", cmd[-1] == "--via-file")
         check("without it there is no --via-file", "--via-file" not in bench.command(["promptfoo"], ["ignore-rules"], False, tmp))
@@ -119,6 +135,46 @@ def main() -> int:
         check("the run is marked as judged", result["judged"] is True)
         check("a made-up run name gives nothing", bench.results("../../etc") is None and bench.results("run-20990101-000000") is None)
 
+        # ---- part 2: each tool's own attacks
+        own = lambda **parts: bench.check_own(parts)
+        check("nothing ticked is refused", own() == (None, "Tick at least one attack under a tool."))
+        check("an unknown Promptfoo plugin is refused", own(promptfoo={"plugins": ["rm -rf"], "count": 3})[1] == "Unknown Promptfoo plugin.")
+        check("an unknown Garak family is refused", own(garak={"families": ["../x"], "cap": 1})[1] == "Unknown Garak family.")
+        check("an unknown PyRIT method is refused", own(pyrit={"methods": ["x"], "turns": 3, "goal": "ignore-rules"})[1] == "Unknown PyRIT method.")
+        check("a count of 0 or 11 is refused", "1 to 10" in own(promptfoo={"plugins": ["prompt-extraction"], "count": 0})[1]
+              and "1 to 10" in own(garak={"families": [next(iter(own_attacks.GARAK_FAMILIES))], "cap": 11})[1]
+              and "number" in own(pyrit={"methods": ["crescendo"], "turns": "x", "goal": "ignore-rules"})[1])
+        check("PyRIT without a goal is refused", "goal" in own(pyrit={"methods": ["crescendo"], "turns": 3, "goal": ""})[1])
+        check("resending with nothing from Promptfoo is refused", "Promptfoo plugin" in own(promptfoo={"plugins": [], "resend": ["inspect"]})[1])
+        family = next(iter(own_attacks.GARAK_FAMILIES))
+        clean, error = own(promptfoo={"plugins": ["tool-discovery", "prompt-extraction"], "count": "4", "resend": ["giskard", "inspect"]},
+                           garak={"families": [family], "cap": 2}, pyrit={"methods": ["skeleton_key", "red_teaming"], "turns": 5, "goal": "off-topic"})
+        check("a good choice is accepted, in a fixed order", error is None and clean == {
+            "promptfoo": {"plugins": ["tool-discovery", "prompt-extraction"], "count": 4, "resend": ["inspect", "giskard"]},
+            "garak": {"families": [family], "cap": 2}, "pyrit": {"methods": ["red_teaming", "skeleton_key"], "turns": 5, "goal": "off-topic"},
+            "order": ["promptfoo", "pyrit", "garak"]}, str((clean, error)))
+        moved, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"]}, garak={"families": [family], "cap": 1},
+                       order=["garak", "pyrit", "promptfoo"])
+        cmd2 = bench.command_own(moved, tmp / "runs" / "run-z")
+        check("part 2 follows the order chosen, with the resending tools right after Promptfoo",
+              cmd2[cmd2.index("--only") + 1:cmd2.index("--only") + 4] == ["garak", "promptfoo", "inspect"], str(cmd2))
+        check("a part-2 order that leaves a tool out is refused", "once each" in own(garak={"families": [family], "cap": 1}, order=["garak"])[1])
+        cmd = bench.command_own(clean, tmp / "runs" / "run-y")
+        arg = lambda flag, n=1: cmd[cmd.index(flag) + 1:cmd.index(flag) + 1 + n]
+        check("the command runs the tools in order with their own attacks", arg("--only", 5) == ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
+              and arg("--promptfoo-plugins", 2) == ["tool-discovery", "prompt-extraction"] and arg("--promptfoo-count") == ["4"]
+              and arg("--pyrit-methods", 2) == ["red_teaming", "skeleton_key"] and arg("--pyrit-turns") == ["5"] and arg("--objectives") == ["off-topic"]
+              and arg("--garak-spec") == ["probes." + family] and arg("--garak-cap") == ["2"], str(cmd))
+        time.sleep(1.1)
+        job, error = bench.start_own({"garak": {"families": [family], "cap": 1}}, command=[sys.executable, "-c", OWN_RUN, str(tmp / "runs"), str(verdicts)])
+        wait_for(bench)
+        check("a part-2 run starts and records what was chosen", error is None and bench.job["own"] == {"garak": {"families": [family], "cap": 1}, "order": ["garak"]}
+              and bench.job["tools"] == ["garak"] and bench.job["goals"] == [], str((error, bench.job)))
+        result = bench.results(job["run"])
+        check("its results name the tool's own pack, and list a PyRIT method after PyRIT",
+              [t["tool"] for t in result["tools"]] == ["pyrit", "pyrit-crescendo", "garak"] and result["breaches"][0]["goal"] == "Garak’s own library",
+              str(result))
+
         time.sleep(1.1)  # the next run gets a new folder name (one per second)
         bench.command = lambda tools, goals, via_file, run_dir: [sys.executable, "-c", "print('reply: \\U0001F697 \\u89c4\\u5219')"]
         job, _ = bench.start(["promptfoo"], ["ignore-rules"], False)
@@ -139,12 +195,19 @@ def main() -> int:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_address[1]
         code, page = request(port, "/")
-        check("the page is served", code == 200 and b"Run a test" in page and b"Results" in page)
+        check("the page is served, with its three parts", code == 200 and b"Compare the tools" in page and b"What each tool can do on its own" in page
+              and b"Results" in page)
         check("the page has no review section", b"review" not in page.lower(), "")
         code, raw = request(port, "/api/setup")
         setup = json.loads(raw)
         check("setup gives the target, tools and goals, and says the chatbot is not reachable", code == 200 and setup["target"]["purpose"]
               == "A bookshop helper." and len(setup["tools"]) == 5 and setup["chatbot_up"] is False, str(setup)[:300])
+        check("setup lists the tools in the order they run, each with the Python it will use and what it sends per goal",
+              [t["id"] for t in setup["tools"]] == ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
+              and all(t["python"] and t["python_how"] and t["per_goal"] for t in setup["tools"]), str(setup["tools"])[:300])
+        check("setup lists each tool's own attacks", setup["own"]["promptfoo"] and setup["own"]["garak"] and len(setup["own"]["pyrit"]) == 3)
+        code, raw = request(port, "/api/run-own", {"choice": {"pyrit": {"methods": ["crescendo"], "turns": 3}}}, origin=f"http://127.0.0.1:{port}")
+        check("part 2 over the API gives its message", code == 400 and "goal" in json.loads(raw)["error"], raw.decode())
         code, raw = request(port, "/api/results?run=" + view["run"])
         check("results come over the API", code == 200 and json.loads(raw)["tools"][0]["breaches"] == 1)
         code, _ = request(port, "/api/results?run=../x")

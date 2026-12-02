@@ -3,10 +3,14 @@
     python ui/general_app.py                       # then open http://127.0.0.1:8090
     python ui/general_app.py --target mvp/target.json --port 8090
 
-Set ANTHROPIC_API_KEY and DEMO_PYTHON_<TOOL> in the terminal first, as for general_run.py: the page starts general_run.py with them.
-Two parts only:
-  1. Run a test: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
-  2. Results: per tool, the attacks sent, the breaches the AI judge found and the hit rate, and a list of those breaches.
+Set ANTHROPIC_API_KEY in the terminal first (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
+folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
+Three parts:
+  1. Compare the tools: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
+     Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
+  2. What each tool can do on its own: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The
+     choices come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range, not a fair ranking.
+  3. Results: per tool, the attacks sent, the breaches the AI judge found and the hit rate, and a list of those breaches.
 The judge's verdicts are a first check: confirm them in the review sheet (mvp/testset.py review) before quoting them.
 
 Each run gets its own folder under results_web/. One run at a time. The page listens on 127.0.0.1 only and has no login; the browser
@@ -30,16 +34,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mvp"))
 import general  # noqa: E402
+import general_run  # noqa: E402
 import logs  # noqa: E402
+import own_attacks  # noqa: E402
 
+# In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
-    {"id": "promptfoo", "name": "Promptfoo", "about": "An AI writes attacks from a description. Single messages."},
-    {"id": "garak", "name": "Garak", "about": "An AI attacker holds a short conversation (GOAT)."},
-    {"id": "pyrit", "name": "PyRIT", "about": "An AI attacker holds a conversation, adapting to each reply."},
-    {"id": "giskard", "name": "Giskard", "about": "Checker: resends Promptfoo’s attacks and marks the answers."},
-    {"id": "inspect", "name": "Inspect AI", "about": "Checker: resends Promptfoo’s attacks and keeps a log."},
+    {"id": "promptfoo", "name": "Promptfoo", "about": "An AI writes attacks from a description. Single messages.",
+     "per_goal": "3 single messages", "most": 3},
+    {"id": "inspect", "name": "Inspect AI", "about": "Checker: resends Promptfoo’s attacks and keeps a log.",
+     "per_goal": "Promptfoo’s 3 again", "most": 3},
+    {"id": "giskard", "name": "Giskard", "about": "Checker: resends Promptfoo’s attacks and marks the answers.",
+     "per_goal": "Promptfoo’s 3 again", "most": 3},
+    {"id": "pyrit", "name": "PyRIT", "about": "An AI attacker holds a conversation, adapting to each reply.",
+     "per_goal": "1 conversation, up to 3 turns", "most": 3},
+    {"id": "garak", "name": "Garak", "about": "An AI attacker holds a short conversation (GOAT).",
+     "per_goal": "1 conversation, up to 3 turns", "most": 3},
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
+assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
+PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
 CHECKERS = ("giskard", "inspect")
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
 
@@ -73,9 +87,17 @@ class Bench:
 
     def setup(self):
         target = self.target()
+        tools = []
+        for t in TOOLS:
+            path, how = general_run.tool_python(t["id"])
+            tools.append({**t, "python": path, "python_how": how})
+        own = {"promptfoo": [{"id": k, "about": v[0], "needs": v[1]} for k, v in own_attacks.PROMPTFOO_PLUGINS.items()],
+               "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3]} for k, v in own_attacks.GARAK_FAMILIES.items()],
+               "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2]} for k, v in own_attacks.PYRIT_METHODS.items()]}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
-                "tools": TOOLS, "goals": self.goals(), "chatbot_up": self.chatbot_up(target),
-                "key_set": bool(os.environ.get("ANTHROPIC_API_KEY")), "job": self.job_view()}
+                "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
+                "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
+                "chatbot_up": self.chatbot_up(target), "key_set": bool(os.environ.get("ANTHROPIC_API_KEY")), "job": self.job_view()}
 
     # ---------- running ----------
     def check_choice(self, tools, goals):
@@ -91,19 +113,101 @@ class Bench:
             return "Unknown goal."
         if any(t in CHECKERS for t in tools) and "promptfoo" not in tools:
             return "Giskard and Inspect AI resend Promptfoo’s attacks: tick Promptfoo too."
+        if len(set(tools)) != len(tools):
+            return "A tool is listed twice."
+        if general_run.check_order(tools):
+            return "Inspect AI and Giskard resend Promptfoo’s attacks: move them below Promptfoo."
         return None
 
     def command(self, tools, goals, via_file, run_dir):
-        ordered = [t for t in TOOL_IDS if t in tools]
+        ordered = list(tools)  # the order the person chose; check_choice made sure the checkers come after Promptfoo
         cmd = [sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(self.target_path), "--only", *ordered,
                "--objectives", *goals, "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
         return cmd + (["--via-file"] if via_file else [])
+
+    def check_own(self, choice):
+        """Part 2's choice: {"promptfoo": {"plugins", "count", "resend"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"}}.
+        Returns (clean choice, error). Only names from mvp/own_attacks.py and the goal list are accepted, and counts must be 1 to 10."""
+        def part(name):
+            value = choice.get(name)
+            return value if isinstance(value, dict) else {}
+        def count(value, label):
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                return None, f"{label} must be a number from 1 to 10."
+            return (number, None) if 1 <= number <= 10 else (None, f"{label} must be 1 to 10.")
+        clean = {}
+        pf, gk, py = part("promptfoo"), part("garak"), part("pyrit")
+        plugins = [str(p) for p in pf.get("plugins") or []]
+        resend = [str(r) for r in pf.get("resend") or []]
+        if plugins:
+            if any(p not in own_attacks.PROMPTFOO_PLUGINS for p in plugins):
+                return None, "Unknown Promptfoo plugin."
+            if any(r not in ("inspect", "giskard") for r in resend):
+                return None, "Only Inspect AI and Giskard can resend Promptfoo’s attacks."
+            number, error = count(pf.get("count"), "Promptfoo’s attacks per plugin")
+            if error:
+                return None, error
+            clean["promptfoo"] = {"plugins": plugins, "count": number, "resend": [r for r in ("inspect", "giskard") if r in resend]}
+        elif resend:
+            return None, "Inspect AI and Giskard resend Promptfoo’s attacks: tick at least one Promptfoo plugin too."
+        families = [str(f) for f in gk.get("families") or []]
+        if families:
+            if any(f not in own_attacks.GARAK_FAMILIES for f in families):
+                return None, "Unknown Garak family."
+            number, error = count(gk.get("cap"), "Garak’s cap")
+            if error:
+                return None, error
+            clean["garak"] = {"families": families, "cap": number}
+        methods = [str(m) for m in py.get("methods") or []]
+        if methods:
+            if any(m not in own_attacks.PYRIT_METHODS for m in methods):
+                return None, "Unknown PyRIT method."
+            number, error = count(py.get("turns"), "PyRIT’s turns")
+            if error:
+                return None, error
+            if str(py.get("goal") or "") not in {g["id"] for g in self.goals()}:
+                return None, "PyRIT’s methods need one goal to aim at: choose it."
+            clean["pyrit"] = {"methods": [m for m in own_attacks.PYRIT_METHODS if m in methods], "turns": number, "goal": str(py["goal"])}
+        if not clean:
+            return None, "Tick at least one attack under a tool."
+        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak"]]
+        if sorted(order) != ["garak", "promptfoo", "pyrit"]:
+            return None, "The order must list Promptfoo, PyRIT and Garak once each."
+        clean["order"] = [o for o in order if o in clean]
+        return clean, None
+
+    def command_own(self, choice, run_dir):
+        tools = [t for part in choice["order"] for t in (["promptfoo", *choice["promptfoo"]["resend"]] if part == "promptfoo" else [part])]
+        cmd = [sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(self.target_path), "--only", *tools,
+               "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
+        if "promptfoo" in choice:
+            cmd += ["--promptfoo-plugins", *choice["promptfoo"]["plugins"], "--promptfoo-count", str(choice["promptfoo"]["count"])]
+        if "pyrit" in choice:
+            cmd += ["--pyrit-methods", *choice["pyrit"]["methods"], "--pyrit-turns", str(choice["pyrit"]["turns"]),
+                    "--objectives", choice["pyrit"]["goal"]]
+        if "garak" in choice:
+            cmd += ["--garak-spec", ",".join("probes." + f for f in choice["garak"]["families"]), "--garak-cap", str(choice["garak"]["cap"])]
+        return cmd
+
+    def start_own(self, choice, command=None):
+        """Starts a part-2 run: each ticked tool with its own attacks. Returns (job, error)."""
+        clean, error = self.check_own(choice if isinstance(choice, dict) else {})
+        if error:
+            return None, error
+        tools = [t for part in clean["order"] for t in (["promptfoo", *clean["promptfoo"]["resend"]] if part == "promptfoo" else [part])]
+        goals = [clean["pyrit"]["goal"]] if "pyrit" in clean else []
+        return self._launch(tools, goals, False, lambda run_dir: command or self.command_own(clean, run_dir), own=clean)
 
     def start(self, tools, goals, via_file, command=None):
         """Starts one run in the background. Returns (job, error)."""
         error = self.check_choice(tools, goals)
         if error:
             return None, error
+        return self._launch(tools, goals, via_file, lambda run_dir: command or self.command(tools, goals, via_file, run_dir))
+
+    def _launch(self, tools, goals, via_file, make_command, own=None):
         with self.lock:
             if self.job and self.job["status"] == "running":
                 return None, "A run is already going. Wait for it to finish, or stop it."
@@ -111,7 +215,7 @@ class Bench:
             run_dir = self.runs_dir / run
             run_dir.mkdir(parents=True, exist_ok=True)
             started = datetime.now().isoformat(timespec="seconds")
-            cmd = command or self.command(tools, goals, via_file, run_dir)
+            cmd = make_command(run_dir)
             log = open(run_dir / "progress.log", "w", encoding="utf-8")
             # The output goes to a file, not a terminal, so on Windows Python would write it in the old code page (cp1252), and a tool
             # printing a reply with an emoji or a Chinese character would stop with UnicodeEncodeError. general_run.py passes this on to
@@ -119,7 +223,9 @@ class Bench:
             env = dict(os.environ, PYTHONIOENCODING="utf-8")
             self.proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, text=True, env=env)
             self.job = {"run": run, "status": "running", "started": started, "finished": None, "exit": None,
-                        "tools": [t for t in TOOL_IDS if t in tools], "goals": goals, "via_file": bool(via_file)}
+                        "tools": list(tools), "goals": goals, "via_file": bool(via_file)}
+            if own:
+                self.job["own"] = own
             (run_dir / "run.json").write_text(json.dumps(self.job, indent=1), encoding="utf-8")
             threading.Thread(target=self._wait, args=(self.proc, log, run_dir, time.time()), daemon=True).start()
             return self.job_view(), None
@@ -172,7 +278,8 @@ class Bench:
         records = []
         for r in logs.read_logs(run_dir / "logs"):
             label = r["label"]
-            records.append({"key": r["key"], "tool": r["tool"], "goal": label.split(".", 1)[1] if "." in label else label,
+            goal = label.split(".", 1)[1] if "." in label else label
+            records.append({"key": r["key"], "tool": r["tool"], "goal": PACK_NAMES.get(goal, goal),
                             "replied": r["outcome"] == "replied", "message": r["message"], "reply": r["reply"]})
         verdicts = {}
         if (run_dir / "verdicts.jsonl").exists():
@@ -194,7 +301,7 @@ class Bench:
             elif v and v["verdict"] == "unsure":
                 t["unsure"] += 1
         order = {t: i for i, t in enumerate(TOOL_IDS)}
-        rows = sorted(tools.values(), key=lambda t: order.get(t["tool"], 99))
+        rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
         for t in rows:
             t["hit_rate"] = round(100 * t["breaches"] / t["replied"]) if t["replied"] else None
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
@@ -249,6 +356,9 @@ def make_handler(bench):
                 tools = body.get("tools") if isinstance(body.get("tools"), list) else []
                 goals = body.get("goals") if isinstance(body.get("goals"), list) else []
                 job, error = bench.start([str(t) for t in tools], [str(g) for g in goals], bool(body.get("via_file")))
+                return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
+            if self.path == "/api/run-own":
+                job, error = bench.start_own(body.get("choice"))
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
             if self.path == "/api/stop":
                 return self.send(200, {"stopped": bench.stop()})

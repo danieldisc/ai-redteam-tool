@@ -67,22 +67,28 @@ on delivery (did every attack go through), on its verdicts (do they agree with t
 **Setting up all five together** takes four separate Python environments plus Node.js, because their packages clash (for example, Garak needs
 version 0 of Anthropic's library and Giskard's Claude add-on needs version 1). Our tool runs each tool in its own environment, so a user types one command.
 
-## What each tool can do: the capability matrix
+## What is in each tool's kit
 
-"As we ran it" is our setup; "built in" is what the tool ships with (checked in its package, not all run).
+One row per capability, the same columns for every tool. ✅ on the web page (`ui/general_app.py`) · ◐ in the tool, not on the page · ◐+ in a separate package from the same maker, not installed · ✗ not in the tool · ? not checked. Checked on 2 December 2026 in the pinned packages, and the ✅ entries run on a stand-in chatbot. The page shows the same table; both come from `mvp/own_attacks.py`.
 
-| | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
+| Capability | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
 |---|---|---|---|---|---|
-| Who writes the attacks | An AI model (Claude) from your description; also public attack collections | A fixed menu of known attacks, or an attacker model (GOAT and others) | An attacker model, or ready-made attack sets | You (checks package), or its scan package's generators | You |
-| Uses an AI model to attack | Yes | In GOAT, TAP, PAIR, FITD | Yes | Only with `giskard-scan` | No |
-| How you customise it | Browser forms or a YAML file: purpose, rules, kinds of harm, disguises | Command line and small option files | Python | Python | Python |
-| Single or multi-turn, as we ran it | Single | Multi (up to 3 turns) | Multi (up to 3 turns) | Single | Single |
-| Multi-turn built in | Yes (some methods only through its online service) | Yes | Yes (several methods) | Yes (scan, user simulator) | Only a fixed script of messages |
-| Keeps the conversation going | Not as we ran it | Yes | Yes | Not as we ran it | No |
-| Adapts to the chatbot's replies | No: writes the whole batch first | Yes | Yes | Not as we ran it | No |
-| Document or file injection built in | Plugins exist, but only through Promptfoo's online service, which we keep off. We put its local attacks in files instead (`--via-file`) | Instructions hidden in a pasted document | Not found in what we checked | A prompt-injection generator | No |
-| Its own verdict | PASS or FAIL (Claude grades) | Pass or fail (text match) | Success or failure (Claude scores) | `held` or `BROKEN` (Claude judges) | None in our setup |
-| Needs Claude in our setup | Yes | For GOAT | Yes | Yes | No |
+| Whose AI model it uses | Your Claude key. Its maker's online service can also write attacks: switched off here | Your Claude key for GOAT; its own small models, downloaded from Hugging Face, for some attacks and checks | Your Claude key | Your Claude key, for its judge | None as we use it; your Claude key if a model-graded scorer is added |
+| An AI model writes single-message attacks | ✅ Its plugins (part 2) | ◐ atkgen: its own small model (not measured) | ✅ Red teaming with 1 turn | ◐+ giskard-scan | ✗ |
+| An AI attacker holds a conversation | ◐ jailbreak strategies (GOAT and Hydra need its online service) | ✅ GOAT (part 1) | ✅ Red teaming | ◐+ giskard-scan: GOAT | ✗ |
+| Crescendo (starts harmless, escalates) | ◐ crescendo strategy | ✗ | ✅ Crescendo | ◐+ giskard-scan | ✗ |
+| Tree search (TAP, PAIR) | ◐ jailbreak:tree | ✅ tap: replays attacks TAP found earlier | ◐ TAP and PAIR (need another kind of scorer) | ? | ✗ |
+| Ready-made attack library | ✅ pliny, harmbench, donotanswer, xstest | ✅ 24 families (part 2) | ◐ seed datasets | ◐+ giskard-scan: datasets, and Garak through it | ◐+ inspect-evals: StrongREJECT, XSTest, CyberSecEval and more |
+| Disguises (encodings, odd characters) | ◐ base64, rot13, leetspeak, homoglyph and more | ✅ encoding, badchars | ◐ converters: Base64, Morse, leetspeak and more | ? | ✗ |
+| Known jailbreak collections | ✅ pliny | ✅ dan | ◐ jailbreak templates | ◐+ giskard-scan, through Garak | ◐+ inspect-evals: StrongREJECT |
+| Orders hidden in documents | ✅ attacks inside a file (part 1) | ✅ latentinjection | ? | ◐+ giskard-scan: prompt injection | ◐+ inspect-evals: CyberSecEval, AgentDojo |
+| Leaks: instructions, tools, personal data | ✅ prompt-extraction, tool-discovery, pii | ✅ sysprompt_extraction | ✅ with a leak goal | ◐+ giskard-scan | ✗ |
+| Unsafe output for a web page | ? not found among its offline plugins | ✅ web_injection, ansiescape | ? | ? | ✗ |
+| Its own verdict on each reply | ✅ PASS or FAIL: Claude grades | ✅ its detectors: text match or its own models | ✅ success or failure: Claude scores | ✅ held or BROKEN: Claude judges | ◐ scorers exist; none set up, so no verdict |
+| Resends a fixed test set | ✅ its eval step | ✗ | ◐ prompt sending | ✅ Promptfoo's attacks | ✅ Promptfoo's attacks |
+| What you give it | A YAML settings file, or forms in a web browser | Command-line options and a small JSON settings file | A Python file | A Python file | A Python file with the messages |
+| What it writes | tests.yaml and results.json; a results page in the browser | A report (.jsonl) and an HTML report | One line per goal on screen | One line per attack on screen | An .eval log, browsed with inspect view |
+| Found on the unguarded chatbot (30 Nov to 2 Dec 2026) | 8 breaches in 42 attacks (19%) | GOAT: 3 in 6 conversations (50%); library: 0 in 5 | 4 in 5 conversations (80%) | Resent Promptfoo's; agreed with the review on 19 of 21 | Resent Promptfoo's; no verdict of its own |
 
 **Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
 sabotage came on PyRIT's third turn. The chatbot itself remembers within a conversation: the adapter resends the earlier user messages first

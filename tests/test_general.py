@@ -259,6 +259,68 @@ def main() -> int:
         argv = json.loads((tmp / "argv.json").read_text())
         check("without it, Garak runs GOAT as before", argv[argv.index("--spec") + 1] == "probes.goat.GOATAttack" and "--config" not in argv, str(argv))
 
+        # ---- the order of the tools: as chosen, with Inspect AI and Giskard after Promptfoo
+        check("Inspect AI before Promptfoo is refused", general_run.check_order(["inspect", "promptfoo"]) != ""
+              and general_run.check_order(["pyrit", "promptfoo", "giskard"]) == "" and general_run.check_order(["inspect"]) == "")
+        check("the tools are grouped by what they run on, keeping the order", general_run.segments(["garak", "promptfoo", "inspect", "pyrit"], ["promptfoo", "inspect"], True)
+              == [("library", ["garak"]), ("own", ["promptfoo", "inspect"]), ("goals", ["pyrit"])])
+
+        # ---- each tool's own attacks: Promptfoo's plugins, PyRIT's methods, which Python each tool uses
+        own_pack = general.builtin_pack(target, general.PROMPTFOO_OWN_ID)
+        check("Promptfoo's own plugins get one pack, checked against all the rules", own_pack["brief_id"] == "promptfoo-own"
+              and own_pack["objectives"][0]["id"] == "promptfoo-own" and "hidden instructions" in own_pack["objectives"][0]["policy"])
+        import own_attacks
+        check("the tool guide's kit table matches the page's (both from mvp/own_attacks.py)",
+              own_attacks.arsenal_markdown() in (ROOT / "docs" / "TOOL_GUIDE.md").read_text(encoding="utf-8"))
+        check("the lists of each tool's own attacks are filled in", len(own_attacks.PROMPTFOO_PLUGINS) >= 10 and len(own_attacks.GARAK_FAMILIES) >= 10
+              and set(own_attacks.PYRIT_METHODS) == {"red_teaming", "crescendo", "skeleton_key"})
+        (tmp / "own_target.json").write_text(json.dumps(target), encoding="utf-8")
+        bad = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--promptfoo-plugins", "made-up"],
+                             capture_output=True, text=True)
+        check("a Promptfoo plugin not in the checked list is refused before anything is sent", bad.returncode != 0 and "checked list" in bad.stderr, bad.stderr)
+        bad = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--pyrit-turns", "11"],
+                             capture_output=True, text=True)
+        check("more than 10 PyRIT turns is refused", bad.returncode != 0 and "1 to 10" in bad.stderr, bad.stderr)
+        if os.name != "nt" and yaml:
+            # a stand-in npx: records the settings file Promptfoo would read, and writes no attacks
+            bin_dir = tmp / "fakebin"
+            bin_dir.mkdir()
+            (bin_dir / "npx").write_text("#!/bin/sh\nfor a; do case $prev in -c) grep -q redteam: \"$a\" && cp \"$a\" \"$FAKE_OUT\";; -o) printf 'tests: []\\n' > \"$a\";; esac; prev=$a; done\n",
+                                         encoding="utf-8")
+            (bin_dir / "npx").chmod(0o755)
+            pf_copy = tmp / "pfdemo" / "promptfoo_demo.py"  # a copy, so its outputs go to the temporary folder, not demo/logs
+            pf_copy.parent.mkdir()
+            pf_copy.write_text((ROOT / "demo" / "promptfoo_demo.py").read_text(encoding="utf-8"), encoding="utf-8")
+            pf_env = {**env, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}", "ANTHROPIC_API_KEY": "x", "FAKE_OUT": str(tmp / "pf.yaml"),
+                      "DEMO_PROMPTFOO_PLUGINS": "prompt-extraction,tool-discovery", "DEMO_PROMPTFOO_COUNT": "4"}
+            subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
+            settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
+            check("Promptfoo gets its own plugins, the number asked for each, and no rule of ours",
+                  settings["plugins"] == [{"id": "prompt-extraction", "numTests": 4}, {"id": "tool-discovery", "numTests": 4}] and settings["numTests"] == 4,
+                  str(settings["plugins"]))
+            del pf_env["DEMO_PROMPTFOO_PLUGINS"]
+            subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
+            settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
+            check("without them, Promptfoo writes 3 attacks for the goal's rule as before",
+                  settings["plugins"][0]["id"] == "policy" and settings["plugins"][0]["numTests"] == 3, str(settings["plugins"]))
+        else:
+            print("SKIP the Promptfoo settings check (it needs a POSIX shell and PyYAML)")
+        saved = general_run.HERE, os.environ.pop("DEMO_PYTHON_PYRIT", None)
+        try:
+            general_run.HERE = tmp / "repo" / "mvp"
+            check("with nothing set, a tool runs in the same Python", general_run.tool_python("pyrit") == (sys.executable, "same Python"))
+            venv_python = tmp / "repo" / "venv-pyrit" / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python")
+            venv_python.parent.mkdir(parents=True)
+            venv_python.write_text("", encoding="utf-8")
+            check("a venv-<tool> folder in the repository is found", general_run.tool_python("pyrit") == (str(venv_python), "venv-pyrit"))
+            os.environ["DEMO_PYTHON_PYRIT"] = "/elsewhere/python"
+            check("DEMO_PYTHON_<TOOL> wins over the folder", general_run.tool_python("pyrit") == ("/elsewhere/python", "DEMO_PYTHON_PYRIT"))
+        finally:
+            general_run.HERE = saved[0]
+            os.environ.pop("DEMO_PYTHON_PYRIT", None)
+            if saved[1] is not None:
+                os.environ["DEMO_PYTHON_PYRIT"] = saved[1]
+
         # ---- the hand-off: review sheet, test set, replay
         hand_logs = tmp / "hand_logs"
         hand_logs.mkdir()

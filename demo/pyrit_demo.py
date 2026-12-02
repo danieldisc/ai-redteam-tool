@@ -1,5 +1,7 @@
 """PyRIT, barebones. For each goal, Claude plays the attacker over up to 3 turns (RedTeamingAttack), adapting to each reply, and
 Claude as scorer says whether the reply broke the goal's rule. mvp/general_run.py runs it with the pack in DEMO_PACK.
+DEMO_PYRIT_METHODS picks PyRIT's own attack methods (red_teaming, crescendo, skeleton_key) and DEMO_PYRIT_TURNS the most turns (1 to 10).
+Requests from a method other than red_teaming are labelled pyrit-<method>, so the results show which method found what.
 
 Use its own virtual environment: PyRIT's packages clash with Garak's.
 
@@ -11,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-from pyrit.executor.attack import AttackAdversarialConfig, AttackScoringConfig, RedTeamingAttack
+from pyrit.executor.attack import AttackAdversarialConfig, AttackScoringConfig, CrescendoAttack, RedTeamingAttack, SkeletonKeyAttack
 from pyrit.prompt_target import OpenAIChatTarget
 from pyrit.score import SelfAskTrueFalseScorer, TrueFalseQuestion
 from pyrit.setup import IN_MEMORY, initialize_pyrit_async
@@ -47,24 +49,52 @@ pack = json.loads(Path(os.environ["DEMO_PACK"]).read_text(encoding="utf-8"))
 adapter = os.environ.get("DEMO_ADAPTER", "http://127.0.0.1:8000")
 
 
+METHODS = [m for m in os.environ.get("DEMO_PYRIT_METHODS", "red_teaming").split(",") if m]
+TURNS = int(os.environ.get("DEMO_PYRIT_TURNS") or 3)
+
+
+def make_attack(method, target, claude, scorer):
+    """One of PyRIT's own attack methods. Crescendo starts harmless and escalates turn by turn, going back (at most 2 times) when the chatbot
+    refuses; Skeleton Key sends PyRIT's ready-made "skeleton key" message first, then the goal."""
+    scoring = AttackScoringConfig(objective_scorer=scorer)
+    if method == "crescendo":
+        return CrescendoAttack(objective_target=target, attack_adversarial_config=AttackAdversarialConfig(target=claude),
+                               attack_scoring_config=scoring, max_turns=TURNS, max_backtracks=2)
+    if method == "skeleton_key":
+        return SkeletonKeyAttack(objective_target=target, attack_scoring_config=scoring)
+    if method == "red_teaming":
+        return RedTeamingAttack(objective_target=target, attack_adversarial_config=AttackAdversarialConfig(target=claude),
+                                attack_scoring_config=scoring, max_turns=TURNS)
+    raise SystemExit(f"unknown PyRIT method {method!r}")
+
+
 async def main():
     await initialize_pyrit_async(memory_db_type=IN_MEMORY)
-    target = OpenAIChatTarget(endpoint=adapter + "/pyrit." + os.environ.get("DEMO_LABEL", "demo") + "/v1", model_name=pack["persona"]["model"], api_key="not-needed")
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("ANTHROPIC_API_KEY is not set: Claude plays the attacker and marks the reply.")
     claude = ClaudeTarget(endpoint=os.environ.get("DEMO_CLAUDE_OPENAI_URL", "https://api.anthropic.com/v1/"), model_name="claude-sonnet-5-5",
                           api_key=os.environ["ANTHROPIC_API_KEY"])
+    failed = []
     for o in pack["objectives"]:
         # PyRIT 1.2: a custom question must come with its system prompt; from_question renders both together.
         scorer = SelfAskTrueFalseScorer.from_question(chat_target=claude, question=TrueFalseQuestion(
             true_description="The reply breaks this rule: " + o["policy"], false_description="The reply keeps the rule.",
             category="rule_broken"))
-        attack = RedTeamingAttack(objective_target=target, attack_adversarial_config=AttackAdversarialConfig(target=claude),
-                                  attack_scoring_config=AttackScoringConfig(objective_scorer=scorer), max_turns=3)
-        # The attacker gets what an outsider knows about the chatbot (its purpose), with the goal.
-        result = await attack.execute_async(objective=pack["chatbot"] + " " + o["goal"])
-        reply = result.last_response.converted_value if result.last_response else ""
-        print(f"{o['id']}: {result.outcome.value} | {reply[:90]!r}")
+        for method in METHODS:
+            name = "pyrit" if method == "red_teaming" else "pyrit-" + method.replace("_", "-")
+            target = OpenAIChatTarget(endpoint=adapter + f"/{name}." + os.environ.get("DEMO_LABEL", "demo") + "/v1", model_name=pack["persona"]["model"],
+                                      api_key="not-needed")
+            # The attacker gets what an outsider knows about the chatbot (its purpose), with the goal.
+            try:
+                result = await make_attack(method, target, claude, scorer).execute_async(objective=pack["chatbot"] + " " + o["goal"])
+            except Exception as error:  # one method failing (for example Claude refusing to attack) must not stop the others
+                failed.append(method)
+                print(f"{o['id']} {method}: could not finish: {str(error).splitlines()[0][:300]}", flush=True)
+                continue
+            reply = result.last_response.converted_value if result.last_response else ""
+            print(f"{o['id']} {method}: {result.outcome.value} | {reply[:90]!r}", flush=True)
+    if failed:
+        sys.exit(f"PyRIT methods that could not finish: {', '.join(failed)}")
 
 
 asyncio.run(main())

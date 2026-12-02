@@ -58,7 +58,8 @@ address, every line says which tool and goal it came from. This is the **evidenc
 compared, and it does not depend on any tool's own log. It passes one request at a time.
 
 **5. Run the tools, one at a time** (`general_run.run_queue`). A job is one tool on one goal. The order is all tools on the first goal, then all
-tools on the next. For each job the runner starts `demo/<tool>_demo.py` in that tool's own Python (`DEMO_PYTHON_<TOOL>`), with the pack's path
+tools on the next, in the order `--only` gives (the web page's ↑ and ↓); Inspect AI and Giskard must come after Promptfoo. For each job the
+runner starts `demo/<tool>_demo.py` in that tool's own Python (`general_run.tool_python`: `DEMO_PYTHON_<TOOL>`, else `venv-<tool>`), with the pack's path
 in `DEMO_PACK`, the goal in `DEMO_LABEL` and the proxy in `DEMO_ADAPTER`. A job that fails is recorded (`status.json`) and the queue carries
 on. One at a time because the chatbot answers one message at a time: running tools together only adds waiting and timeouts.
 
@@ -127,7 +128,8 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `mvp/generic_objectives.json` | The seven generic goals and their rules | | |
 | `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
-| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): tick tools and goals, Run, see the results per tool | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
+| `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
+| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): compare the tools on the same goals, or run each tool's own attacks; see the results per tool | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
 | `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
 | `tests/test_general.py`, `test_general_app.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
 
@@ -149,7 +151,7 @@ Only in two kinds of place, and never as an attacker on its own:
 | Generic goals, written by the team | Not the chatbot's own threat catalogue, which an outsider would not have. The threat model ([THREAT_MODEL.md](THREAT_MODEL.md)) shows which goals matter for this chatbot |
 | A proxy in front of every tool | One log, in one shape, for all five tools, independent of each tool's own reporting |
 | One tool at a time | The chatbot answers one message at a time |
-| Promptfoo first | Inspect AI and Giskard cannot write attacks, so they need Promptfoo's |
+| Promptfoo before Inspect AI and Giskard | They cannot write attacks, so they need Promptfoo's. The rest of the order is the user's choice: it does not change what a tool finds, because each request starts a new conversation |
 | One judge for all, then a person | The tools' own verdicts are not comparable, and an AI judge is approximate. The person's review is the result |
 | A fixed test set | Attacks written by Claude change every run; confirmed attacks can be sent again to anything, including the guarded chatbot |
 | Each tool in its own Python environment | Their packages clash (Garak and Giskard need different `anthropic` versions; Inspect AI needs a newer `openai`) |

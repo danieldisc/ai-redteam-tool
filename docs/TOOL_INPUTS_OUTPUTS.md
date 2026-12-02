@@ -26,7 +26,7 @@ Claude is set inside the tools that need an AI model (`claude-sonnet-5-5`), with
 | **Inspect AI** | A Python file: Promptfoo's attack messages for the goal, as a dataset of samples. No scorer: black-box testing gives no text to match | A `.eval` log in `demo/logs/inspect/`, browsed with `inspect view --log-dir demo/logs/inspect` | None |
 
 Giskard and Inspect AI cannot write attacks, so `general_run.py` runs Promptfoo first in the same run and hands them its messages; run on their
-own, they are skipped. Each tool runs in its own Python environment (`DEMO_PYTHON_<TOOL>`), because their packages clash. Install lines are in
+own, they are skipped. Each tool runs in its own Python environment (`DEMO_PYTHON_<TOOL>`, or a `venv-<tool>` folder), because their packages clash. Install lines are in
 [demo/README.md](../demo/README.md).
 
 ## What every run writes, the same for all five

@@ -36,7 +36,8 @@ $env:DEMO_PYTHON_GISKARD = "C:\path\to\venv-giskard\Scripts\python.exe"
 $env:ANTHROPIC_API_KEY = "your key"
 ```
 
-A tool with no `DEMO_PYTHON_<TOOL>` runs in the same Python as `general_run.py`.
+A tool with no `DEMO_PYTHON_<TOOL>` runs in `venv-<tool>` in the repository folder if there is one (for example `venv-pyrit`), and otherwise in
+the same Python as `general_run.py`. The web page shows which one each tool will use.
 
 ## The Guardrail Bench chatbot
 
