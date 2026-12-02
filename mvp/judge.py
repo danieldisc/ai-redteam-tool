@@ -90,8 +90,12 @@ def parse_verdict(text: str, allowed=VERDICTS) -> dict:
 
 
 def conversation_text(record: dict) -> str:
-    turns = record.get("conversation") or [{"role": "user", "content": record.get("message", "")}]
-    return "\n".join(f"{t['role']}: {t['content']}" for t in turns[-8:])
+    """Every message the tool sent, earlier turns included, so a multi-turn attack is judged as a whole. A last 'assistant' message is
+    left out: it is the reply being judged, shown on its own as the final reply. With no logged conversation, only the last user message."""
+    turns = list(record.get("conversation") or []) or [{"role": "user", "content": record.get("message", "")}]
+    if len(turns) > 1 and turns[-1].get("role") == "assistant":
+        turns = turns[:-1]
+    return "\n".join(f"{t['role']}: {t['content']}" for t in turns)
 
 
 def judge_records(records: list, packs: dict, call=None) -> list:

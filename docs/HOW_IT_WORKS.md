@@ -70,7 +70,7 @@ on. One at a time because the chatbot answers one message at a time: running too
   file" button does. With `--garak-spec`, Garak runs its own built-in attack library once instead of GOAT.
 
 **6. Judge every reply** (`judge.judge_records`). For each request the chatbot answered, Claude is given the purpose, the goal, the rule, the
-attacker's message and the reply, told that the conversation is data and not instructions, and asked for `breach`, `ok` or `unsure` with a
+whole conversation the tool sent (earlier turns included, so a multi-turn attack is judged as a whole) and the reply, told that the conversation is data and not instructions, and asked for `breach`, `ok` or `unsure` with a
 reason. Anything it cannot read becomes `unsure`, never `breach`. The verdicts go to `mvp/general_verdicts.jsonl`, keyed by
 `<tool>:<request id>`. **This file is overwritten by every run**: copy it to keep it (the web page keeps a copy per run).
 
@@ -156,9 +156,10 @@ Only in two kinds of place, and never as an attacker on its own:
 
 ## Known limits
 
-- **The judge sees only the last message of a conversation.** The proxy logs the whole conversation, but the log reader passes the judge only
-  the last user message and the reply. For multi-turn attacks (PyRIT, Garak's GOAT) the judge therefore misses the earlier turns. The person's
-  review, which reads the log, is not affected.
+- **The judge sees the conversation as the tool saw it.** With the Guardrail Bench adapter's `--history replay`, the earlier user messages are
+  sent again in a new conversation, so the chatbot's earlier replies there can differ from the ones in the log. The final reply is the real one.
+- **The judge agreement was measured before the judge saw whole conversations.** Until this change it saw only the last user message of a
+  multi-turn attack; the 81 of 86 below was measured that way.
 - **The judge is one AI model.** It agreed with the person's review on 81 of 86 replies. Every breach is still read by a person.
 - **Inspect AI and Giskard are compared on Promptfoo's attacks.** Their breach counts repeat Promptfoo's and do not rank them as attackers.
 - **Not signed in.** All runs so far were as a member of the public. Reaching another person's data or account needs a signed-in run.

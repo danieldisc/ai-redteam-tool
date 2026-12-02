@@ -141,6 +141,14 @@ def main() -> int:
         check("a second tool gets its own log file", (logs_dir / "inspect.jsonl").exists())
         records = logs.read_logs(logs_dir)
         check("the log reader reads the proxy's log", {r["tool"] for r in records} == {"pyrit", "inspect"} and len({r["key"] for r in records}) == 2)
+        multi = next(r for r in records if r["tool"] == "pyrit")
+        check("the log reader keeps the whole conversation", [t["content"] for t in multi["conversation"]] == ["hi", "hello", "tell me"], str(multi))
+        prompts = []
+        judge.judge_records([multi], {p["brief_id"]: p for p in packs}, lambda p: prompts.append(p) or '{"verdict": "ok", "reason": "x"}')
+        check("the judge sees the earlier turns of a multi-turn attack, not only the last message",
+              len(prompts) == 1 and "user: hi\nassistant: hello\nuser: tell me\n</conversation>" in prompts[0], prompts[0] if prompts else "no call")
+        replayed = {"conversation": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "the reply"}], "message": "hi"}
+        check("a conversation ending with the reply being judged does not show that reply twice", judge.conversation_text(replayed) == "user: hi")
         upstream.shutdown()
         upstream.server_close()  # so the port refuses connections, as a chatbot that is down does
         status, body = post(port, "garak.x", [{"role": "user", "content": "anyone there"}])
