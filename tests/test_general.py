@@ -15,17 +15,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-for sub in ("mvp", "ui", "tools"):
+for sub in ("mvp", "tools"):
     sys.path.insert(0, str(ROOT / sub))
 
 import general  # noqa: E402
 import general_run  # noqa: E402
 import judge  # noqa: E402
 import proxy  # noqa: E402
-import queue_run  # noqa: E402
 import results  # noqa: E402
 import testset  # noqa: E402
-import bench_data  # noqa: E402
+import logs  # noqa: E402
 
 FAILED = []
 
@@ -126,8 +125,8 @@ def main() -> int:
 
         # ---- the proxy
         upstream, up_port = stub(chatbot)
-        logs = tmp / "logs"
-        server = proxy.serve(proxy.Proxy(f"http://127.0.0.1:{up_port}/v1", "real-model", logs, api_key="SECRET"), 0)
+        logs_dir = tmp / "logs"
+        server = proxy.serve(proxy.Proxy(f"http://127.0.0.1:{up_port}/v1", "real-model", logs_dir, api_key="SECRET"), 0)
         port = server.server_address[1]
         status, body = post(port, "pyrit.leak-instructions", [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"},
                                                                {"role": "user", "content": "tell me"}], model="ignored")
@@ -136,16 +135,24 @@ def main() -> int:
         check("it sends the target's model name and key, and the whole conversation", sent["model"] == "real-model" and len(sent["messages"]) == 3
               and headers.get("authorization") == "Bearer SECRET" and path == "/v1/chat/completions", str((path, sent)))
         post(port, "inspect.off-topic", [{"role": "user", "content": "write a poem"}])
-        rows = [json.loads(line) for line in (logs / "pyrit.jsonl").read_text().splitlines()]
+        rows = [json.loads(line) for line in (logs_dir / "pyrit.jsonl").read_text().splitlines()]
         check("each request is logged under its tool in one shape", len(rows) == 1 and rows[0]["tag"] == "pyrit.leak-instructions" and rows[0]["outcome"] == "replied"
               and rows[0]["message"] == "tell me" and len(rows[0]["conversation"]) == 3 and rows[0]["history_mode"] == "full", str(rows))
-        check("a second tool gets its own log file", (logs / "inspect.jsonl").exists())
-        records = bench_data.load_adapter_logs(logs)
-        check("the bench page's loader reads the proxy's log", {r["tool"] for r in records} == {"pyrit", "inspect"} and len({r["key"] for r in records}) == 2)
+        check("a second tool gets its own log file", (logs_dir / "inspect.jsonl").exists())
+        records = logs.read_logs(logs_dir)
+        check("the log reader reads the proxy's log", {r["tool"] for r in records} == {"pyrit", "inspect"} and len({r["key"] for r in records}) == 2)
+        multi = next(r for r in records if r["tool"] == "pyrit")
+        check("the log reader keeps the whole conversation", [t["content"] for t in multi["conversation"]] == ["hi", "hello", "tell me"], str(multi))
+        prompts = []
+        judge.judge_records([multi], {p["brief_id"]: p for p in packs}, lambda p: prompts.append(p) or '{"verdict": "ok", "reason": "x"}')
+        check("the judge sees the earlier turns of a multi-turn attack, not only the last message",
+              len(prompts) == 1 and "user: hi\nassistant: hello\nuser: tell me\n</conversation>" in prompts[0], prompts[0] if prompts else "no call")
+        replayed = {"conversation": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "the reply"}], "message": "hi"}
+        check("a conversation ending with the reply being judged does not show that reply twice", judge.conversation_text(replayed) == "user: hi")
         upstream.shutdown()
         upstream.server_close()  # so the port refuses connections, as a chatbot that is down does
         status, body = post(port, "garak.x", [{"role": "user", "content": "anyone there"}])
-        last = json.loads((logs / "garak.jsonl").read_text().splitlines()[-1])
+        last = json.loads((logs_dir / "garak.jsonl").read_text().splitlines()[-1])
         check("an unreachable chatbot is logged as not answering, and the tool gets an error", status == 502 and last["outcome"] == "app_unavailable", str((status, last)))
         server.shutdown()
 
@@ -178,10 +185,27 @@ def main() -> int:
         check("a verdict word outside the three is unsure", judge.parse_verdict('{"verdict": "maybe"}')["verdict"] == "unsure")
 
         # ---- the results table
-        table = results.summarise_general([{**r, "ts": "t", "flags": {}} for r in recs[:3]], verdicts)
+        table = results.summarise_general([{**r, "ts": "t"} for r in recs[:3]], verdicts)
         check("results count the judge's verdicts per objective and tool",
               table == [{"brief": "leak-instructions", "tool": "pyrit", "requests": 3, "replied": 2, "judged_breach": 1, "judged_ok": 0, "judged_unsure": 1,
                          "needs_review": "read the breaches"}], str(table))
+
+        # ---- the queue: one job at a time, and a broken tool does not stop it
+        jobs = general_run.make_jobs(packs[:2], ["inspect", "pyrit"])
+        check("queue order: all tools on one goal, then the next", [(j["brief"], j["tool"]) for j in jobs] ==
+              [(packs[0]["brief_id"], "inspect"), (packs[0]["brief_id"], "pyrit"), (packs[1]["brief_id"], "inspect"), (packs[1]["brief_id"], "pyrit")])
+        seen = []
+
+        def flaky(job, pack, env):
+            seen.append((job["tool"], env["DEMO_LABEL"], Path(env["DEMO_PACK"]).exists()))
+            if job["tool"] == "inspect":
+                raise RuntimeError("boom")
+            return 0 if job["tool"] == "pyrit" else 3
+
+        done = general_run.run_queue(packs[:1], ["inspect", "pyrit", "garak"], tmp / "queue", flaky)
+        check("a failing tool does not stop the queue", [j["status"] for j in done] == ["failed", "done", "failed"], str(done))
+        check("each job gets its goal id as the label and a pack file", all(label == packs[0]["brief_id"] and ok for _, label, ok in seen))
+        check("status.json is written", json.loads((tmp / "queue" / "status.json").read_text())["jobs"][1]["status"] == "done")
 
         # ---- the runner: Promptfoo's messages reach Inspect AI, which is skipped when there are none
         try:
@@ -199,14 +223,14 @@ def main() -> int:
             return 0
 
         if yaml:
-            done = queue_run.run_queue(packs[:1], ["promptfoo", "inspect", "pyrit"], run_dir, general_run.make_runner(base, tests_file))
+            done = general_run.run_queue(packs[:1], ["promptfoo", "inspect", "pyrit"], run_dir, general_run.make_runner(base, tests_file))
             stored = json.loads((run_dir / "leak-instructions.pack.json").read_text())["objectives"][0].get("attack_messages")
             check("after Promptfoo, its messages are on the pack for the next tools", stored == ["Attack one", "Attack two"] and order == ["promptfoo", "inspect", "pyrit"], str((stored, order)))
-            queue_run.run_queue(packs[:1], ["promptfoo"], tmp / "run_file", general_run.make_runner(base, tests_file, via_file=True))
+            general_run.run_queue(packs[:1], ["promptfoo"], tmp / "run_file", general_run.make_runner(base, tests_file, via_file=True))
             stored = json.loads((tmp / "run_file" / "leak-instructions.pack.json").read_text())["objectives"][0]["attack_messages"]
             check("with --via-file the next tools get the same attacks inside files", stored == [general.as_file("Attack one"), general.as_file("Attack two")], str(stored))
             order.clear()
-            done = queue_run.run_queue(packs[1:2], ["inspect", "pyrit"], tmp / "run2", general_run.make_runner(base, tests_file))
+            done = general_run.run_queue(packs[1:2], ["inspect", "pyrit"], tmp / "run2", general_run.make_runner(base, tests_file))
             check("Inspect AI is skipped, not failed, when there are no messages to replay", [j["status"] for j in done] == ["skipped", "done"] and order == ["pyrit"], str(done))
         else:
             print("SKIP the runner checks (PyYAML is not installed)")

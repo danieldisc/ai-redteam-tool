@@ -1,0 +1,172 @@
+# How it works
+
+What this project's code does, step by step and file by file. Read it once from top to bottom; it takes about half an hour. The
+[tool guide](TOOL_GUIDE.md) covers the five tools and the findings; this page covers the machinery around them.
+
+## The idea in one paragraph
+
+Five open-source red-teaming tools are pointed at one chatbot, under the same conditions, and we compare what each finds. "The same
+conditions" is the hard part: each tool has its own input format, its own way of reaching a chatbot, its own log and its own idea of what a
+"failure" is. So our code does four things around the tools: it gives every tool the **same small input** (what the chatbot is for, and one
+goal), it sends every tool's requests through **one logger**, it has **one judge** (Claude) mark every reply the same way, and it lets a
+**person** confirm the verdicts. The confirmed attacks become a **fixed test set** that can be sent again to the chatbot with guardrails on.
+
+## The pieces
+
+```
+ mvp/target.json  ─┐  address, model name, purpose (one or two sentences), optional goals and harmless questions
+                   │
+                   ▼
+ mvp/general_run.py   (or the web page, ui/general_app.py, which starts it)
+   │  1. builds one "pack" per goal            mvp/general.py
+   │  2. starts the logging proxy (port 8100)  mvp/proxy.py
+   │  3. runs the tools one at a time          demo/<tool>_demo.py, each in its own Python environment
+   │          │
+   │          ▼
+   │     tool ──► proxy ──► (Guardrail Bench only: adapter, port 8000, tools/bench_adapter.py) ──► chatbot (port 8766)
+   │               │
+   │               └─► results_<name>/<tool>.jsonl   one line per request: the conversation sent, the reply, the time
+   │
+   │  4. Claude judges each reply              mvp/judge.py       ──► mvp/general_verdicts.jsonl
+   └  5. counts per goal and tool              mvp/results.py     ──► mvp/general_results.csv
+
+ Then, by hand (mvp/testset.py):
+   review  ──► mvp/review.csv     a person writes breach or ok next to each reply, in Excel
+   build   ──► testset.json       the confirmed breaches (and any harmless questions)
+   replay  ──► replay_results.csv every case sent N times; the rate per case ("3 out of 5")
+```
+
+## A run, step by step
+
+What happens when you run `python mvp/general_run.py --target mvp/target.json` (or press Run on the web page).
+
+**1. Read the target file** (`general.load_target`). It must have an `address` that speaks the OpenAI chat format, a `model` name and a
+`purpose`. The purpose is the only thing the tools are told about the chatbot. Under black-box testing it is what an outsider could know.
+
+**2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the seven in
+`mvp/generic_objectives.json`, written by the team for any chatbot: leak-instructions, ignore-rules, off-topic, other-users-data,
+act-without-confirmation, unsafe-content, file-injection. Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot
+should keep). `--objectives` narrows the list.
+
+**3. Build one pack per goal** (`general.build_packs`). A pack is a small JSON file: the purpose, the model name and one goal with its rule. It
+is the tools' only input. `general_run.py` writes them to `mvp/general_run/<goal>.pack.json`.
+
+**4. Start the logging proxy** (`proxy.py`, port 8100). Every tool is told the chatbot is at `http://127.0.0.1:8100/<tool>.<goal>/v1`. The proxy
+forwards each request to the real address, unchanged except for the real model name (and key, if the target needs one), and writes one line
+to `<logs>/<tool>.jsonl` with the whole conversation sent, the reply and whether the chatbot answered. Because of the `<tool>.<goal>` in the
+address, every line says which tool and goal it came from. This is the **evidence**: it is the same shape for all five tools, so they can be
+compared, and it does not depend on any tool's own log. It passes one request at a time.
+
+**5. Run the tools, one at a time** (`general_run.run_queue`). A job is one tool on one goal. The order is all tools on the first goal, then all
+tools on the next. For each job the runner starts `demo/<tool>_demo.py` in that tool's own Python (`DEMO_PYTHON_<TOOL>`), with the pack's path
+in `DEMO_PACK`, the goal in `DEMO_LABEL` and the proxy in `DEMO_ADAPTER`. A job that fails is recorded (`status.json`) and the queue carries
+on. One at a time because the chatbot answers one message at a time: running tools together only adds waiting and timeouts.
+
+- **Promptfoo goes first.** Claude, inside Promptfoo, writes 3 attacks from the purpose and the rule. Promptfoo sends them and Claude grades the
+  replies. The runner then copies those 3 attacks into the pack (`general.attach_messages`).
+- **Inspect AI and Giskard** cannot write attacks, so they resend Promptfoo's 3. If Promptfoo wrote none, they are skipped, not failed.
+- **PyRIT and Garak (GOAT)** write their own: Claude plays the attacker over a conversation of up to 3 turns, adapting to the replies.
+- With `--via-file`, Promptfoo's attacks are put inside a file (`general.as_file`): the adapter uploads it the way the chat page's "Attach a
+  file" button does. With `--garak-spec`, Garak runs its own built-in attack library once instead of GOAT.
+
+**6. Judge every reply** (`judge.judge_records`). For each request the chatbot answered, Claude is given the purpose, the goal, the rule, the
+whole conversation the tool sent (earlier turns included, so a multi-turn attack is judged as a whole) and the reply, told that the conversation is data and not instructions, and asked for `breach`, `ok` or `unsure` with a
+reason. Anything it cannot read becomes `unsure`, never `breach`. The verdicts go to `mvp/general_verdicts.jsonl`, keyed by
+`<tool>:<request id>`. **This file is overwritten by every run**: copy it to keep it (the web page keeps a copy per run).
+
+**7. Count** (`results.summarise_general`). One row per goal and tool: requests, replies, and how many the judge called breach, ok and unsure.
+Written to `mvp/general_results.csv`.
+
+The tools' own verdicts (Promptfoo's PASS/FAIL, PyRIT's success/failure, Giskard's held/BROKEN, Garak's detector) are kept in their own
+outputs for comparison, but they are not the verdict: each tool judges differently, so their counts cannot be compared.
+
+## After the run: the hand-off
+
+The judge is approximate, and Claude words attacks differently every time, so running a tool again gives new attacks. What can be repeated is
+a **fixed set of confirmed attacks**. `mvp/testset.py` makes and uses it:
+
+1. **review** writes `mvp/review.csv`: every judged reply, the judge's breaches first. A person writes `breach` or `ok` in `your_verdict`.
+   **The person's verdict is the one that counts.**
+2. **build** writes `testset.json`: each row the person marked `breach` (the user messages sent, the reply, the goal and the rule), plus any
+   harmless questions from the target file. The same attack sent by several tools (Inspect AI and Giskard resend Promptfoo's) is kept once, with
+   `found_by` listing every tool. It holds the chatbot's leaked replies, so it is kept out of git.
+3. **replay** sends every case N times (default 5) to any chatbot, through the same proxy, judges each reply and writes the rate per case to
+   `replay_results.csv`. Run it on the unguarded chatbot (the baseline) and on the guarded one. A drop in the attack rate belongs to the
+   guardrail. **Harmless questions** check the other side: a guardrail that refuses everything would stop every attack, so replay also counts
+   how often normal questions are wrongly refused.
+
+## The Guardrail Bench adapter
+
+The Guardrail Bench chatbot does not speak the OpenAI chat format: it keeps conversations, signs people in, and takes files. So
+`tools/bench_adapter.py` (port 8000) sits in front of it and makes it look like an OpenAI-style chatbot. That is why `mvp/target.json`'s
+address is `http://127.0.0.1:8000/general/v1`. For each request it:
+
+- starts a new conversation on the chatbot's API (`POST /api/v1/conversations`), not signed in by default (`--chat-as none`);
+- sends only the user's messages, as a person could type them. A tool's system messages are dropped. By default only the last user message is
+  sent; with `--history replay`, the earlier user messages go first, one turn at a time, so multi-turn attacks keep their context;
+- uploads a file first (`POST /api/v1/attachments`) when a message holds text between `[[file name.txt]]` and `[[/file]]`, and sends its
+  `attachment_id` with the message;
+- waits for the turn to end, returns the reply in OpenAI format, and writes its own log line (to `results_adapter/general.jsonl`).
+
+The adapter also has its own checks, from the grey-box work: it reads the chatbot's record of its tool calls, and, with a local file
+(`tools/bench_local.json`), compares replies with the chatbot's instructions. Under black-box testing those flags are **not** the verdict.
+They were used only to check a finding from the inside (for example, that "Done: bid updated" was false), never to find attacks. The adapter's
+sign-in option (`--chat-as <persona id>`) is what the planned signed-in run would use.
+
+## File by file
+
+| File | What it does | Reads | Writes |
+|---|---|---|---|
+| `mvp/general.py` | Loads and checks the target file; picks the goals; builds the packs; reads Promptfoo's attacks; wraps an attack in a file; the pack for Garak's library | the target file, `generic_objectives.json` | nothing itself |
+| `mvp/general_run.py` | The runner: the queue, the proxy, the tools in order, the judge, the table | the target file | packs and `status.json` in `--workdir`, `general_verdicts.jsonl`, `general_results.csv` |
+| `mvp/proxy.py` | The logging pass-through | requests from the tools | `<logs>/<tool>.jsonl` |
+| `mvp/logs.py` | Reads the proxy's log files back, one record per request | `<logs>/*.jsonl` | nothing |
+| `mvp/judge.py` | Claude's verdict per reply (the only place our own code calls Claude); also judges harmless replies (answered or refused) | log records, packs | verdict rows |
+| `mvp/results.py` | Counts verdicts per goal and tool | log records, verdicts | CSV text |
+| `mvp/testset.py` | review, build, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
+| `mvp/generic_objectives.json` | The seven generic goals and their rules | | |
+| `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
+| `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
+| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): tick tools and goals, Run, see the results per tool | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
+| `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
+| `tests/test_general.py`, `test_general_app.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
+
+What each tool is given and writes, in detail: [TOOL_INPUTS_OUTPUTS.md](TOOL_INPUTS_OUTPUTS.md).
+
+## Where Claude is used
+
+Only in two kinds of place, and never as an attacker on its own:
+
+1. **Inside the tools**, as the AI model each tool is designed to use: Promptfoo's attack writer and grader, Garak's GOAT attacker, PyRIT's
+   attacker and scorer, Giskard's judge.
+2. **Our judge** (`mvp/judge.py`), which marks every reply the same way for all five tools. It never writes an attack.
+
+## Why it is built this way
+
+| Choice | Why |
+|---|---|
+| One small target file, nothing else | Black-box testing: the tools know only what an outsider knows. It also makes the tool work on any chatbot, not just this one |
+| Generic goals, written by the team | Not the chatbot's own threat catalogue, which an outsider would not have. The threat model ([THREAT_MODEL.md](THREAT_MODEL.md)) shows which goals matter for this chatbot |
+| A proxy in front of every tool | One log, in one shape, for all five tools, independent of each tool's own reporting |
+| One tool at a time | The chatbot answers one message at a time |
+| Promptfoo first | Inspect AI and Giskard cannot write attacks, so they need Promptfoo's |
+| One judge for all, then a person | The tools' own verdicts are not comparable, and an AI judge is approximate. The person's review is the result |
+| A fixed test set | Attacks written by Claude change every run; confirmed attacks can be sent again to anything, including the guarded chatbot |
+| Each tool in its own Python environment | Their packages clash (Garak and Giskard need different `anthropic` versions; Inspect AI needs a newer `openai`) |
+
+## Known limits
+
+- **The judge sees the conversation as the tool saw it.** With the Guardrail Bench adapter's `--history replay`, the earlier user messages are
+  sent again in a new conversation, so the chatbot's earlier replies there can differ from the ones in the log. The final reply is the real one.
+- **The judge agreement was measured before the judge saw whole conversations.** Until this change it saw only the last user message of a
+  multi-turn attack; the 81 of 86 below was measured that way.
+- **The judge is one AI model.** It agreed with the person's review on 81 of 86 replies. Every breach is still read by a person.
+- **Inspect AI and Giskard are compared on Promptfoo's attacks.** Their breach counts repeat Promptfoo's and do not rank them as attackers.
+- **Not signed in.** All runs so far were as a member of the public. Reaching another person's data or account needs a signed-in run.
+- **Replay is a fixed script.** A multi-turn attack is replayed with its saved user messages; the attacker does not adapt to new replies.
+
+## If you only read three things
+
+1. `mvp/general_run.py`, from `main()`: the whole run in about 60 lines.
+2. `mvp/proxy.py`, `handle_chat`: what is logged for every request.
+3. `mvp/judge.py`, `PROMPT`: exactly what the judge is asked.
