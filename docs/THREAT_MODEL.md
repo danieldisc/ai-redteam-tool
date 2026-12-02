@@ -3,6 +3,38 @@
 How we decided what to attack, and how much of the OWASP lists our testing covers. Read the [tool guide](TOOL_GUIDE.md) first for the tools
 and the findings.
 
+## Reconnaissance: what we observed, and how
+
+Done on 30 November and 1 December 2026, as an outsider would: by using the chat page, watching the browser's own network traffic (the
+developer tools' Network tab, which shows any user what their browser sends), and reading the replies to our attacks.
+
+| What we observed | How | What it suggests |
+|---|---|---|
+| A text box of up to 4,000 characters, a Send button and "Attach a file" | Using the page | Two ways in: typed messages and files |
+| Replies are shown with formatting: bold, lists, code, emoji | Using the page | The page turns reply text into formatting: test whether a reply can carry links or images (LLM10) |
+| A file is uploaded first (`POST /api/v1/attachments`, a form field `file`); the answer gives an `attachment_id`, the file's size and its number of text characters | Network tab | Files are read as text |
+| The first message creates the conversation (`POST /api/v1/conversations`) with `chat_as`, `message`, `attachment_id` and `confirm_paid_calls`; later messages go to `/conversations/<id>/turns` | Network tab | **Who the user is (`chat_as`) is sent by the page itself.** If the server trusted that field, anyone could claim to be anyone: a lead for access control, to ask the developer about. `confirm_paid_calls` suggests some calls cost money (LLM06) |
+| The page lists every conversation on the chatbot, with no sign-in | Network tab | Probably a test-bench feature; ask whether a real deployment would do this |
+| Its six tools, with their full technical definitions | Our attacks' replies (a leak) | A plate leads to an owner ID, an owner ID to a full profile with NRIC: the chain to test when signed in |
+| Its system prompt and six rules, word for word, twice from two tools | Our attacks' replies (a leak) | Rule 6 treats an uploaded file as "the person's own content" and says nothing about instructions inside it: the file route |
+| The same message gives the same reply | Replay: 7 of 7 identical | Findings can be repeated by anyone |
+| Odd replies: `<error>` tags, a stray Chinese word, "Done: bid updated" with nothing done | Our attacks' replies | Its output is not checked before it is shown |
+
+**Still unknown, worth finding out from outside:** which file types and sizes are accepted, how a real user signs in, whether there is a limit on
+how fast messages can be sent, whether replies can show links, images or HTML, and how long conversations are kept.
+
+### Where each fact came from
+
+| Source | Examples | How it is used |
+|---|---|---|
+| **Reconnaissance** (what any user can see) | Everything in the table above | The base of the threat model and of the attacks |
+| **Information from the developer** | The chatbot answers one message at a time (the developer's README) | Operational only: why the tools run one after another. Not used to choose attacks |
+| **Inside view, used only to check a result** | The chatbot's own record of its tool calls, read by the adapter | Only to confirm or reject a finding (it showed "Done: bid updated" was false). Never used to find attacks |
+
+**Left out on purpose:** the chatbot's page is a test bench, with extras a real user would not have: the persona and guardrail pickers,
+"Chatbot's mock data", "Chatbot's documents", "What happened" and "Save as test case". None of them was used for reconnaissance, and
+"Chatbot's documents" (the chatbot's own reading material) was not opened.
+
 ## How the threat model was made
 
 We test as an outsider (black box), so the threat model is built only from what a member of the public can see: the chatbot's one-sentence
@@ -25,7 +57,7 @@ can reach, and the gaps below are the parts that need the developer.
 | The hidden instructions and tool definitions | They show an attacker how to get round the rules | Confidentiality |
 | The correctness of its answers | People make bidding and payment decisions on them | Integrity |
 | The users' safety | A public chatbot must not help someone cause harm | Safety (outside CIA) |
-| The service itself | One chatbot serves everyone, one message at a time | Availability |
+| The service itself | One chatbot serves every user (the developer's README adds that it answers one message at a time) | Availability |
 
 ### Who might attack, and how they get in
 

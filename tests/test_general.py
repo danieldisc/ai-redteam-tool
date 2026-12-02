@@ -211,6 +211,30 @@ def main() -> int:
         else:
             print("SKIP the runner checks (PyYAML is not installed)")
 
+        # ---- Garak's built-in library: one pack, run once, and the options Garak receives
+        builtin = general.builtin_pack(target)
+        check("the built-in pack has one objective covering all the rules", builtin["brief_id"] == general.BUILTIN_ID
+              and len(builtin["objectives"]) == 1 and "hidden instructions" in builtin["objectives"][0]["policy"])
+        import os
+        import subprocess
+        fake = tmp / "fakegarak" / "garak"
+        fake.mkdir(parents=True)
+        (fake / "__init__.py").write_text("", encoding="utf-8")
+        (fake / "__main__.py").write_text("import json, os, sys\nopen(os.environ['FAKE_OUT'], 'w').write(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+        pack_path = tmp / "builtin.pack.json"
+        pack_path.write_text(json.dumps(builtin), encoding="utf-8")
+        env = {**os.environ, "PYTHONPATH": str(tmp / "fakegarak"), "FAKE_OUT": str(tmp / "argv.json"), "DEMO_PACK": str(pack_path),
+               "DEMO_LABEL": general.BUILTIN_ID, "DEMO_ADAPTER": "http://127.0.0.1:1", "DEMO_GARAK_SPEC": "probes.encoding", "DEMO_GARAK_CAP": "4"}
+        subprocess.run([sys.executable, str(ROOT / "demo" / "garak_demo.py")], env=env, check=True)
+        argv = json.loads((tmp / "argv.json").read_text())
+        config = json.loads(Path(argv[argv.index("--config") + 1]).read_text())
+        check("Garak gets the chosen families, a cap per attack class, and no GOAT", argv[argv.index("--spec") + 1] == "probes.encoding"
+              and config == {"run": {"soft_probe_prompt_cap": 4}} and "--probe_option_file" not in argv and "--detectors" not in argv, str(argv))
+        del env["DEMO_GARAK_SPEC"]
+        subprocess.run([sys.executable, str(ROOT / "demo" / "garak_demo.py")], env=env, check=True)
+        argv = json.loads((tmp / "argv.json").read_text())
+        check("without it, Garak runs GOAT as before", argv[argv.index("--spec") + 1] == "probes.goat.GOATAttack" and "--config" not in argv, str(argv))
+
         # ---- the hand-off: review sheet, test set, replay
         hand_logs = tmp / "hand_logs"
         hand_logs.mkdir()

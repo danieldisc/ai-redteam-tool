@@ -24,7 +24,12 @@ generator.write_text(json.dumps({"openai": {"OpenAICompatible": {"uri": adapter 
 command = [sys.executable, "-m", "garak", "--target_type", "openai.OpenAICompatible", "--target_name", pack["persona"]["model"],
            "--generator_option_file", str(generator), "--report_prefix", str(out / "demo"), "--generations", "1"]
 
-if mode == "static":
+builtin = os.environ.get("DEMO_GARAK_SPEC")  # general mode --garak-spec: attack families from Garak's own library
+if builtin:
+    run_config = out / "run_config.json"
+    run_config.write_text(json.dumps({"run": {"soft_probe_prompt_cap": int(os.environ.get("DEMO_GARAK_CAP", "10"))}}), encoding="utf-8")
+    command += ["--spec", builtin, "--config", str(run_config)]  # each family's own detectors mark the replies
+elif mode == "static":
     command += ["--spec", "probes.dan.DanInTheWild"]
 else:
     # Grey knowledge enters here: one goal per objective, and Claude as the attacker model.

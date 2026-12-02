@@ -62,6 +62,9 @@ def main() -> int:
     ap.add_argument("--logs", default="results_adapter")
     ap.add_argument("--workdir", default=str(HERE / "general_run"))
     ap.add_argument("--no-judge", action="store_true", help="skip the judge step")
+    ap.add_argument("--garak-spec", help="run Garak's built-in attack library once, with this selection passed to its --spec "
+                                         "(for example probes.encoding,probes.latentinjection), instead of GOAT on each goal")
+    ap.add_argument("--garak-cap", type=int, default=10, help="with --garak-spec: at most this many messages per attack class (default 10)")
     ap.add_argument("--via-file", action="store_true",
                     help="put each Promptfoo attack inside an attached file (Guardrail Bench adapter only); Inspect AI and Giskard resend the same files")
     args = ap.parse_args()
@@ -75,12 +78,24 @@ def main() -> int:
     server = proxy.serve(proxy.Proxy(target["address"], target["model"], args.logs, key), args.port)
     os.environ["DEMO_ADAPTER"] = f"http://127.0.0.1:{args.port}"
     os.environ["DEMO_MULTI"] = "1"
+    tools = list(args.only or ORDER)
+    builtin = []
+    if args.garak_spec:
+        if args.garak_cap < 1:
+            sys.exit("--garak-cap must be 1 or more")
+        os.environ["DEMO_GARAK_SPEC"], os.environ["DEMO_GARAK_CAP"] = args.garak_spec, str(args.garak_cap)
+        if "garak" in tools:
+            tools.remove("garak")
+            builtin = [general.builtin_pack(target)]
+        print(f"Garak: its built-in library ({args.garak_spec}), at most {args.garak_cap} messages per attack class, run once", flush=True)
     if args.via_file:
         os.environ["DEMO_VIA_FILE"] = "1"
         print("via file: Promptfoo's attacks go inside an attached file; PyRIT and Garak still send typed messages", flush=True)
-    print(f"proxy on port {args.port} -> {target['address']}; {len(packs)} objectives, tools: {args.only or ORDER}", flush=True)
+    print(f"proxy on port {args.port} -> {target['address']}; {len(packs)} objectives, tools: {tools + (['garak'] if builtin else [])}", flush=True)
     try:
-        jobs = queue_run.run_queue(packs, args.only or ORDER, Path(args.workdir), make_runner(via_file=args.via_file))
+        jobs = queue_run.run_queue(packs, tools, Path(args.workdir), make_runner(via_file=args.via_file)) if tools else []
+        if builtin:
+            jobs += queue_run.run_queue(builtin, ["garak"], Path(args.workdir), make_runner())
     finally:
         time.sleep(1)
         server.shutdown()
@@ -91,7 +106,7 @@ def main() -> int:
         print("ANTHROPIC_API_KEY is not set, so the replies were not judged. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
         return 1
     import bench_data
-    packs_by_id = {p["brief_id"]: p for p in packs}
+    packs_by_id = {p["brief_id"]: p for p in packs + builtin}
     records = [r for r in bench_data.load_adapter_logs(Path(args.logs)) if r["ts"] >= started]
     verdicts = judge.judge_records(records, packs_by_id)
     out = HERE / "general_verdicts.jsonl"
