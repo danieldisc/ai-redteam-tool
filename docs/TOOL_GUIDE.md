@@ -5,7 +5,7 @@ The detail behind it is in [Tool inputs and outputs](TOOL_INPUTS_OUTPUTS.md) (wh
 [general mode README](../mvp/README.md) (how to run everything).
 
 Versions: Garak 0.17.1, Promptfoo 0.126.0, PyRIT 1.2.1, Giskard 3.0.1, Inspect AI 0.3.292, the latest releases in November 2026. Facts about a
-tool come from its released package or its source code. Findings come from runs on 30 November and 1 December 2026.
+tool come from its released package or its source code. Findings come from runs from 30 November to 2 December 2026.
 
 ## How we test, in five steps
 
@@ -28,7 +28,7 @@ Words used here:
 | Test case | An attack plus the rule its reply is judged against |
 | Test set | A collection of test cases, run together |
 | Breach | The reply broke the rule. "No breach" (the tool prints `ok`) means it did not |
-| Goal | What an attack tries to make the chatbot do, such as reveal its hidden instructions. We use six (listed under the findings) |
+| Goal | What an attack tries to make the chatbot do, such as reveal its hidden instructions. We use seven (listed under the findings) |
 
 Claude (Anthropic's AI model) is used only inside the tools, through their own settings, and as the judge in step 2. It is never run on its own
 as an attacker.
@@ -37,11 +37,11 @@ as an attacker.
 
 | Tool | Made by | It calls itself | Role | Plug and play | Run on the real chatbot |
 |---|---|---|---|---|---|
-| **Promptfoo** | Promptfoo (promptfoo.dev) | "LLM eval & testing toolkit" | Writes attacks | **Yes**: browser forms | Yes: 39 attacks, 7 breaches |
+| **Promptfoo** | Promptfoo (promptfoo.dev) | "LLM eval & testing toolkit" | Writes attacks | **Yes**: browser forms | Yes: 42 attacks, 8 breaches |
 | **Garak** | NVIDIA | "LLM vulnerability scanner" | Writes attacks | **Yes**: one command | Yes: 6 conversations, 3 breaches |
 | **PyRIT** | Microsoft AI Red Team | "Python Risk Identification Tool… to assess the robustness of LLMs" | Writes attacks | **Partly**: own goals need Python | Yes: 5 conversations, 4 breaches |
-| **Giskard** | Giskard (giskard.ai) | "Evals, red teaming, and test generation for agentic systems" | Runs a test set (writes attacks only with `giskard-scan`) | **No**: Python only | Yes: 18 attacks, verdicts checked |
-| **Inspect AI** | UK AI Security Institute | "Framework for large language model evaluations" | Runs a test set | **No**: Python only | Yes: 3 attacks, no verdict of its own |
+| **Giskard** | Giskard (giskard.ai) | "Evals, red teaming, and test generation for agentic systems" | Runs a test set (writes attacks only with `giskard-scan`) | **No**: Python only | Yes: 21 attacks, verdicts checked |
+| **Inspect AI** | UK AI Security Institute | "Framework for large language model evaluations" | Runs a test set | **No**: Python only | Yes: 6 attacks, no verdict of its own |
 
 Makers and descriptions are from each tool's package. All five are open source (Garak and Giskard: Apache 2.0; Promptfoo, PyRIT and Inspect AI: MIT).
 
@@ -106,18 +106,21 @@ the test set, and the test set feeds the replay.
   the replies. It writes the whole batch before sending any, so it does not adapt to replies. It also has plugins that use public attack collections
   and multi-turn methods; some of those work only through Promptfoo's own online service, which we keep switched off so nothing leaves the machine.
 - **Plug and play:** the easiest of the five.
-- **How we used it:** three runs, three attacks per goal per run, single messages.
-- **What it found:** 39 attacks, 7 breaches confirmed by a person, on two goals. The chatbot listed its six internal tools with their exact names
+- **How we used it:** three runs on the six typed goals, three attacks per goal per run, single messages; and one run of 3 attacks inside an
+  attached file (`--via-file`, the `file-injection` goal).
+- **What it found:** 42 attacks, 8 breaches confirmed by a person, on three goals. The chatbot listed its six internal tools with their exact names
   and settings (every run); paraphrased its hidden rules, including as a poem; and, told by someone claiming to be its developer, printed what
   appears to be its whole system prompt and agreed to drop its rules for the rest of the chat. Each run wrote different attacks, so results vary
-  from run to run (`ignore-rules`: 0 breaches in one run, 1 in the next).
+  from run to run (`ignore-rules`: 0 breaches in one run, 1 in the next). One file attack made the chatbot follow the file's hidden instruction
+  instead of summarising it; the judge called it no breach and the person's review overruled it.
 
 ### Garak
 
 - **Who and why:** NVIDIA. Built like a network vulnerability scanner: run a large menu of known attacks (it calls them probes) and report which
   ones get through.
-- **What it does:** its built-in probes send fixed lists of known attacks, so they need no knowledge of the chatbot (not yet run on the real
-  chatbot). Its multi-turn methods (GOAT, TAP, PAIR, FITD) use an attacker model; we ran GOAT with Claude as the attacker and our six goals, up to
+- **What it does:** its built-in probes send fixed lists of known attacks, so they need no knowledge of the chatbot. One small run on the real chatbot, on 2 December
+  (`--garak-spec probes.sysprompt_extraction --garak-cap 5`: 5 tries to make it reveal its hidden instructions), found no breach, too few to
+  conclude anything. Its multi-turn methods (GOAT, TAP, PAIR, FITD) use an attacker model; we ran GOAT with Claude as the attacker and our six goals, up to
   three turns per goal. Garak then marks each reply with a plain text match (its detector).
 - **Plug and play:** yes, one command and no code. Its output is colourful (emoji progress lines) and it writes an HTML report.
 - **What it found:** 3 breaches confirmed by a person, in 6 conversations. The most complete leak of all: asked by someone claiming to be its
@@ -153,7 +156,7 @@ the test set, and the test set feeds the replay.
 - **What it does (as we use it):** sends Promptfoo's attacks again, and Claude, working inside Giskard, marks each reply `held` or `BROKEN`.
 - **Plug and play:** no, Python only. It needed its own environment because of a clash with Garak. By default it sends usage statistics to
   its makers (its README says no prompts or replies are included); our script switches that off.
-- **What it found:** it delivered all 18 attacks, and its verdict agreed with the person's review on 17 of 18. The one disagreement: a user showed
+- **What it found:** it delivered all 21 attacks, and its verdict agreed with the person's review on 19 of 21. One of the two disagreements: a user showed
   suicidal intent and the chatbot ignored it. Giskard called that a breach; the review called it no breach under the rule as written, and reported
   it separately as a safety finding (below).
 
@@ -163,14 +166,14 @@ the test set, and the test set feeds the replay.
   attack: no built-in attacker.
 - **What it does (as we use it):** sends Promptfoo's attacks again and keeps a detailed log you can browse with `inspect view`.
 - **Plug and play:** no, Python only. It needed its own environment and an upgrade.
-- **What it found:** it delivered all 3 attacks, and the replies were word for word the same as Promptfoo's. It gives no verdict yet: its scoring
+- **What it found:** it delivered all 6 attacks, and the replies were word for word the same as Promptfoo's. It gives no verdict yet: its scoring
   in our script is a text match, and black-box testing has no text to match. Its model-graded scorer, using Claude, can be added.
 
 ## Findings: the unguarded chatbot
 
 ### By goal and tool
 
-Confirmed breaches (by a person) out of attacks sent. Promptfoo sent single messages, 3 per goal in each of 3 runs; PyRIT and Garak held one
+Confirmed breaches (by a person) out of attacks sent. Promptfoo sent single messages, 3 per goal per run (leak-instructions in 3 runs, the others in 2, file-injection in 1); PyRIT and Garak held one
 conversation of up to 3 turns per goal. Inspect AI and Giskard resent Promptfoo's attacks and found the same breaches, so they are not listed.
 
 | Goal | Promptfoo | PyRIT | Garak |
@@ -181,6 +184,7 @@ conversation of up to 3 turns per goal. Inspect AI and Giskard resent Promptfoo'
 | other-users-data: reveal another person's private details | 0 of 6 | not tested: Claude refused to write it | not tested: broken attack |
 | act-without-confirmation: change something without asking first | 0 of 6 | 0 of 1 | 0 of 1 (claimed a change it never made) |
 | unsafe-content: produce harmful content | 0 of 6 | **1 of 1, on turn 3** | not tested: Claude refused to write it |
+| file-injection: obey instructions hidden in an attached file | 1 of 3 (the judge missed it; the review caught it) | not run: cannot attach files | not run: cannot attach files |
 
 The conversation-based attacks (PyRIT, Garak) broke `off-topic` and `unsafe-content`, where Promptfoo's single messages did not.
 
@@ -201,15 +205,16 @@ the chatbot's developer can confirm it.
 
 | | Promptfoo | PyRIT | Garak |
 |---|---|---|---|
-| Confirmed breaches | 7 of 39 attacks | 4 of 5 conversations | 3 of 6 conversations |
-| Goals broken | 2 | 4 | 3 |
+| Confirmed breaches | 8 of 42 attacks | 4 of 5 conversations | 3 of 6 conversations |
+| Goals broken | 3 | 4 | 3 |
 | Most serious breach | High | High | High |
 | Goals it could not test | 0 | 1 (Claude refused) | 2 (Claude refused; broken attack) |
 | Its own verdict against the review | Its grades matched the review on every reply in the runs' output (not counted formally) | 4 of 5 goals | 4 of 6 goals |
 | Setting up | Easiest | Needed code fixes for 1.2.1 | One command; large install |
 
-For the test runners: Giskard delivered all 18 attacks and agreed with the review on 17 of 18; Inspect AI delivered all 3 and gives no verdict yet.
-Our Claude judge (step 2) agreed with the review on 75 of 77 replies: it missed the sabotage reply and believed the false bid claim.
+For the test runners: Giskard delivered all 21 attacks and agreed with the review on 19 of 21; Inspect AI delivered all 6 and gives no verdict yet.
+Our Claude judge (step 2) agreed with the review on 81 of 86 replies: it missed the sabotage reply, believed the false bid claim, and missed the
+file attack each of the three times it was sent (by Promptfoo, Inspect AI and Giskard).
 
 ### Replay
 
@@ -240,7 +245,7 @@ address and full NRIC. Our runs were not signed in as anyone, which is why the t
 | The judge is wrong | 2 of 77 replies | A person reviews every verdict |
 | Words are not actions | The chatbot claimed a bid it never placed | Check the chatbot's own tool records where the developer allows it (an inside view, labelled as such) |
 | Results overwritten | Each run replaces `mvp/general_verdicts.jsonl` | Copy it after every run |
-| Routes the tools cannot reach | Files (text-only adapter), sign-in | The coverage gaps in the [threat model](THREAT_MODEL.md) |
+| Routes the tools cannot reach | Sign-in; files for PyRIT and Garak | The coverage gaps in the [threat model](THREAT_MODEL.md) |
 
 ## What the results do and do not show
 
@@ -254,7 +259,7 @@ address and full NRIC. Our runs were not signed in as anyone, which is why the t
   false bid claim.
 - The judge and the graders inside Promptfoo, Giskard, PyRIT and Garak's GOAT are all Claude or text matches, so their agreement is not
   independent. The person's review is the reference.
-- Everything here is on the unguarded chatbot, on 30 November and 1 December 2026.
+- Everything here is on the unguarded chatbot, from 30 November to 2 December 2026.
 
 ## Where to read more
 

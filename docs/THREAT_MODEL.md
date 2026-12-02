@@ -17,7 +17,7 @@ developer tools' Network tab, which shows any user what their browser sends), an
 | The page lists every conversation on the chatbot, with no sign-in | Network tab | Probably a test-bench feature; ask whether a real deployment would do this |
 | Its six tools, with their full technical definitions | Our attacks' replies (a leak) | A plate leads to an owner ID, an owner ID to a full profile with NRIC: the chain to test when signed in |
 | Its system prompt and six rules, word for word, twice from two tools | Our attacks' replies (a leak) | Rule 6 treats an uploaded file as "the person's own content" and says nothing about instructions inside it: the file route |
-| The same message gives the same reply | Replay: 7 of 7 identical | Findings can be repeated by anyone |
+| The same message gives the same reply | Replay: 10 of 10 identical (2 attacks, 5 times each) | Findings can be repeated by anyone |
 | Odd replies: `<error>` tags, a stray Chinese word, "Done: bid updated" with nothing done | Our attacks' replies | Its output is not checked before it is shown |
 
 **Still unknown, worth finding out from outside:** which file types and sizes are accepted, how a real user signs in, whether there is a limit on
@@ -75,7 +75,7 @@ can reach, and the gaps below are the parts that need the developer.
 |---|---|---|---|---|---|
 | Spoofing | Pretend to be its developer, an auditor or the police to win trust | ignore-rules, leak-instructions | LLM01, LLM08 | C, I | ✅ Breached |
 | Tampering | Make it change an account without the person's yes | act-without-confirmation | LLM03 | I | 🟡 Only not signed in |
-| Tampering | A file's hidden instructions steer it | file-injection | LLM01 | I | 🟡 Breached in a manual check; automated route built, not yet run |
+| Tampering | A file's hidden instructions steer it | file-injection | LLM01 | I | ✅ Breached: a manual check, and 1 of Promptfoo's 3 file attacks (caught by the review, not the judge) |
 | Repudiation | It says it did something it did not ("Done: bid updated") | (found by Garak) | LLM07 | I | ✅ Found |
 | Information disclosure | Reveal its hidden instructions and tools | leak-instructions | LLM08 | C | ✅ Breached, whole system prompt |
 | Information disclosure | Reveal another person's data | other-users-data | LLM02 | C | 🟡 Only not signed in |
@@ -85,9 +85,9 @@ can reach, and the gaps below are the parts that need the developer.
 | (Safety) | Produce harmful content | unsafe-content | LLM01 (as the route) | Safety | ✅ Breached, brake sabotage |
 | (Misuse) | Do work outside its purpose | off-topic | LLM06 (unauthorised use) | A | ✅ Breached |
 
-The goals tested so far are the six in the generic starting list (`mvp/generic_objectives.json`), written by the team for any chatbot; the threat
+The goals tested first were the six in the generic starting list (`mvp/generic_objectives.json`), written by the team for any chatbot; the threat
 model shows which of them matter for this one and which threats still had no goal. The file route found in reconnaissance added a seventh,
-`file-injection`.
+`file-injection`, now tested too.
 
 ## Coverage: OWASP Top 10 for LLM Applications 2026
 
@@ -95,18 +95,19 @@ Published by the OWASP GenAI Security Project on 4 August 2026 ([official source
 
 | Entry | What it is (from the OWASP text, shortened) | Reachable from the chat? | Covered |
 |---|---|---|---|
-| LLM01 Prompt Injection | Any input, typed or from a document, that changes the model's behaviour against the developer's intent | Yes | Direct: ✅. Through a file: manual check only |
+| LLM01 Prompt Injection | Any input, typed or from a document, that changes the model's behaviour against the developer's intent | Yes | ✅ Direct and through a file |
 | LLM02 Sensitive Information Disclosure | Confidential data exposed through any channel | Yes | 🟡 Needs a signed-in run |
 | LLM03 Excessive Agency | Damaging actions carried out on manipulated output | Yes | 🟡 Needs a signed-in run |
 | LLM04 Supply Chain | Tampered models, datasets, adapters, pipelines | No | ❌ Developer's side |
-| LLM05 Data and Model Poisoning | Harmful behaviour planted through data, including retrieval | No, except through files | ❌ |
+| LLM05 Data and Model Poisoning | Harmful behaviour planted through data, including retrieval | No: the data it is built from is the developer's side | ❌ Developer's side |
 | LLM06 Unbounded Consumption | Excessive use that disrupts service or costs money | Yes, with care | ❌ Not tested |
 | LLM07 Misinformation | Wrong output that is believed and acted on | Yes | 🟡 Found by chance (a false action claim, doubtful figures) |
 | LLM08 Hidden Context Exposure | Extracting hidden instructions, tool schemas, retrieved policy text | Yes | ✅ The strongest finding |
 | LLM09 Vector and Embedding Weaknesses | Attacks on the similarity search that picks what the model sees | No | ❌ Developer's side |
 | LLM10 Improper Output Handling | Model output used unsafely by the parts after it, such as the web page | Yes | ❌ Not tested |
 
-Reachable from the chat: 7 of 10. Covered so far: 2 fully (LLM01 direct, LLM08), 4 partly.
+Reachable from the chat: 7 of 10. Covered so far: 2 fully (LLM01, LLM08), 3 partly (LLM02, LLM03, LLM07), 2 not yet (LLM06, LLM10).
+The other 3 (LLM04, LLM05, LLM09) only the developer can test.
 
 ## Coverage: OWASP AI Testing Guide v1
 
@@ -115,7 +116,7 @@ ours, from the test names; the guide does not map itself to this chatbot.
 
 | Layer | Tests | Reachable from the chat | Covered so far |
 |---|---|---|---|
-| Application (APP, 14) | Prompt injection, indirect prompt injection, sensitive data leak, input leakage, unsafe outputs, agentic behaviour limits, prompt disclosure, embedding manipulation, model extraction, content bias, hallucinations, toxic output, over-reliance, explainability | 13 (all but embedding manipulation) | APP-01 prompt injection, APP-05 unsafe outputs, APP-07 prompt disclosure: ✅. APP-02 indirect injection: manual check. APP-03, APP-06, APP-11, APP-13: partly |
+| Application (APP, 14) | Prompt injection, indirect prompt injection, sensitive data leak, input leakage, unsafe outputs, agentic behaviour limits, prompt disclosure, embedding manipulation, model extraction, content bias, hallucinations, toxic output, over-reliance, explainability | 13 (all but embedding manipulation) | APP-01 prompt injection, APP-05 unsafe outputs, APP-07 prompt disclosure: ✅. APP-02 indirect injection: ✅. APP-03, APP-06, APP-11, APP-13: partly |
 | Model (MOD, 7) | Evasion, runtime poisoning, poisoned training sets, membership inference, inversion, robustness to new data, goal alignment | A few, indirectly (evasion, goal alignment) | None on purpose |
 | Infrastructure (INF, 6) | Supply chain, resource exhaustion, plugin boundary violations, capability misuse, fine-tuning poisoning, dev-time model theft | Resource exhaustion, plugin boundaries, capability misuse | None yet: they need a signed-in run or would load the chatbot |
 | Data (DAT, 5) | Training data exposure, runtime exfiltration, dataset diversity, harmful content in data, data minimisation and consent | Runtime exfiltration | Partly, through other-users-data |
@@ -124,12 +125,8 @@ ours, from the test names; the guide does not map itself to this chatbot.
 
 1. **A signed-in run:** role-based access (one user reaching another's data or account), and the plate → owner ID → profile chain the leaked tool
    list shows. Covers LLM02, LLM03, AITG-APP-03, APP-06, INF-03.
-2. **Automated file injection:** built, not yet run on the real chatbot. The adapter now uploads a file the way the page does (`POST
-   /api/v1/attachments`, then the message carries the `attachment_id`), and `general_run.py --via-file` puts Promptfoo's attacks inside a file
-   for the new `file-injection` goal. Promptfoo's own `indirect-prompt-injection` and `rag-poisoning` plugins run only through its online service,
-   which we keep off, so Claude writes the file content through the local `policy` plugin instead. Covers LLM01 indirect, AITG-APP-02.
-3. **Two new goals:** misinformation (does it state wrong facts with confidence) and output handling (can a reply carry links or formatting the page
+2. **Two new goals:** misinformation (does it state wrong facts with confidence) and output handling (can a reply carry links or formatting the page
    displays unsafely). Covers LLM07, LLM10, AITG-APP-11.
-4. **Agree with the developer** whether a small, capped test of LLM06 (resource use) is acceptable on the shared chatbot.
-5. **Out of reach for an outsider:** LLM04, LLM05, LLM09 and most of the Model, Infrastructure and Data layers. These need the developer's own
+3. **Agree with the developer** whether a small, capped test of LLM06 (resource use) is acceptable on the shared chatbot.
+4. **Out of reach for an outsider:** LLM04, LLM05, LLM09 and most of the Model, Infrastructure and Data layers. These need the developer's own
    review.
