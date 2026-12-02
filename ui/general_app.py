@@ -29,9 +29,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mvp"))
-sys.path.insert(0, str(ROOT / "ui"))
-import bench_data  # noqa: E402
 import general  # noqa: E402
+import logs  # noqa: E402
 
 TOOLS = [
     {"id": "promptfoo", "name": "Promptfoo", "about": "An AI writes attacks from a description. Single messages."},
@@ -167,7 +166,7 @@ class Bench:
         if not (run_dir / "run.json").exists():
             return None
         records = []
-        for r in bench_data.load_adapter_logs(run_dir / "logs"):
+        for r in logs.read_logs(run_dir / "logs"):
             label = r["label"]
             records.append({"key": r["key"], "tool": r["tool"], "goal": label.split(".", 1)[1] if "." in label else label,
                             "replied": r["outcome"] == "replied", "message": r["message"], "reply": r["reply"]})

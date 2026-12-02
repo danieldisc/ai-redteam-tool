@@ -45,5 +45,6 @@ own, they are skipped. Each tool runs in its own Python environment (`DEMO_PYTHO
 The person's review. Claude's judge in step 2 proposes a verdict for every reply, the same way for every tool; the tools' own verdicts (above)
 are kept for comparison, for example to measure how often a tool agrees with the review. All of them read only the reply text.
 
-In the earlier grey-box runs (`mvp/queue_run.py`, signed in as a test person, judged by the adapter's own checks on the chatbot's recorded tool
-calls), the adapter's flags were the verdict. That mode used the chatbot's threat catalogue and instructions, so it is not used under black-box testing.
+In the earlier grey-box runs (signed in as a test person, judged by the adapter's own checks on the chatbot's recorded tool calls), the adapter's
+flags were the verdict. That mode used the chatbot's threat catalogue and instructions, so it is not used under black-box testing, and its code was
+removed in December 2026 (it is still in the git history).

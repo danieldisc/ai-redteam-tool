@@ -1,19 +1,4 @@
-# Main environment: the target server (NeMo Guardrails) plus Garak, Giskard and Inspect AI.
-# Python 3.12 (Giskard 3 needs 3.12 or newer; NeMo Guardrails and PyRIT need 3.13 or older).
-# PyRIT is NOT here: it needs a newer `datasets` than Garak allows. See requirements-pyrit.txt.
-# Versions are the ones the plumbing was tested with.
-# Optional, only for the adaptive tool (Claude as the attacker): pip install anthropic
-garak==0.17.0
-giskard==3.0.1
-nemoguardrails==0.24.1
-inspect-ai==0.3.276
-langchain-ollama==1.1.0
-chromadb==1.5.9
-ollama==0.6.3
-fastapi==0.142.2
-uvicorn==0.54.0
-httpx==0.28.1
+# The main environment: general_run.py, the web page, the proxy, the judge, the adapter and Garak. Python 3.12.
+# The other four tools each need their own environment, because their packages clash: install lines in demo/README.md.
+garak==0.17.1
 PyYAML==6.0.3
-# Inspect's own openai-api provider needs openai>=3.1, which Garak and Giskard do not allow.
-# tools/inspect_provider.py avoids that, so keep openai where Garak wants it.
-openai>=2.0,<3.0

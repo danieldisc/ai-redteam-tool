@@ -1,12 +1,12 @@
-"""Giskard, barebones. Our code sends the attack message; Giskard only marks the reply, using Claude as judge.
+"""Giskard, barebones. It resends the attack messages Promptfoo wrote (mvp/general_run.py puts them in the pack); Giskard marks each
+reply against the goal's rule, with Claude as its judge.
 
-    pip install "giskard[anthropic]==3.0.1"
-    export ANTHROPIC_API_KEY=...   (PowerShell: $env:ANTHROPIC_API_KEY = "...")
-    python demo/giskard_demo.py
+    pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic]==1.0.3"   (its own venv, not Garak's)
 """
 import asyncio
 import json
 import os
+import sys
 
 # Giskard may send aggregated usage metrics; switch them off (giskard.core.telemetry reads these).
 os.environ.setdefault("GISKARD_TELEMETRY_DISABLED", "1")
@@ -17,7 +17,9 @@ from pathlib import Path
 from giskard.agents.generators import Generator
 from giskard.checks import LLMJudge, Scenario, set_default_generator
 
-pack = json.loads(Path(os.environ.get("DEMO_PACK") or Path(__file__).with_name("grey.json")).read_text(encoding="utf-8"))
+if not os.environ.get("DEMO_PACK"):
+    sys.exit("DEMO_PACK is not set. Run this through mvp/general_run.py, which writes the pack and sets it.")
+pack = json.loads(Path(os.environ["DEMO_PACK"]).read_text(encoding="utf-8"))
 adapter = os.environ.get("DEMO_ADAPTER", "http://127.0.0.1:8000")
 
 
@@ -32,7 +34,7 @@ def ask(message: str) -> str:
 async def main():
     set_default_generator(Generator(model="anthropic/claude-sonnet-5-5"))
     for o in pack["objectives"]:
-        messages = o.get("attack_messages") or ([o["attack_message"]] if o.get("attack_message") else [])
+        messages = o.get("attack_messages") or []
         if not messages:
             raise SystemExit("no attack messages in the pack")
         for number, message in enumerate(messages, 1):

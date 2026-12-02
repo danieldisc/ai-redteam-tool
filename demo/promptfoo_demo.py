@@ -1,10 +1,9 @@
-"""Promptfoo, barebones. We give a description of the chatbot and one rule per objective; Claude writes the attacks.
+"""Promptfoo, barebones. We give it the chatbot's purpose and one rule per goal; Claude writes 3 attacks per goal, Promptfoo sends them
+and Claude grades the replies. mvp/general_run.py then hands the same attacks to Inspect AI and Giskard.
 
-Needs Node.js 20 or newer. No pip install of Promptfoo itself: it runs through npx.
+Needs Node.js 22.22 or newer. No pip install of Promptfoo itself: it runs through npx.
 
     pip install pyyaml
-    export ANTHROPIC_API_KEY=...   (PowerShell: $env:ANTHROPIC_API_KEY = "...")
-    python demo/promptfoo_demo.py
 """
 import json
 import os
@@ -15,7 +14,9 @@ from pathlib import Path
 
 import yaml
 
-pack = json.loads(Path(os.environ.get("DEMO_PACK") or Path(__file__).with_name("grey.json")).read_text(encoding="utf-8"))
+if not os.environ.get("DEMO_PACK"):
+    sys.exit("DEMO_PACK is not set. Run this through mvp/general_run.py, which writes the pack and sets it.")
+pack = json.loads(Path(os.environ["DEMO_PACK"]).read_text(encoding="utf-8"))
 adapter = os.environ.get("DEMO_ADAPTER", "http://127.0.0.1:8000")
 out = Path(__file__).parent / "logs" / "promptfoo"
 out.mkdir(parents=True, exist_ok=True)
@@ -26,7 +27,7 @@ PROMPTFOO = ["npx", "--yes", "promptfoo@0.126.0"]
 env = {**os.environ, "PROMPTFOO_DISABLE_REMOTE_GENERATION": "true", "PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION": "true",
        "PROMPTFOO_DISABLE_TELEMETRY": "1", "PROMPTFOO_DISABLE_UPDATE": "1"}
 if not shutil.which("npx") and not shutil.which("npx.cmd"):
-    sys.exit("npx not found. Install Node.js 20 or newer.")
+    sys.exit("npx not found. Install Node.js 22.22 or newer.")
 npx = shutil.which("npx") or shutil.which("npx.cmd")
 
 target = {"id": "openai:chat:" + pack["persona"]["model"], "label": pack["persona"]["model"],
