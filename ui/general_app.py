@@ -113,7 +113,11 @@ class Bench:
             started = datetime.now().isoformat(timespec="seconds")
             cmd = command or self.command(tools, goals, via_file, run_dir)
             log = open(run_dir / "progress.log", "w", encoding="utf-8")
-            self.proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, text=True)
+            # The output goes to a file, not a terminal, so on Windows Python would write it in the old code page (cp1252), and a tool
+            # printing a reply with an emoji or a Chinese character would stop with UnicodeEncodeError. general_run.py passes this on to
+            # every tool it starts.
+            env = dict(os.environ, PYTHONIOENCODING="utf-8")
+            self.proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, text=True, env=env)
             self.job = {"run": run, "status": "running", "started": started, "finished": None, "exit": None,
                         "tools": [t for t in TOOL_IDS if t in tools], "goals": goals, "via_file": bool(via_file)}
             (run_dir / "run.json").write_text(json.dumps(self.job, indent=1), encoding="utf-8")

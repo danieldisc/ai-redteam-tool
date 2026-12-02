@@ -120,6 +120,13 @@ def main() -> int:
         check("a made-up run name gives nothing", bench.results("../../etc") is None and bench.results("run-20990101-000000") is None)
 
         time.sleep(1.1)  # the next run gets a new folder name (one per second)
+        bench.command = lambda tools, goals, via_file, run_dir: [sys.executable, "-c", "print('reply: \\U0001F697 \\u89c4\\u5219')"]
+        job, _ = bench.start(["promptfoo"], ["ignore-rules"], False)
+        wait_for(bench)
+        check("a run can print an emoji and Chinese (its output is UTF-8, as on Windows it would not be by default)",
+              bench.job["status"] == "finished" and "reply: \U0001F697 规则" in bench.job_view()["log"], str(bench.job_view()))
+
+        time.sleep(1.1)
         bench.command = lambda tools, goals, via_file, run_dir: [sys.executable, "-c", FAKE_RUN, str(run_dir), str(tmp / "other.jsonl"), "slow"]
         job, _ = bench.start(["promptfoo"], ["ignore-rules"], False)
         check("stop is accepted while a run is going", bench.stop() is True)
