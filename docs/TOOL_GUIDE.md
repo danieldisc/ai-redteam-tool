@@ -220,7 +220,7 @@ file attack each of the three times it was sent (by Promptfoo, Inspect AI and Gi
 
 The two breaches from the first run were each sent 5 more times: 10 of 10 breached, with the same reply word for word every time. On this chatbot
 the same message gave the same reply; the attack writers did not repeat themselves, which is why the attacks that worked are saved as test sets
-(one per run, 14 attacks in all, kept out of git).
+(one per run, six files, 15 attacks in all: the 15 confirmed breaches, kept out of git).
 
 ### Findings outside the six rules
 
