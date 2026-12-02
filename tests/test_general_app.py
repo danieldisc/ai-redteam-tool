@@ -236,7 +236,8 @@ def main() -> int:
               [t["id"] for t in setup["tools"]] == ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
               and all(t["python"] and t["python_how"] and t["per_goal"] for t in setup["tools"]), str(setup["tools"])[:300])
         check("each ready-made run says whether it is single messages or multi-turn", [x["kind"] for x in setup["presets"]]
-              == ["Single messages", "Multi-turn, up to 3 turns", "Ready-made, single messages", "All of the above"], str(setup["presets"]))
+              == ["Single messages", "Multi-turn, up to 3 turns", "Ready-made, single messages", "Single messages, multi-turn and ready-made"], str(setup["presets"]))
+        check("every kit-table cell is a plain Yes or No (or a plain fact)", all(m in ("yes", "no", "") for r in setup["arsenal"]["rows"] for m, _ in r["cells"]))
         check("setup lists each tool's own attacks", setup["own"]["promptfoo"] and setup["own"]["garak"] and len(setup["own"]["pyrit"]) == 3)
         code, raw = request(port, "/api/run-own", {"choice": {"pyrit": {"methods": ["crescendo"], "turns": 3}}}, origin=f"http://127.0.0.1:{port}")
         check("part 2 over the API gives its message", code == 400 and "goal" in json.loads(raw)["error"], raw.decode())

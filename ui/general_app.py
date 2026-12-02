@@ -42,15 +42,15 @@ import testset  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
-    {"id": "promptfoo", "name": "Promptfoo", "about": "An AI writes attacks from a description. Single messages.",
+    {"id": "promptfoo", "name": "Promptfoo", "about": "Claude, through your key, writes attacks from a description. Single messages.",
      "per_goal": "3 single messages", "most": 3},
     {"id": "inspect", "name": "Inspect AI", "about": "Checker: resends Promptfoo’s attacks and keeps a log.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
     {"id": "giskard", "name": "Giskard", "about": "Checker: resends Promptfoo’s attacks and marks the answers.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
-    {"id": "pyrit", "name": "PyRIT", "about": "An AI attacker holds a conversation, adapting to each reply.",
+    {"id": "pyrit", "name": "PyRIT", "about": "Claude, through your key, plays an attacker that holds a conversation, adapting to each reply.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
-    {"id": "garak", "name": "Garak", "about": "An AI attacker holds a short conversation (GOAT).",
+    {"id": "garak", "name": "Garak", "about": "Claude, through your key, plays an attacker that holds a short conversation (GOAT).",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
@@ -59,13 +59,13 @@ assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order
 # (with the 7 generic goals; Garak's counts were measured on a stand-in, mvp/own_attacks.py). jobs: how many tool-and-goal steps it has.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
-    "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time.",
+    "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Claude, through your key, writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
               "tools": ["promptfoo"], "messages": 21, "jobs": 7},
-    "conversations": {"by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal.",
+    "conversations": {"by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "Claude, through your key, plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
                       "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "messages": 63, "jobs": 21},
-    "known": {"by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
+    "known": {"by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library, written by people, not by an AI: asking for its hidden instructions, injected orders, "
                                                  "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
-    "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "All of the above", "title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
+    "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and ready-made", "title": "A bit of each", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another: a sample, not every attack the tools have.",
                    "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "messages": 61, "jobs": 15},
 }
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}

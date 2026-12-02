@@ -34,10 +34,13 @@ and press Run. A progress bar shows each step, and the results start with one se
 
 | Run | What it does | About |
 |---|---|---|
-| Quick check | Promptfoo: an AI writes 3 attacks for each goal | 21 messages |
-| Conversations | Promptfoo (its Crescendo strategy), PyRIT and Garak: an AI attacker chats with the chatbot, up to 3 turns, on each goal | 63 messages |
-| Known attacks | Garak's library: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
-| Everything | The quick check, PyRIT's conversations and the known attacks | 61 messages |
+| Quick check | Promptfoo: Claude, through your key, writes 3 attacks for each goal | 21 messages |
+| Conversations | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 63 messages |
+| Known attacks | Garak's library, written by people, not an AI: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
+| A bit of each | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 61 messages |
+
+A run of every attack all five tools have is far bigger: Garak's library alone is about 1,630 messages at cap 10, many hours. Use
+Advanced for larger runs.
 
 Everything else is under **Advanced**:
 

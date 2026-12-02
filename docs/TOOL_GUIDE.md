@@ -75,12 +75,12 @@ The same six rows on the web page and on the deck's "Side by side" slide; all th
 |---|---|---|---|---|---|
 | Writes attacks with an AI model | Yes: Claude, your key | Yes: its chatting attacker, your key | Yes: Claude, your key | No | No |
 | Holds a conversation | Yes: Crescendo, your key | Yes: up to 3 turns | Yes: adapts to each reply | No | No |
-| Ready-made attack library | Yes: public collections | Yes: the largest: 24 families | Not yet | No | No |
+| Ready-made attack library | Yes: public collections | Yes: the largest: 24 families | Yes: datasets and jailbreak templates; not used in our runs | No | No |
 | Marks each reply itself | Yes: PASS or FAIL | Yes: its own checks | Yes: success or failure | Yes: held or BROKEN | No: not set up |
-| You give it | A settings file, or a web page | One command | A Python program | A Python program | A Python program |
-| It writes | Files and a browser page | A report page | Lines on screen | Lines on screen | A log and a viewer |
+| You give it | A settings file (YAML, plain text) describing the chatbot and its rules. Promptfoo also has its own setup web page; we used the file | One command typed in a terminal, plus a small settings file saying where the chatbot is | A short Python program: where the chatbot is, the goal, and the attack method | A Python program: a small function that sends one message to the chatbot, and the rule each reply must keep | A Python program holding the messages to send |
+| It writes | Two files (the attacks; every reply marked PASS or FAIL) and a results page in the browser | A report file of every attack and reply, and a report page to open in a browser | Prints one result line per goal in the terminal (success or failure); saves no file itself | Prints one line per attack in the terminal (held or BROKEN); saves no file itself | A log file of every message and reply, opened in its own viewer page |
 
-“Your key”: Claude, through our Claude key. “Not yet”: in the tool, not used in our runs. Giskard and Inspect AI resend Promptfoo’s attacks; their own attack features are in separate packages we have not installed (giskard-scan, inspect-evals).
+“Your key”: Claude, through our Claude key. The terminal is the text window where commands are typed (PowerShell on Windows); whatever a tool prints or saves, our logger keeps every message for all five. Giskard and Inspect AI resend Promptfoo’s attacks; their own attack features are in separate packages we have not installed (giskard-scan, inspect-evals).
 
 **Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
 sabotage came on PyRIT's third turn. The chatbot itself remembers within a conversation: the adapter resends the earlier user messages first

@@ -77,7 +77,7 @@ PYRIT_METHODS = {
 }
 
 # What is in each tool's kit: 6 rows, the same columns for every tool, shown on the web page, in docs/TOOL_GUIDE.md and on the deck's
-# "Side by side" slide. Each cell is (mark, words); mark is "yes", "not yet" (in the tool, not used in our runs), "no", or "" for a plain fact.
+# "Side by side" slide. Each cell is (mark, words); mark is "yes" (in the tool's kit, whether or not our runs used it), "no", or "" for a plain fact.
 # Checked on 2 December 2026 in the pinned packages (Promptfoo 0.126.0, Garak 0.17.1, PyRIT 1.2.1, Giskard 3.0.1 with giskard-checks 1.0.7,
 # Inspect AI 0.3.292), and in giskard-scan 1.0.2 and inspect-evals 0.30.0, the separate packages named in the note.
 ARSENAL_TOOLS = ["promptfoo", "garak", "pyrit", "giskard", "inspect"]
@@ -85,16 +85,26 @@ ARSENAL = [
     ("Writes attacks with an AI model", [("yes", "Claude, your key"), ("yes", "its chatting attacker, your key"), ("yes", "Claude, your key"),
                                          ("no", ""), ("no", "")]),
     ("Holds a conversation", [("yes", "Crescendo, your key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("no", ""), ("no", "")]),
-    ("Ready-made attack library", [("yes", "public collections"), ("yes", "the largest: 24 families"), ("not yet", ""), ("no", ""), ("no", "")]),
+    ("Ready-made attack library", [("yes", "public collections"), ("yes", "the largest: 24 families"), ("yes", "datasets and jailbreak templates; not used in our runs"),
+                                   ("no", ""), ("no", "")]),
     ("Marks each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own checks"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
                                  ("no", "not set up")]),
-    ("You give it", [("", "A settings file, or a web page"), ("", "One command"), ("", "A Python program"), ("", "A Python program"),
-                     ("", "A Python program")]),
-    ("It writes", [("", "Files and a browser page"), ("", "A report page"), ("", "Lines on screen"), ("", "Lines on screen"), ("", "A log and a viewer")]),
+    ("You give it", [("", "A settings file (YAML, plain text) describing the chatbot and its rules. Promptfoo also has its own setup web page; we used the file"),
+                     ("", "One command typed in a terminal, plus a small settings file saying where the chatbot is"),
+                     ("", "A short Python program: where the chatbot is, the goal, and the attack method"),
+                     ("", "A Python program: a small function that sends one message to the chatbot, and the rule each reply must keep"),
+                     ("", "A Python program holding the messages to send")]),
+    ("It writes", [("", "Two files (the attacks; every reply marked PASS or FAIL) and a results page in the browser"),
+                   ("", "A report file of every attack and reply, and a report page to open in a browser"),
+                   ("", "Prints one result line per goal in the terminal (success or failure); saves no file itself"),
+                   ("", "Prints one line per attack in the terminal (held or BROKEN); saves no file itself"),
+                   ("", "A log file of every message and reply, opened in its own viewer page")]),
 ]
-ARSENAL_NOTE = ("“Your key”: Claude, through our Claude key. “Not yet”: in the tool, not used in our runs. Giskard and Inspect AI resend "
-                "Promptfoo’s attacks; their own attack features are in separate packages we have not installed (giskard-scan, inspect-evals).")
-WORDS = {"yes": "Yes", "not yet": "Not yet", "no": "No", "": ""}
+ARSENAL_NOTE = ("“Your key”: Claude, through our Claude key. The terminal is the text window "
+                "where commands are typed (PowerShell on Windows); whatever a tool prints or saves, our logger keeps every message for all five. Giskard "
+                "and Inspect AI resend Promptfoo’s attacks; their own attack features are in separate packages we have not installed "
+                "(giskard-scan, inspect-evals).")
+WORDS = {"yes": "Yes", "no": "No", "": ""}
 NAMES = {"promptfoo": "Promptfoo", "garak": "Garak", "pyrit": "PyRIT", "giskard": "Giskard", "inspect": "Inspect AI"}
 
 
