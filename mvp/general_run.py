@@ -9,7 +9,7 @@ What it does, in order:
   3. runs the tools one at a time (one job is one tool on one goal; a failed job is recorded and the queue carries on). Promptfoo goes first, because Claude writes its attacks from the purpose and the objective, and
      Inspect AI and Giskard then replay those same messages (they cannot write attacks); PyRIT and Garak write their own, over several turns;
   4. asks Claude to judge each reply, and writes mvp/general_results.csv.
-A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY. Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
+A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY (in the terminal, or in a .env file). Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
 if set, otherwise venv-<tool> in the repository folder if it exists, otherwise the Python running this file.
 
 Each tool's own attacks, instead of the goals (the web page's "What each tool can do on its own"; the choices are listed in mvp/own_attacks.py):
@@ -30,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import general  # noqa: E402
 import judge  # noqa: E402
+import env_file  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
 import proxy  # noqa: E402
@@ -138,6 +139,7 @@ def make_runner(base=None, tests_path=None, via_file=False):
 
 
 def main() -> int:
+    env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none; the tools it starts get it too
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", required=True, help="the target file (see mvp/target.example.json)")
     ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI and Giskard after Promptfoo)")

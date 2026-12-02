@@ -187,6 +187,8 @@ def totals(rows: list) -> str:
 
 
 def main() -> int:
+    import env_file
+    env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="step", required=True)
     r = sub.add_parser("review", help="write a sheet of every judged reply for a person to mark")

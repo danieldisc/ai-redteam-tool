@@ -120,7 +120,9 @@ def judge_records(records: list, packs: dict, call=None) -> list:
 
 
 def main() -> int:
+    import env_file
     import logs
+    env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none
     ap = argparse.ArgumentParser()
     ap.add_argument("--logs", default="results_adapter")
     ap.add_argument("--packs", required=True, help="the folder with the <objective id>.pack.json files")

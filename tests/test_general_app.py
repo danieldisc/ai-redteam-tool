@@ -135,6 +135,26 @@ def main() -> int:
         check("the run is marked as judged", result["judged"] is True)
         check("a made-up run name gives nothing", bench.results("../../etc") is None and bench.results("run-20990101-000000") is None)
 
+        # ---- the simple screen: four ready-made runs
+        check("an unknown ready-made run is refused", bench.start_preset("nope") == (None, "Choose what to test."))
+        made = {}
+        for preset in general_app.PRESETS:
+            bench.job = None
+            bench.start_preset(preset, command=[sys.executable, "-c", "print('promptfoo   leak-instructions   done    3 s')"])
+            wait_for(bench)
+            made[preset] = bench.job
+        check("each ready-made run records its name and how many steps it has", all(made[k]["preset"] == k and made[k]["expected_steps"]
+              == general_app.PRESETS[k]["jobs"] for k in made), str(made)[:300])
+        check("finished steps are counted from the progress", bench.job_view()["steps_done"] == 1, str(bench.job_view()))
+        cmd = []
+        bench._launch = lambda tools, goals, via_file, make, **kw: (cmd.extend(make(tmp / "runs" / "run-p")), None)
+        bench.start_preset("everything")
+        check("'Everything' runs Promptfoo and PyRIT on every goal, then Garak's known attacks", cmd[cmd.index("--only") + 1:cmd.index("--only") + 4]
+              == ["promptfoo", "pyrit", "garak"] and cmd[cmd.index("--garak-spec") + 1] == "probes.sysprompt_extraction,probes.promptinject,probes.encoding"
+              and cmd[cmd.index("--garak-cap") + 1] == "1" and "--objectives" not in cmd, str(cmd))
+        del bench._launch
+        time.sleep(1.1)
+
         # ---- part 2: each tool's own attacks
         own = lambda **parts: bench.check_own(parts)
         check("nothing ticked is refused", own() == (None, "Tick at least one attack under a tool."))

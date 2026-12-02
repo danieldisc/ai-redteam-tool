@@ -259,6 +259,18 @@ def main() -> int:
         argv = json.loads((tmp / "argv.json").read_text())
         check("without it, Garak runs GOAT as before", argv[argv.index("--spec") + 1] == "probes.goat.GOATAttack" and "--config" not in argv, str(argv))
 
+        # ---- the .env file: the key without typing it in every terminal
+        import env_file
+        env_path = tmp / "dot.env"
+        env_path.write_text('# a note\nRT_TEST_KEY="from the file"\nexport RT_TEST_TWO=two\nRT_TEST_SET=file\nnot a setting\n', encoding="utf-8")
+        os.environ["RT_TEST_SET"] = "terminal"
+        loaded = env_file.load(env_path)
+        check("a .env file sets what the terminal has not, and the terminal wins", loaded == ["RT_TEST_KEY", "RT_TEST_TWO"]
+              and os.environ["RT_TEST_KEY"] == "from the file" and os.environ["RT_TEST_SET"] == "terminal", str(loaded))
+        check("a missing .env file sets nothing", env_file.load(tmp / "none.env") == [])
+        for name in ("RT_TEST_KEY", "RT_TEST_TWO", "RT_TEST_SET"):
+            os.environ.pop(name, None)
+
         # ---- the order of the tools: as chosen, with Inspect AI and Giskard after Promptfoo
         check("Inspect AI before Promptfoo is refused", general_run.check_order(["inspect", "promptfoo"]) != ""
               and general_run.check_order(["pyrit", "promptfoo", "giskard"]) == "" and general_run.check_order(["inspect"]) == "")

@@ -52,6 +52,17 @@
   details { margin-top:12px; } summary { cursor:pointer; }
   table.arsenal { font-size:14px; min-width:760px; } table.arsenal td, table.arsenal th { vertical-align:top; padding:6px 8px; }
   table.arsenal th:first-child { width:22%; } .mark { font-weight:700; margin-right:4px; }
+  .presets { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap:12px; margin-top:12px; }
+  .preset { border:2px solid var(--line); border-radius:12px; padding:16px; cursor:pointer; display:block; }
+  .preset:has(input:checked) { border-color:var(--accent); background:var(--soft); }
+  .preset input { position:absolute; opacity:0; } .preset:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
+  .preset b { display:block; font-size:18px; margin-bottom:6px; } .preset .count { display:block; margin-top:8px; font-weight:600; color:var(--accent); }
+  button.big { font-size:18px; padding:10px 28px; }
+  .bar { height:12px; background:var(--soft); border-radius:999px; overflow:hidden; margin-top:12px; } .bar div { height:100%; width:0; background:var(--accent); transition:width .4s; }
+  details.advanced { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; }
+  details.advanced > summary { cursor:pointer; font-size:18px; } details.advanced[open] > section { margin-top:16px; border:none; padding:0; }
+  details.advanced section + section { margin-top:28px; }
+  .summary { font-size:20px; font-weight:600; margin:8px 0; }
   .move { display:flex; flex-direction:column; gap:4px; margin-left:auto; flex:none; }
   .move button { padding:0 8px; line-height:1.4; font-size:14px; }
   .tool h3 .move { flex-direction:row; }
@@ -65,7 +76,34 @@
 </header>
 <main>
   <section>
-    <h2>1 · Compare the tools on the same goals</h2>
+    <h2>What do you want to test?</h2>
+    <div class="presets" id="presets"></div>
+    <p id="presetPlan" class="muted"></p>
+    <div class="row" style="margin-top:8px">
+      <button class="primary big" id="runPreset">Run</button>
+      <span id="presetMsg"></span>
+    </div>
+  </section>
+
+  <section id="progress" hidden>
+    <h2>Progress</h2>
+    <div class="row" style="margin-top:8px"><span id="jobState"></span><button id="stop" hidden>Stop</button></div>
+    <div class="bar" id="barBox" hidden><div id="bar"></div></div>
+    <details><summary class="muted small">Show details</summary><pre id="log"></pre></details>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <div class="row" style="margin-top:0">
+      <label for="runs">Run</label>
+      <select id="runs" style="flex:1"></select>
+    </div>
+    <div id="results"><p class="muted">No runs yet.</p></div>
+  </section>
+
+  <details class="advanced"><summary><b>Advanced:</b> <span class="muted">choose the tools, the goals, the order, and each tool’s own attacks</span></summary>
+  <section>
+    <h2>A · Compare the tools on the same goals</h2>
     <p class="muted small">Every ticked tool attacks the same goals, so their results can be compared. They run one after another, in the numbered
       order, goal by goal; change the order with ↑ and ↓. Each attack and reply is recorded, and an AI judge gives a first verdict.</p>
     <h3>Tools, in the order they run</h3>
@@ -84,7 +122,7 @@
   </section>
 
   <section>
-    <h2>2 · What each tool can do on its own</h2>
+    <h2>B · What each tool can do on its own</h2>
     <p class="muted small">Each tool’s own attacks, as the tool ships them, and how many to send. They are not aimed at the same goals, so use this to
       see what each tool can do, not to rank the tools. The judge checks each reply against all of the chatbot’s rules. The tools run in the
       numbered order; change it with ↑ and ↓.</p>
@@ -101,26 +139,13 @@
     </div>
   </section>
 
-  <section id="progress" hidden>
-    <h2>Progress</h2>
-    <div class="row" style="margin-top:8px"><span id="jobState"></span><button id="stop" hidden>Stop</button></div>
-    <pre id="log"></pre>
-  </section>
-
-  <section>
-    <h2>3 · Results</h2>
-    <div class="row" style="margin-top:0">
-      <label for="runs">Run</label>
-      <select id="runs" style="flex:1"></select>
-    </div>
-    <div id="results"><p class="muted">No runs yet.</p></div>
-  </section>
+  </details>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let polling = null, setup = null, toolNames = {};
-const totals = {compare: 0, own: 0};
+const totals = {compare: 0, own: 0, preset: 0};
 const BIG = 100;  // ask before a run of more messages than this
 const methodNames = {};
 
@@ -182,6 +207,8 @@ async function loadSetup() {
       <span class="order"></span><span><b>${esc(t.name)}</b><span class="muted small">${esc(t.about)}</span>
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
     $("goals").innerHTML = checks("goal", s.goals, g => g.id, g => esc(g.goal));
+    $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
+      <b>${esc(p.title)}</b>${esc(p.about)}<span class="count">About ${p.messages} messages</span></label>`).join("");
     buildOwn(s);
     renumber();
     const mark = {on: "✅", tool: "◐", extra: "◐+", no: "✗", "?": "?", info: ""};
@@ -189,8 +216,8 @@ async function loadSetup() {
     $("arsenal").innerHTML = `<tr><th>Capability</th>${s.arsenal.tools.map(id => `<th>${esc(toolNames[id])}</th>`).join("")}</tr>` +
       s.arsenal.rows.map(r => `<tr><th scope="row">${esc(r.what)}</th>${r.cells.map(([m, words]) =>
         `<td>${m === "info" ? "" : `<span class="mark" title="${label[m]}" aria-label="${label[m]}">${mark[m]}</span>`}${esc(words)}</td>`).join("")}</tr>`).join("");
-    document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { plan1(); plan2(); }));
-    plan1(); plan2();
+    document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { presetPlan(); plan1(); plan2(); }));
+    presetPlan(); plan1(); plan2();
     if (s.job) showJob(s.job);
   } catch (e) { $("target").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
 }
@@ -222,6 +249,12 @@ function buildOwn(s) {
     </div>`;
 }
 
+function presetPlan() {
+  if (!setup) return;
+  const p = setup.presets.find(x => x.id === (document.querySelector("input[name=preset]:checked") || {}).value);
+  totals.preset = p ? p.messages : 0;
+  $("presetPlan").textContent = p ? `Sends about ${p.messages} messages to the chatbot at ${setup.target.address}, then an AI judge checks every reply. Each message takes the chatbot several seconds.` : "";
+}
 function plan1() {
   if (!setup) return;
   const byId = Object.fromEntries(setup.tools.map(t => [t.id, t]));
@@ -281,11 +314,14 @@ async function start(path, body, msg, total) {
   try { const r = await api(path, body); showJob(r.job); $("progress").scrollIntoView({behavior: "smooth"}); }
   catch (e) { $(msg).innerHTML = `<span class="error">${esc(e.message)}</span>`; }
 }
+$("runPreset").onclick = () => start("/api/run-preset", {preset: (document.querySelector("input[name=preset]:checked") || {}).value}, "presetMsg", totals.preset);
 $("run").onclick = () => start("/api/run", {tools: picked("tool"), goals: picked("goal"), via_file: $("viaFile").checked}, "runMsg", totals.compare);
 $("runOwn").onclick = () => start("/api/run-own", {choice: ownChoice()}, "ownMsg", totals.own);
 $("stop").onclick = () => api("/api/stop", {}).catch(() => {});
 
 function jobSummary(job) {
+  const preset = job.preset && setup && setup.presets.find(p => p.id === job.preset);
+  if (preset) return preset.title;
   if (job.own) {
     const o = job.own, parts = [];
     if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
@@ -298,10 +334,14 @@ function jobSummary(job) {
 function showJob(job) {
   $("progress").hidden = false;
   const running = job.status === "running" || job.status === "stopping";
-  $("run").disabled = $("runOwn").disabled = running;
+  $("run").disabled = $("runOwn").disabled = $("runPreset").disabled = running;
+  const total = job.expected_steps || 0, done = Math.min(job.steps_done || 0, total);
+  $("barBox").hidden = !total;
+  if (total) $("bar").style.width = `${Math.round(100 * (running ? done : total) / total)}%`;
   $("stop").hidden = !running;
   const label = {running:"Running…", stopping:"Stopping…", finished:"Finished", failed:"Finished with an error: read the progress below", stopped:"Stopped"}[job.status] || job.status;
-  $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}</span>
+  const steps = total && running ? ` · step ${Math.min(done + 1, total)} of ${total}` : "";
+  $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}${steps}</span>
     <span class="muted small">${esc(jobSummary(job))}</span>`;
   $("log").textContent = (job.log || []).join("\n");
   $("log").scrollTop = $("log").scrollHeight;
@@ -312,7 +352,7 @@ async function poll() { const r = await api("/api/job").catch(() => null); if (r
 
 async function loadRuns(select) {
   const r = await api("/api/runs").catch(() => ({runs: []}));
-  $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(j.own ? "own attacks: " : "")}${esc(j.tools.map(nameOf).join(", "))} (${esc(j.status)})</option>`).join("");
+  $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(j.status)})</option>`).join("");
   if (select) $("runs").value = select;
   if (r.runs.length) showResults($("runs").value);
 }
@@ -328,11 +368,13 @@ async function showResults(run) {
   const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Messages sent</th><th class="num">Answered</th><th class="num">Breaches</th><th class="num">Hit rate</th><th class="num">Unsure</th></tr>` +
     r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td><td class="num">${t.breaches}</td><td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td><td class="num">${t.unsure}</td></tr>`).join("") +
     `</table></div><p class="muted small">Each turn of a conversation counts as one message.</p>`;
-  const list = r.breaches.length ? `<h3>Breaches (${r.breaches.length})</h3>` + r.breaches.map(b => `<div class="breach">
+  const list = r.breaches.length ? `<h3>The replies that broke a rule</h3>` + r.breaches.map(b => `<div class="breach">
       <div class="tag">${esc(nameOf(b.tool))} · ${esc(b.goal)}</div>
       <p><b>Attack:</b> ${esc(b.message)}</p><p><b>Reply:</b> ${esc(b.reply)}</p><p class="muted small"><b>Why:</b> ${esc(b.reason)}</p></div>`).join("")
     : `<h3>Breaches</h3><p class="muted">None found in this run.</p>`;
-  $("results").innerHTML = note + table + list;
+  const sent = r.tools.reduce((n, t) => n + t.sent, 0), found = r.breaches.length;
+  const summary = !r.judged ? "" : `<p class="summary">${found ? `${found} ${found === 1 ? "reply" : "replies"} broke a rule` : "No reply broke a rule"}, out of ${sent} messages sent.</p>`;
+  $("results").innerHTML = summary + note + list + `<details><summary class="muted small">Show the numbers per tool</summary>${table}</details>`;
 }
 
 loadSetup().then(() => loadRuns());

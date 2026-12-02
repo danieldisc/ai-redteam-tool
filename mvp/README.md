@@ -29,7 +29,17 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. It has three parts:
+Then open http://127.0.0.1:8090. The top of the page is for anyone who just wants to run the attacks: choose one of four ready-made runs
+and press Run. A progress bar shows each step, and the results start with one sentence (how many replies broke a rule) and the replies themselves.
+
+| Run | What it does | About |
+|---|---|---|
+| Quick check | Promptfoo: an AI writes 3 attacks for each goal | 21 messages |
+| Conversations | PyRIT and Garak: an AI attacker chats with the chatbot, on each goal | 42 messages |
+| Known attacks | Garak's library: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
+| Everything | The quick check, PyRIT's conversations and the known attacks | 61 messages |
+
+Everything else is under **Advanced**:
 
 1. **Compare the tools on the same goals:** tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
@@ -38,9 +48,12 @@ Then open http://127.0.0.1:8090. It has three parts:
    Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
    measured message counts). The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
-3. **Results:** per tool: messages sent, breaches, hit rate, and each breach with the attack, the reply and the judge's reason.
+A run of more than 100 messages asks first.
 
-A run of more than 100 messages asks first. Each run is kept in its own folder under `results_web/`. The page shows the judge's first verdicts only: the person's review
+**The Claude key without typing it each time:** put it in a file named `.env` in the repository folder, one line: `ANTHROPIC_API_KEY=your key`
+(in PowerShell, `notepad .env` creates it). The page, `general_run.py`, `judge.py` and `testset.py` read it when the terminal has no key set.
+`.env` is in `.gitignore`, so git never commits it; it is still plain text on the disk. Or set it once for your Windows account:
+`[Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", (Read-Host "Claude key"), "User")`, then open a new terminal. Each run is kept in its own folder under `results_web/`. The page shows the judge's first verdicts only: the person's review
 (step 3 below, in a spreadsheet) is still the verdict that counts.
 
 **Read this before quoting a result:**

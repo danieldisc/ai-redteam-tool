@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mvp"))
 import general  # noqa: E402
+import env_file  # noqa: E402
 import general_run  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
@@ -53,9 +54,23 @@ TOOLS = [
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
+# The simple screen: four ready-made runs for someone who just wants to run the attacks. messages: about how many the run sends to the chatbot
+# (with the 7 generic goals; Garak's counts were measured on a stand-in, mvp/own_attacks.py). jobs: how many tool-and-goal steps it has.
+KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
+PRESETS = {
+    "quick": {"title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time (Promptfoo).",
+              "tools": ["promptfoo"], "messages": 21, "jobs": 7},
+    "conversations": {"title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal (PyRIT and Garak).",
+                      "tools": ["pyrit", "garak"], "messages": 42, "jobs": 14},
+    "known": {"title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
+                                                 "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
+    "everything": {"title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
+                   "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "messages": 61, "jobs": 15},
+}
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
 CHECKERS = ("giskard", "inspect")
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
+STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped) +\d+ s$")
 
 
 class Bench:
@@ -95,6 +110,7 @@ class Bench:
                "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3]} for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2]} for k, v in own_attacks.PYRIT_METHODS.items()]}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
+                "presets": [{"id": k, **{f: v[f] for f in ("title", "about", "messages")}} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
                 "chatbot_up": self.chatbot_up(target), "key_set": bool(os.environ.get("ANTHROPIC_API_KEY")), "job": self.job_view()}
@@ -207,7 +223,22 @@ class Bench:
             return None, error
         return self._launch(tools, goals, via_file, lambda run_dir: command or self.command(tools, goals, via_file, run_dir))
 
-    def _launch(self, tools, goals, via_file, make_command, own=None):
+    def start_preset(self, preset, command=None):
+        """Starts one of the simple screen's four runs, on every goal. Returns (job, error)."""
+        if preset not in PRESETS:
+            return None, "Choose what to test."
+        p = PRESETS[preset]
+        goals = [g["id"] for g in self.goals()]
+
+        def make(run_dir):
+            cmd = [sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(self.target_path), "--only", *p["tools"],
+                   "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
+            if p.get("garak"):
+                cmd += ["--garak-spec", ",".join("probes." + f for f in p["garak"]), "--garak-cap", "1"]
+            return command or cmd
+        return self._launch(p["tools"], goals if p["tools"] != ["garak"] or not p.get("garak") else [], False, make, preset=preset)
+
+    def _launch(self, tools, goals, via_file, make_command, own=None, preset=None):
         with self.lock:
             if self.job and self.job["status"] == "running":
                 return None, "A run is already going. Wait for it to finish, or stop it."
@@ -226,6 +257,11 @@ class Bench:
                         "tools": list(tools), "goals": goals, "via_file": bool(via_file)}
             if own:
                 self.job["own"] = own
+            if preset:
+                self.job["preset"] = preset
+                self.job["expected_steps"] = PRESETS[preset]["jobs"]
+            elif not own:
+                self.job["expected_steps"] = len(tools) * len(goals)
             (run_dir / "run.json").write_text(json.dumps(self.job, indent=1), encoding="utf-8")
             threading.Thread(target=self._wait, args=(self.proc, log, run_dir, time.time()), daemon=True).start()
             return self.job_view(), None
@@ -258,8 +294,10 @@ class Bench:
         lines = []
         log = self.runs_dir / self.job["run"] / "progress.log"
         if log.exists():
-            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
-        return {**self.job, "log": lines}
+            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+        # general_run.py prints one line per finished step: "<tool> <goal> done|failed|skipped <seconds> s"
+        steps = sum(1 for line in lines if STEP_LINE.match(line))
+        return {**self.job, "log": lines[-40:], "steps_done": steps}
 
     # ---------- results ----------
     def runs(self):
@@ -357,6 +395,9 @@ def make_handler(bench):
                 goals = body.get("goals") if isinstance(body.get("goals"), list) else []
                 job, error = bench.start([str(t) for t in tools], [str(g) for g in goals], bool(body.get("via_file")))
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
+            if self.path == "/api/run-preset":
+                job, error = bench.start_preset(str(body.get("preset") or ""))
+                return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
             if self.path == "/api/run-own":
                 job, error = bench.start_own(body.get("choice"))
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
@@ -373,12 +414,15 @@ def main():
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--runs", default=str(ROOT / "results_web"), help="where each run's folder goes")
     args = ap.parse_args()
+    from_file = env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none; the runs it starts get it too
     bench = Bench(args.target, args.runs)
     bench.target()  # fail now, not on the first click, if the target file is missing or wrong
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(bench))
     print(f"Open http://127.0.0.1:{args.port}   (target {args.target}; runs in {args.runs}). Ctrl+C to stop.")
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("Note: ANTHROPIC_API_KEY is not set in this terminal, so runs cannot write or judge attacks.")
+    if "ANTHROPIC_API_KEY" in from_file:
+        print("The Claude key was read from .env.")
+    elif not os.environ.get("ANTHROPIC_API_KEY"):
+        print("Note: ANTHROPIC_API_KEY is not set (in this terminal or in .env), so runs cannot write or judge attacks.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

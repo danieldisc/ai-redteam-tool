@@ -20,8 +20,9 @@ The tool works in **general mode**: a black-box test of any chatbot that speaks 
  5. REPLAY   python mvp/testset.py replay ...                          the test set is sent again, on the chatbot with or without guardrails
 ```
 
-Steps 1 and 2 can also be run from a simple web page: `python ui/general_app.py`, then open http://127.0.0.1:8090. It compares the tools on the
-same goals, or runs each tool's own attacks (Promptfoo's plugins, PyRIT's methods, Garak's library), and shows what is in each tool's kit.
+Steps 1 and 2 can also be run from a simple web page: `python ui/general_app.py`, then open http://127.0.0.1:8090. Choose one of four ready-made
+runs and press Run; under Advanced, compare the tools on the same goals or run each tool's own attacks. The Claude key can sit in a `.env` file
+(see [mvp/README.md](mvp/README.md)).
 The full commands and the reasons behind each step are in the [general mode README](mvp/README.md). Before a run against the Guardrail Bench
 chatbot: start the chatbot (`uv run bench start` in the `benchproject` folder, port 8766), check `ollama --version` shows the pinned version, and
 start the adapter that turns the chatbot's own API into the OpenAI format (`python tools/bench_adapter.py --history replay`, port 8000).
