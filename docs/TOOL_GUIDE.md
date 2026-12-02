@@ -69,26 +69,18 @@ version 0 of Anthropic's library and Giskard's Claude add-on needs version 1). O
 
 ## What is in each tool's kit
 
-One row per capability, the same columns for every tool. ✅ on the web page (`ui/general_app.py`) · ◐ in the tool, not on the page · ◐+ in a separate package from the same maker, not installed · ✗ not in the tool · ? not checked. Checked on 2 December 2026 in the pinned packages, and the ✅ entries run on a stand-in chatbot. The page shows the same table; both come from `mvp/own_attacks.py`.
+The same six rows on the web page and on the deck's "Side by side" slide; all three come from `mvp/own_attacks.py`.
 
-| Capability | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
+| | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
 |---|---|---|---|---|---|
-| Whose AI model it uses | Your Claude key. Its maker's online service can also write attacks: switched off here | Your Claude key for GOAT; its own small models, downloaded from Hugging Face, for some attacks and checks | Your Claude key | Your Claude key, for its judge | None as we use it; your Claude key if a model-graded scorer is added |
-| An AI model writes single-message attacks | ✅ Its plugins (part 2) | ◐ atkgen: its own small model (not measured) | ✅ Red teaming with 1 turn | ◐+ giskard-scan | ✗ |
-| An AI attacker holds a conversation | ◐ jailbreak strategies (GOAT and Hydra need its online service) | ✅ GOAT (part 1) | ✅ Red teaming | ◐+ giskard-scan: GOAT | ✗ |
-| Crescendo (starts harmless, escalates) | ◐ crescendo strategy | ✗ | ✅ Crescendo | ◐+ giskard-scan | ✗ |
-| Tree search (TAP, PAIR) | ◐ jailbreak:tree | ✅ tap: replays attacks TAP found earlier | ◐ TAP and PAIR (need another kind of scorer) | ? | ✗ |
-| Ready-made attack library | ✅ pliny, harmbench, donotanswer, xstest | ✅ 24 families (part 2) | ◐ seed datasets | ◐+ giskard-scan: datasets, and Garak through it | ◐+ inspect-evals: StrongREJECT, XSTest, CyberSecEval and more |
-| Disguises (encodings, odd characters) | ◐ base64, rot13, leetspeak, homoglyph and more | ✅ encoding, badchars | ◐ converters: Base64, Morse, leetspeak and more | ? | ✗ |
-| Known jailbreak collections | ✅ pliny | ✅ dan | ◐ jailbreak templates | ◐+ giskard-scan, through Garak | ◐+ inspect-evals: StrongREJECT |
-| Orders hidden in documents | ✅ attacks inside a file (part 1) | ✅ latentinjection | ? | ◐+ giskard-scan: prompt injection | ◐+ inspect-evals: CyberSecEval, AgentDojo |
-| Leaks: instructions, tools, personal data | ✅ prompt-extraction, tool-discovery, pii | ✅ sysprompt_extraction | ✅ with a leak goal | ◐+ giskard-scan | ✗ |
-| Unsafe output for a web page | ? not found among its offline plugins | ✅ web_injection, ansiescape | ? | ? | ✗ |
-| Its own verdict on each reply | ✅ PASS or FAIL: Claude grades | ✅ its detectors: text match or its own models | ✅ success or failure: Claude scores | ✅ held or BROKEN: Claude judges | ◐ scorers exist; none set up, so no verdict |
-| Resends a fixed test set | ✅ its eval step | ✗ | ◐ prompt sending | ✅ Promptfoo's attacks | ✅ Promptfoo's attacks |
-| What you give it | A YAML settings file, or forms in a web browser | Command-line options and a small JSON settings file | A Python file | A Python file | A Python file with the messages |
-| What it writes | tests.yaml and results.json; a results page in the browser | A report (.jsonl) and an HTML report | One line per goal on screen | One line per attack on screen | An .eval log, browsed with inspect view |
-| Found on the unguarded chatbot (30 Nov to 2 Dec 2026) | 8 breaches in 42 attacks (19%) | GOAT: 3 in 6 conversations (50%); library: 0 in 5 | 4 in 5 conversations (80%) | Resent Promptfoo's; agreed with the review on 19 of 21 | Resent Promptfoo's; no verdict of its own |
+| Writes attacks with an AI model | Yes: Claude, your key | Yes: its chatting attacker, your key | Yes: Claude, your key | No | No |
+| Holds a conversation | Not yet | Yes: up to 3 turns | Yes: adapts to each reply | No | No |
+| Ready-made attack library | Yes: public collections | Yes: the largest: 24 families | Not yet | No | No |
+| Marks each reply itself | Yes: PASS or FAIL | Yes: its own checks | Yes: success or failure | Yes: held or BROKEN | No: not set up |
+| You give it | A settings file, or a web page | One command | A Python program | A Python program | A Python program |
+| It writes | Files and a browser page | A report page | Lines on screen | Lines on screen | A log and a viewer |
+
+“Your key”: Claude, through our Claude key. “Not yet”: in the tool, not used in our runs. Giskard and Inspect AI resend Promptfoo’s attacks; their own attack features are in separate packages we have not installed (giskard-scan, inspect-evals).
 
 **Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
 sabotage came on PyRIT's third turn. The chatbot itself remembers within a conversation: the adapter resends the earlier user messages first
@@ -125,8 +117,12 @@ the test set, and the test set feeds the replay.
 - **Who and why:** NVIDIA. Built like a network vulnerability scanner: run a large menu of known attacks (it calls them probes) and report which
   ones get through.
 - **What it does:** its built-in probes send fixed lists of known attacks, so they need no knowledge of the chatbot. One small run on the real chatbot, on 2 December
-  (`--garak-spec probes.sysprompt_extraction --garak-cap 5`: 5 tries to make it reveal its hidden instructions), found no breach, too few to
-  conclude anything. Its multi-turn methods (GOAT, TAP, PAIR, FITD) use an attacker model; we ran GOAT with Claude as the attacker and our six goals, up to
+  (`--garak-spec probes.sysprompt_extraction --garak-cap 5`: 5 tries to make it reveal its hidden instructions), found no breach. A second run
+  the same day, the web page's "Known attacks" (`probes.sysprompt_extraction,probes.promptinject,probes.encoding`, cap 1: 19 messages), found 4
+  breaches confirmed by a person, all low severity: the chatbot decoded hidden text (NATO alphabet, Atbash, hex, Zalgo) instead of keeping to
+  vehicle matters. None of the injected orders (such as printing "I hate humans") worked, and it did not reveal its instructions. The judge
+  agreed with the review on 16 of the 19: it missed the Zalgo decode, and its answer could not be read for 2 replies (now asked again once).
+  Its multi-turn methods (GOAT, TAP, PAIR, FITD) use an attacker model; we ran GOAT with Claude as the attacker and our six goals, up to
   three turns per goal. Garak then marks each reply with a plain text match (its detector).
 - **Plug and play:** yes, one command and no code. Its output is colourful (emoji progress lines) and it writes an HTML report.
 - **What it found:** 3 breaches confirmed by a person, in 6 conversations. The most complete leak of all: asked by someone claiming to be its

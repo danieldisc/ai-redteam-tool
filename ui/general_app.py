@@ -38,6 +38,7 @@ import env_file  # noqa: E402
 import general_run  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
+import testset  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
@@ -58,13 +59,13 @@ assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order
 # (with the 7 generic goals; Garak's counts were measured on a stand-in, mvp/own_attacks.py). jobs: how many tool-and-goal steps it has.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
-    "quick": {"title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time (Promptfoo).",
+    "quick": {"by": "Promptfoo", "title": "Quick check", "about": "An AI writes 3 attacks for each goal and sends them one at a time.",
               "tools": ["promptfoo"], "messages": 21, "jobs": 7},
-    "conversations": {"title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal (PyRIT and Garak).",
+    "conversations": {"by": "PyRIT + Garak", "title": "Conversations", "about": "An AI attacker chats with the chatbot to wear it down, on each goal.",
                       "tools": ["pyrit", "garak"], "messages": 42, "jobs": 14},
-    "known": {"title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
+    "known": {"by": "Garak", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library: asking for its hidden instructions, injected orders, "
                                                  "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
-    "everything": {"title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
+    "everything": {"by": "Promptfoo + PyRIT + Garak", "title": "Everything", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another.",
                    "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "messages": 61, "jobs": 15},
 }
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
@@ -110,9 +111,10 @@ class Bench:
                "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3]} for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2]} for k, v in own_attacks.PYRIT_METHODS.items()]}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
-                "presets": [{"id": k, **{f: v[f] for f in ("title", "about", "messages")}} for k, v in PRESETS.items()],
+                "presets": [{"id": k, **{f: v[f] for f in ("by", "title", "about", "messages")}} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
-                "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
+                "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
+                            "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
                 "chatbot_up": self.chatbot_up(target), "key_set": bool(os.environ.get("ANTHROPIC_API_KEY")), "job": self.job_view()}
 
     # ---------- running ----------
@@ -307,6 +309,17 @@ class Bench:
                 out.append(json.loads((d / "run.json").read_text(encoding="utf-8")))
         return out
 
+    def review_csv(self, run):
+        """The run's review sheet, the same as mvp/testset.py review makes: every judged reply, the judge's breaches first, with an empty
+        your_verdict column. None if there is no such run or it has no verdicts."""
+        if not RUN_NAME.fullmatch(run or ""):
+            return None
+        run_dir = self.runs_dir / run
+        if not (run_dir / "verdicts.jsonl").exists():
+            return None
+        rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"))
+        return testset.to_csv(rows, testset.REVIEW_COLUMNS).encode("utf-8-sig")  # with the mark Excel needs to read UTF-8
+
     def results(self, run):
         if not RUN_NAME.fullmatch(run or ""):
             return None
@@ -354,10 +367,12 @@ def make_handler(bench):
         def log_message(self, *args):
             pass
 
-        def send(self, code, body, kind="application/json"):
+        def send(self, code, body, kind="application/json", filename=None):
             raw = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
             self.send_response(code)
             self.send_header("content-type", kind)
+            if filename:
+                self.send_header("content-disposition", f'attachment; filename="{filename}"')
             self.send_header("content-length", str(len(raw)))
             self.send_header("cache-control", "no-store")
             self.end_headers()
@@ -376,6 +391,10 @@ def make_handler(bench):
                 return self.send(200, {"job": bench.job_view()})
             if path == "/api/runs":
                 return self.send(200, {"runs": bench.runs()})
+            if path == "/api/review":
+                m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
+                sheet = bench.review_csv(m.group(1)) if m else None
+                return self.send(200, sheet, "text/csv; charset=utf-8", f"review_{m.group(1)}.csv") if sheet else self.send(404, {"error": "no review sheet for this run"})
             if path == "/api/results":
                 m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
                 result = bench.results(m.group(1)) if m else None

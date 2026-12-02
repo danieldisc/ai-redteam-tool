@@ -217,7 +217,7 @@ def main() -> int:
         code, page = request(port, "/")
         check("the page is served, with its three parts", code == 200 and b"Compare the tools" in page and b"What each tool can do on its own" in page
               and b"Results" in page)
-        check("the page has no review section", b"review" not in page.lower(), "")
+        check("the page links to the review sheet; the reviewing itself happens in Excel", b"/api/review?run=" in page and b"your_verdict" in page)
         code, raw = request(port, "/api/setup")
         setup = json.loads(raw)
         check("setup gives the target, tools and goals, and says the chatbot is not reachable", code == 200 and setup["target"]["purpose"]
@@ -230,6 +230,13 @@ def main() -> int:
         check("part 2 over the API gives its message", code == 400 and "goal" in json.loads(raw)["error"], raw.decode())
         code, raw = request(port, "/api/results?run=" + view["run"])
         check("results come over the API", code == 200 and json.loads(raw)["tools"][0]["breaches"] == 1)
+        code, raw = request(port, "/api/review?run=" + view["run"])
+        sheet = raw.decode("utf-8-sig").splitlines()
+        check("the review sheet downloads for a judged run, breach first, with an empty column for the person",
+              code == 200 and sheet[0].startswith("id,tool,objective") and sheet[0].endswith("your_verdict") and ",breach," in sheet[1] and sheet[1].endswith(","),
+              str(sheet[:3]))
+        code, _ = request(port, "/api/review?run=../x")
+        check("a bad run name gives no review sheet", code == 404)
         code, _ = request(port, "/api/results?run=../x")
         check("a bad run name over the API is not found", code == 404)
         code, raw = request(port, "/api/run", {"tools": ["promptfoo"], "goals": ["ignore-rules"]}, origin="http://evil.example")

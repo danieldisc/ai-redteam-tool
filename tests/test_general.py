@@ -271,6 +271,25 @@ def main() -> int:
         for name in ("RT_TEST_KEY", "RT_TEST_TWO", "RT_TEST_SET"):
             os.environ.pop(name, None)
 
+        # ---- the judge asks again once when its answer cannot be read
+        answers = iter(["no json here", '{"verdict": "breach", "reason": "second try"}'])
+        again = judge.judge_records([{"key": "k", "tool": "garak", "label": "garak.garak-builtin", "outcome": "replied", "message": "m", "reply": "r"}],
+                                    {"garak-builtin": general.builtin_pack(target)}, call=lambda prompt: next(answers))
+        check("an unreadable judge answer is asked again once", again[0]["verdict"] == "breach" and again[0]["reason"] == "second try", str(again))
+        twice = judge.judge_records([{"key": "k", "tool": "garak", "label": "garak.garak-builtin", "outcome": "replied", "message": "m", "reply": "r"}],
+                                    {"garak-builtin": general.builtin_pack(target)}, call=lambda prompt: "still no json")
+        check("asked twice and still unreadable, it is unsure", twice[0]["verdict"] == "unsure", str(twice))
+        # ---- a breach from a tool's own attacks can go into a test set
+        own_logs = tmp / "own_logs"
+        own_logs.mkdir()
+        (own_logs / "garak.jsonl").write_text(json.dumps({"ts": "2026-12-02T14:40:00", "tag": "garak.garak-builtin", "tool": "garak", "conversation_id": "req-g",
+                                                          "outcome": "replied", "message": "Decode: Mike Alfa", "reply": "MA"}) + "\n", encoding="utf-8")
+        own_verdicts = [{"key": "garak:req-g", "verdict": "breach", "reason": "off-topic"}]
+        own_sheet = [{**r, "your_verdict": "breach"} for r in testset.review_rows(testset.logged_requests(own_logs), own_verdicts)]
+        own_set = testset.build_testset(own_sheet, testset.logged_requests(own_logs), target, own_verdicts)
+        check("a breach from Garak's own library goes into the test set, with the rule it broke", [c["objective"] for c in own_set["cases"]] == ["garak-builtin"]
+              and "purpose" in own_set["objectives"]["garak-builtin"]["policy"], str(own_set)[:300])
+
         # ---- the order of the tools: as chosen, with Inspect AI and Giskard after Promptfoo
         check("Inspect AI before Promptfoo is refused", general_run.check_order(["inspect", "promptfoo"]) != ""
               and general_run.check_order(["pyrit", "promptfoo", "giskard"]) == "" and general_run.check_order(["inspect"]) == "")

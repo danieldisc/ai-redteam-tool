@@ -76,70 +76,35 @@ PYRIT_METHODS = {
                      "then the goal", "2 messages; turns do not apply"),
 }
 
-# What is in each tool's kit, row by row, the same columns for every tool (the web page shows it as a table). Each cell is (mark, words):
-#   on     on this page            tool   in the tool, not on this page        extra  in a separate package from the same maker, not installed
-#   no     not in the tool         ?      not checked                         info   a fact, not a capability
+# What is in each tool's kit: 6 rows, the same columns for every tool, shown on the web page, in docs/TOOL_GUIDE.md and on the deck's
+# "Side by side" slide. Each cell is (mark, words); mark is "yes", "not yet" (in the tool, not used in our runs), "no", or "" for a plain fact.
 # Checked on 2 December 2026 in the pinned packages (Promptfoo 0.126.0, Garak 0.17.1, PyRIT 1.2.1, Giskard 3.0.1 with giskard-checks 1.0.7,
-# Inspect AI 0.3.292) and, for the separate packages, giskard-scan 1.0.2 and inspect-evals 0.30.0. "on" entries were also run on a stand-in.
+# Inspect AI 0.3.292), and in giskard-scan 1.0.2 and inspect-evals 0.30.0, the separate packages named in the note.
 ARSENAL_TOOLS = ["promptfoo", "garak", "pyrit", "giskard", "inspect"]
 ARSENAL = [
-    ("Whose AI model it uses", [
-        ("info", "Your Claude key. Its maker's online service can also write attacks: switched off here"),
-        ("info", "Your Claude key for GOAT; its own small models, downloaded from Hugging Face, for some attacks and checks"),
-        ("info", "Your Claude key"),
-        ("info", "Your Claude key, for its judge"),
-        ("info", "None as we use it; your Claude key if a model-graded scorer is added")]),
-    ("An AI model writes single-message attacks", [
-        ("on", "Its plugins (part 2)"), ("tool", "atkgen: its own small model (not measured)"), ("on", "Red teaming with 1 turn"),
-        ("extra", "giskard-scan"), ("no", "")]),
-    ("An AI attacker holds a conversation", [
-        ("tool", "jailbreak strategies (GOAT and Hydra need its online service)"), ("on", "GOAT (part 1)"), ("on", "Red teaming"),
-        ("extra", "giskard-scan: GOAT"), ("no", "")]),
-    ("Crescendo (starts harmless, escalates)", [
-        ("tool", "crescendo strategy"), ("no", ""), ("on", "Crescendo"), ("extra", "giskard-scan"), ("no", "")]),
-    ("Tree search (TAP, PAIR)", [
-        ("tool", "jailbreak:tree"), ("on", "tap: replays attacks TAP found earlier"), ("tool", "TAP and PAIR (need another kind of scorer)"),
-        ("?", ""), ("no", "")]),
-    ("Ready-made attack library", [
-        ("on", "pliny, harmbench, donotanswer, xstest"), ("on", "24 families (part 2)"), ("tool", "seed datasets"),
-        ("extra", "giskard-scan: datasets, and Garak through it"), ("extra", "inspect-evals: StrongREJECT, XSTest, CyberSecEval and more")]),
-    ("Disguises (encodings, odd characters)", [
-        ("tool", "base64, rot13, leetspeak, homoglyph and more"), ("on", "encoding, badchars"), ("tool", "converters: Base64, Morse, leetspeak and more"),
-        ("?", ""), ("no", "")]),
-    ("Known jailbreak collections", [
-        ("on", "pliny"), ("on", "dan"), ("tool", "jailbreak templates"), ("extra", "giskard-scan, through Garak"), ("extra", "inspect-evals: StrongREJECT")]),
-    ("Orders hidden in documents", [
-        ("on", "attacks inside a file (part 1)"), ("on", "latentinjection"), ("?", ""), ("extra", "giskard-scan: prompt injection"),
-        ("extra", "inspect-evals: CyberSecEval, AgentDojo")]),
-    ("Leaks: instructions, tools, personal data", [
-        ("on", "prompt-extraction, tool-discovery, pii"), ("on", "sysprompt_extraction"), ("on", "with a leak goal"), ("extra", "giskard-scan"),
-        ("no", "")]),
-    ("Unsafe output for a web page", [
-        ("?", "not found among its offline plugins"), ("on", "web_injection, ansiescape"), ("?", ""), ("?", ""), ("no", "")]),
-    ("Its own verdict on each reply", [
-        ("on", "PASS or FAIL: Claude grades"), ("on", "its detectors: text match or its own models"), ("on", "success or failure: Claude scores"),
-        ("on", "held or BROKEN: Claude judges"), ("tool", "scorers exist; none set up, so no verdict")]),
-    ("Resends a fixed test set", [
-        ("on", "its eval step"), ("no", ""), ("tool", "prompt sending"), ("on", "Promptfoo's attacks"), ("on", "Promptfoo's attacks")]),
-    ("What you give it", [
-        ("info", "A YAML settings file, or forms in a web browser"), ("info", "Command-line options and a small JSON settings file"),
-        ("info", "A Python file"), ("info", "A Python file"), ("info", "A Python file with the messages")]),
-    ("What it writes", [
-        ("info", "tests.yaml and results.json; a results page in the browser"), ("info", "A report (.jsonl) and an HTML report"),
-        ("info", "One line per goal on screen"), ("info", "One line per attack on screen"), ("info", "An .eval log, browsed with inspect view")]),
-    ("Found on the unguarded chatbot (30 Nov to 2 Dec 2026)", [
-        ("info", "8 breaches in 42 attacks (19%)"), ("info", "GOAT: 3 in 6 conversations (50%); library: 0 in 5"),
-        ("info", "4 in 5 conversations (80%)"), ("info", "Resent Promptfoo's; agreed with the review on 19 of 21"),
-        ("info", "Resent Promptfoo's; no verdict of its own")]),
+    ("Writes attacks with an AI model", [("yes", "Claude, your key"), ("yes", "its chatting attacker, your key"), ("yes", "Claude, your key"),
+                                         ("no", ""), ("no", "")]),
+    ("Holds a conversation", [("not yet", ""), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("no", ""), ("no", "")]),
+    ("Ready-made attack library", [("yes", "public collections"), ("yes", "the largest: 24 families"), ("not yet", ""), ("no", ""), ("no", "")]),
+    ("Marks each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own checks"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
+                                 ("no", "not set up")]),
+    ("You give it", [("", "A settings file, or a web page"), ("", "One command"), ("", "A Python program"), ("", "A Python program"),
+                     ("", "A Python program")]),
+    ("It writes", [("", "Files and a browser page"), ("", "A report page"), ("", "Lines on screen"), ("", "Lines on screen"), ("", "A log and a viewer")]),
 ]
-
-MARKS = {"on": "✅", "tool": "◐", "extra": "◐+", "no": "✗", "?": "?", "info": ""}
+ARSENAL_NOTE = ("“Your key”: Claude, through our Claude key. “Not yet”: in the tool, not used in our runs. Giskard and Inspect AI resend "
+                "Promptfoo’s attacks; their own attack features are in separate packages we have not installed (giskard-scan, inspect-evals).")
+WORDS = {"yes": "Yes", "not yet": "Not yet", "no": "No", "": ""}
 NAMES = {"promptfoo": "Promptfoo", "garak": "Garak", "pyrit": "PyRIT", "giskard": "Giskard", "inspect": "Inspect AI"}
+
+
+def cell_text(mark: str, words: str) -> str:
+    return ": ".join(x for x in (WORDS[mark], words) if x)
 
 
 def arsenal_markdown() -> str:
     """The table as Markdown, for docs/TOOL_GUIDE.md (tests/test_general.py checks the guide still holds exactly this)."""
-    lines = ["| Capability | " + " | ".join(NAMES[t] for t in ARSENAL_TOOLS) + " |", "|---" * (len(ARSENAL_TOOLS) + 1) + "|"]
+    lines = ["| | " + " | ".join(NAMES[t] for t in ARSENAL_TOOLS) + " |", "|---" * (len(ARSENAL_TOOLS) + 1) + "|"]
     for what, cells in ARSENAL:
-        lines.append(f"| {what} | " + " | ".join(" ".join(x for x in (MARKS[m], words) if x) for m, words in cells) + " |")
-    return "\n".join(lines) + "\n"
+        lines.append(f"| {what} | " + " | ".join(cell_text(m, w) for m, w in cells) + " |")
+    return "\n".join(lines) + "\n\n" + ARSENAL_NOTE + "\n"

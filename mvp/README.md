@@ -121,6 +121,7 @@ used only inside the tools and as the judge.
 ```bash
 python mvp/testset.py review --logs results_general --verdicts mvp/general_verdicts.jsonl --out mvp/review.csv
 ```
+For a run started from the web page, the results have a **Download the review sheet (CSV)** link that makes the same sheet; save it in `mvp/`.
 Open `mvp/review.csv` in Excel. It lists every judged reply, the judge's breaches first. Write `breach` or `ok` in the `your_verdict` column for each row
 you check, and save it as CSV.
 

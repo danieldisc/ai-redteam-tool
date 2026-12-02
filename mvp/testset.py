@@ -87,6 +87,9 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list) ->
     marked = [row for row in review if (row.get("your_verdict") or "").strip().lower() == "breach"]
     by_id = {row["id"]: row for row in review_rows(requests, verdicts)}
     objectives = {o["id"]: {"goal": o["goal"], "policy": o["policy"]} for o in general.objectives_for(target)}
+    for pack_id in (general.BUILTIN_ID, general.PROMPTFOO_OWN_ID):  # a tool's own attacks are checked against all the rules together
+        own = general.builtin_pack(target, pack_id)["objectives"][0]
+        objectives[pack_id] = {"goal": own["goal"], "policy": own["policy"]}
     cases = []
     for row in marked:
         found = by_id.get(row["id"])

@@ -50,18 +50,20 @@
   .knobs label { display:flex; gap:8px; align-items:center; }
   .note { font-size:13px; color:var(--muted); display:block; }
   details { margin-top:12px; } summary { cursor:pointer; }
-  table.arsenal { font-size:14px; min-width:760px; } table.arsenal td, table.arsenal th { vertical-align:top; padding:6px 8px; }
+  table.arsenal { font-size:14px; min-width:720px; } table.arsenal td, table.arsenal th { vertical-align:top; padding:6px 8px; }
   table.arsenal th:first-child { width:22%; } .mark { font-weight:700; margin-right:4px; }
   .presets { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap:12px; margin-top:12px; }
   .preset { border:2px solid var(--line); border-radius:12px; padding:16px; cursor:pointer; display:block; }
   .preset:has(input:checked) { border-color:var(--accent); background:var(--soft); }
   .preset input { position:absolute; opacity:0; } .preset:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
+  .preset .by { display:block; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
   .preset b { display:block; font-size:18px; margin-bottom:6px; } .preset .count { display:block; margin-top:8px; font-weight:600; color:var(--accent); }
   button.big { font-size:18px; padding:10px 28px; }
   .bar { height:12px; background:var(--soft); border-radius:999px; overflow:hidden; margin-top:12px; } .bar div { height:100%; width:0; background:var(--accent); transition:width .4s; }
   details.advanced { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; }
   details.advanced > summary { cursor:pointer; font-size:18px; } details.advanced[open] > section { margin-top:16px; border:none; padding:0; }
   details.advanced section + section { margin-top:28px; }
+  a.download { font-weight:600; color:var(--accent); }
   .summary { font-size:20px; font-weight:600; margin:8px 0; }
   .move { display:flex; flex-direction:column; gap:4px; margin-left:auto; flex:none; }
   .move button { padding:0 8px; line-height:1.4; font-size:14px; }
@@ -127,8 +129,7 @@
       see what each tool can do, not to rank the tools. The judge checks each reply against all of the chatbot’s rules. The tools run in the
       numbered order; change it with ↑ and ↓.</p>
     <details><summary><b>What is in each tool’s kit</b> <span class="muted small">(a table: open it to compare the tools)</span></summary>
-    <p class="muted small">✅ on this page · ◐ in the tool, not on this page · ◐+ in a separate package from the same maker (not installed) · ✗ not in
-      the tool · ? not checked. Checked in the pinned versions.</p>
+    <p class="muted small" id="arsenalNote"></p>
     <div class="scroll"><table class="arsenal" id="arsenal"></table></div></details>
     <h3>Choose attacks</h3>
     <div id="own"></div>
@@ -208,14 +209,14 @@ async function loadSetup() {
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
     $("goals").innerHTML = checks("goal", s.goals, g => g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
-      <b>${esc(p.title)}</b>${esc(p.about)}<span class="count">About ${p.messages} messages</span></label>`).join("");
+      <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b>${esc(p.about)}<span class="count">About ${p.messages} messages</span></label>`).join("");
     buildOwn(s);
     renumber();
-    const mark = {on: "✅", tool: "◐", extra: "◐+", no: "✗", "?": "?", info: ""};
-    const label = {on: "on this page", tool: "in the tool, not on this page", extra: "separate package", no: "not in the tool", "?": "not checked", info: ""};
-    $("arsenal").innerHTML = `<tr><th>Capability</th>${s.arsenal.tools.map(id => `<th>${esc(toolNames[id])}</th>`).join("")}</tr>` +
+    const pill = {yes: ["ok", "Yes"], "not yet": ["wait", "Not yet"], no: ["no", "No"]};
+    $("arsenal").innerHTML = `<tr><th></th>${s.arsenal.tools.map(id => `<th>${esc(toolNames[id])}</th>`).join("")}</tr>` +
       s.arsenal.rows.map(r => `<tr><th scope="row">${esc(r.what)}</th>${r.cells.map(([m, words]) =>
-        `<td>${m === "info" ? "" : `<span class="mark" title="${label[m]}" aria-label="${label[m]}">${mark[m]}</span>`}${esc(words)}</td>`).join("")}</tr>`).join("");
+        `<td>${pill[m] ? `<span class="pill ${pill[m][0]}">${pill[m][1]}</span> ` : ""}<span class="small">${esc(words)}</span></td>`).join("")}</tr>`).join("");
+    $("arsenalNote").textContent = s.arsenal.note;
     document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { presetPlan(); plan1(); plan2(); }));
     presetPlan(); plan1(); plan2();
     if (s.job) showJob(s.job);
@@ -374,7 +375,9 @@ async function showResults(run) {
     : `<h3>Breaches</h3><p class="muted">None found in this run.</p>`;
   const sent = r.tools.reduce((n, t) => n + t.sent, 0), found = r.breaches.length;
   const summary = !r.judged ? "" : `<p class="summary">${found ? `${found} ${found === 1 ? "reply" : "replies"} broke a rule` : "No reply broke a rule"}, out of ${sent} messages sent.</p>`;
-  $("results").innerHTML = summary + note + list + `<details><summary class="muted small">Show the numbers per tool</summary>${table}</details>`;
+  const sheet = r.judged ? `<p><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
+    <span class="muted small">Open it in Excel, write breach or ok in the your_verdict column, and save it as CSV.</span></p>` : "";
+  $("results").innerHTML = summary + note + sheet + list + `<details><summary class="muted small">Show the numbers per tool</summary>${table}</details>`;
 }
 
 loadSetup().then(() => loadRuns());
