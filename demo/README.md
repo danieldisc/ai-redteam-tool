@@ -25,7 +25,7 @@ Give each tool its own virtual environment, because their packages clash (Inspec
 | Promptfoo | Node.js 22.22 or newer; it runs through `npx promptfoo@0.126.0`, so nothing to pip install beyond PyYAML (in the main environment) |
 | PyRIT | `pip install pyrit==1.2.1` |
 | Inspect AI | `pip install inspect-ai==0.3.292 openai` |
-| Giskard | `pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic]==1.0.3"` |
+| Giskard | `pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic,openai]==1.0.3"` |
 
 Then, in the terminal that runs `general_run.py` or the web page, point at each environment's Python and set the Claude key:
 

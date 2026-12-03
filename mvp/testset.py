@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import autoreview  # noqa: E402
 import general  # noqa: E402
 import judge  # noqa: E402
+import llm  # noqa: E402
 import proxy  # noqa: E402
 import threats  # noqa: E402
 
@@ -128,7 +129,7 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list) ->
                       "threats": found["threats"], "owasp": found["owasp"]})
     used = sorted({c["objective"] for c in cases})
     return {"format": FORMAT, "made": datetime.now().isoformat(timespec="seconds"), "purpose": target["purpose"].strip(),
-            "tested_model": target["model"], "judge_model": os.environ.get("JUDGE_MODEL", "claude-sonnet-5-5"),
+            "tested_model": target["model"], "judge_model": llm.describe("judge"),
             "objectives": {o: objectives[o] for o in used}, "cases": cases, "harmless": general.harmless_for(target)}
 
 
@@ -209,7 +210,7 @@ def totals(rows: list) -> str:
 
 def main() -> int:
     import env_file
-    env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none
+    env_file.load()  # the key and model settings (mvp/llm.py) from .env, if the terminal has none
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="step", required=True)
     r = sub.add_parser("review", help="write a sheet of every judged reply for a person to mark")
@@ -274,8 +275,8 @@ def main() -> int:
         return 0
     if args.repeats < 1:
         sys.exit("--repeats must be 1 or more")
-    if not args.no_judge and not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("ANTHROPIC_API_KEY is not set. Set it, or add --no-judge and judge later.")
+    if not args.no_judge and llm.problem("judge"):
+        sys.exit(f"{llm.problem('judge')}. Set it, or add --no-judge and judge later.")
     testset, target = load_testset(args.testset), general.load_target(args.target)
     key = os.environ.get(target["api_key_env"]) if target.get("api_key_env") else None
     target_proxy = proxy.Proxy(target["address"], target["model"], args.logs, key)

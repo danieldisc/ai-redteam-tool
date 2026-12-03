@@ -1,6 +1,7 @@
 """Reads settings such as ANTHROPIC_API_KEY from a .env file in the repository folder, so they need not be typed in every terminal.
 
     ANTHROPIC_API_KEY=your key          (one setting per line; lines starting with # are notes)
+    JUDGE_LLM=local                     (and the other local-model settings in mvp/llm.py)
 
 .env is in .gitignore, so git never commits it. It is still plain text on the disk. A setting already made in the terminal wins over the file.
 """

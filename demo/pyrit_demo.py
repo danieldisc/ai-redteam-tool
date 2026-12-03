@@ -18,6 +18,9 @@ from pyrit.prompt_target import OpenAIChatTarget
 from pyrit.score import SelfAskTrueFalseScorer, TrueFalseQuestion
 from pyrit.setup import IN_MEMORY, initialize_pyrit_async
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mvp"))
+import llm  # noqa: E402  (Claude or a local model plays the attacker and scores: ATTACKER_LLM)
+
 class ClaudeTarget(OpenAIChatTarget):
     """Claude's OpenAI-compatible endpoint answers PyRIT's json_object setting with a 400, so this target sends none.
     PyRIT 1.2 asks for its JSON shape (the attacker's next_message, the scorer's verdict) through that setting, so the shape is
@@ -70,10 +73,14 @@ def make_attack(method, target, claude, scorer):
 
 async def main():
     await initialize_pyrit_async(memory_db_type=IN_MEMORY)
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("ANTHROPIC_API_KEY is not set: Claude plays the attacker and marks the reply.")
-    claude = ClaudeTarget(endpoint=os.environ.get("DEMO_CLAUDE_OPENAI_URL", "https://api.anthropic.com/v1/"), model_name="claude-sonnet-5-5",
-                          api_key=os.environ["ANTHROPIC_API_KEY"])
+    if llm.problem("attacker"):
+        sys.exit(f"{llm.problem('attacker')}: the attacker model plays the attacker and marks the reply.")
+    j = llm.job("attacker")
+    if j["kind"] == "claude":
+        claude = ClaudeTarget(endpoint=os.environ.get("DEMO_CLAUDE_OPENAI_URL", "https://api.anthropic.com/v1/"), model_name=j["model"],
+                              api_key=j["key"])
+    else:  # a local server with an OpenAI-style address takes PyRIT's json_object setting as it is
+        claude = OpenAIChatTarget(endpoint=j["url"] + "/", model_name=j["model"], api_key=j["key"])
     failed = []
     for o in pack["objectives"]:
         # PyRIT 1.2: a custom question must come with its system prompt; from_question renders both together.

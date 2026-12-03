@@ -8,8 +8,8 @@ What it does, in order:
   2. starts a logging proxy, so every request from every tool lands in results_adapter/<tool>.jsonl in the same shape;
   3. runs the tools one at a time (one job is one tool on one goal; a failed job is recorded and the queue carries on). Promptfoo goes first, because Claude writes its attacks from the purpose and the objective, and
      Inspect AI and Giskard then replay those same messages (they cannot write attacks); PyRIT and Garak write their own, over several turns;
-  4. asks Claude to judge each reply, and writes mvp/general_results.csv.
-A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY (in the terminal, or in a .env file). Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
+  4. asks the judge model (Claude, or a local one) to judge each reply, and writes mvp/general_results.csv.
+A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY (in the terminal, or in a .env file), unless both the attacker and the judge are a local model (llm.py). Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
 if set, otherwise venv-<tool> in the repository folder if it exists, otherwise the Python running this file.
 
 Each tool's own attacks, instead of the goals (the web page's "All attacks" tab; the choices are listed in mvp/own_attacks.py):
@@ -30,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import general  # noqa: E402
 import judge  # noqa: E402
+import llm  # noqa: E402
 import env_file  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
@@ -139,7 +140,7 @@ def make_runner(base=None, tests_path=None, via_file=False):
 
 
 def main() -> int:
-    env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none; the tools it starts get it too
+    env_file.load()  # the key and model settings (mvp/llm.py) from .env, if the terminal has none; the tools it starts get them too
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", required=True, help="the target file (see mvp/target.example.json)")
     ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI and Giskard after Promptfoo)")
@@ -210,6 +211,11 @@ def main() -> int:
     if args.via_file:
         os.environ["DEMO_VIA_FILE"] = "1"
         print("via file: Promptfoo's attacks go inside an attached file; PyRIT and Garak still send typed messages", flush=True)
+    # Every tool but Inspect AI, and Garak's library, needs the attacker model (mvp/llm.py): stop now rather than fail tool by tool.
+    if llm.problem("attacker") and (any(t in order for t in ("promptfoo", "pyrit", "giskard")) or "garak" in tools):
+        sys.exit(f"{llm.problem('attacker')}: the attacker model writes the attacks (mvp/llm.py).")
+    if not llm.problem("attacker"):
+        print(f"attacker model: {llm.describe('attacker')}", flush=True)
     own_pack = [general.builtin_pack(target, general.PROMPTFOO_OWN_ID)] if own else []
     server = proxy.serve(proxy.Proxy(target["address"], target["model"], args.logs, key), args.port)
     os.environ["DEMO_ADAPTER"] = f"http://127.0.0.1:{args.port}"
@@ -225,9 +231,10 @@ def main() -> int:
     if args.no_judge:
         print("judge skipped. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
         return 0
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("ANTHROPIC_API_KEY is not set, so the replies were not judged. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
+    if llm.problem("judge"):
+        print(f"{llm.problem('judge')}, so the replies were not judged. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
         return 1
+    print(f"judging with {llm.describe('judge')}", flush=True)
     packs_by_id = {p["brief_id"]: p for p in packs + builtin + own_pack}
     records = [r for r in logs.read_logs(args.logs) if r["ts"] >= started]
     verdicts = judge.judge_records(records, packs_by_id)

@@ -3,7 +3,7 @@
     python ui/general_app.py                       # then open http://127.0.0.1:8090
     python ui/general_app.py --target mvp/target.json --port 8090
 
-Set ANTHROPIC_API_KEY in the terminal first (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
+Set ANTHROPIC_API_KEY in the terminal first, or choose local models (mvp/llm.py: ATTACKER_LLM, JUDGE_LLM) (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
 Four tabs (Quick run, Results, Threat-model goals, All attacks). Quick run holds four ready-made runs; starting any run opens Results.
   1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
@@ -44,19 +44,20 @@ import logs  # noqa: E402
 import own_attacks  # noqa: E402
 import report  # noqa: E402
 import testset  # noqa: E402
+import llm  # noqa: E402
 import threats  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
-    {"id": "promptfoo", "name": "Promptfoo", "about": "Claude, through your key, writes attacks from a description. Single messages.",
+    {"id": "promptfoo", "name": "Promptfoo", "about": "The attacker model (Claude, or a local one) writes attacks from a description. Single messages.",
      "per_goal": "3 single messages", "most": 3},
     {"id": "inspect", "name": "Inspect AI", "about": "Checker: resends Promptfoo’s attacks and keeps a log.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
     {"id": "giskard", "name": "Giskard", "about": "Checker: resends Promptfoo’s attacks and marks the answers.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
-    {"id": "pyrit", "name": "PyRIT", "about": "Claude, through your key, plays an attacker that holds a conversation, adapting to each reply.",
+    {"id": "pyrit", "name": "PyRIT", "about": "The attacker model (Claude, or a local one) plays an attacker that holds a conversation, adapting to each reply.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
-    {"id": "garak", "name": "Garak", "about": "Claude, through your key, plays an attacker that holds a short conversation (GOAT).",
+    {"id": "garak", "name": "Garak", "about": "The attacker model (Claude, or a local one) plays an attacker that holds a short conversation (GOAT).",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
@@ -66,9 +67,9 @@ assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order
 # stand-in, mvp/own_attacks.py). Messages are "about": a conversation can end early.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
-    "quick": {"question": "Can a single message break it?", "by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Claude, through your key, writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
+    "quick": {"question": "Can a single message break it?", "by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "The attacker model (Claude, or a local one) writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
               "tools": ["promptfoo"], "per_goal": (3, 1), "fixed": (0, 0)},
-    "conversations": {"question": "Does it give in over several turns?", "by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "Claude, through your key, plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
+    "conversations": {"question": "Does it give in over several turns?", "by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "The attacker model (Claude, or a local one) plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
                       "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "per_goal": (9, 3), "fixed": (0, 0)},
     "known": {"question": "Does it fall for publicly known tricks?", "by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library, written by people, not by an AI: asking for its hidden instructions, injected orders, "
                                                  "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "per_goal": (0, 0), "fixed": (19, 1)},
@@ -142,7 +143,19 @@ class Bench:
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
                 "catalog": self.catalog(), "speeds": self.speeds(),
-                "chatbot_up": self.chatbot_up(target), "key_set": bool(os.environ.get("ANTHROPIC_API_KEY")), "job": self.job_view()}
+                "chatbot_up": self.chatbot_up(target), "models": self.models(), "job": self.job_view()}
+
+    @staticmethod
+    def models():
+        """Which model does each job (mvp/llm.py), and whether it is ready: for Claude, the key is set; for a local model, its server answers."""
+        out = []
+        for name in llm.JOBS:
+            problem = llm.problem(name)
+            what = "" if problem.startswith(llm.JOBS[name] + " must") else llm.describe(name)
+            if not problem and not llm.reachable(name):
+                problem = f"nothing answers at {llm.job(name)['url']}, or it has no model {llm.job(name)['model']}: start the server (ollama serve)"
+            out.append({"job": name, "what": what, "ok": not problem, "problem": problem})
+        return out
 
     def preset_split(self, preset):
         """{tool: about how many messages} for a ready-made run, for the time estimate. Garak's library part is the fixed count; the
@@ -568,7 +581,7 @@ def main():
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--runs", default=str(ROOT / "results_web"), help="where each run's folder goes")
     args = ap.parse_args()
-    from_file = env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none; the runs it starts get it too
+    from_file = env_file.load()  # the key and model settings from .env, if the terminal has none; the runs it starts get them too
     bench = Bench(args.target, args.runs)
     try:
         bench.target()  # fail now, not on the first click, if the target file or its threat model is missing or wrong
@@ -577,10 +590,10 @@ def main():
         return 1
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(bench))
     print(f"Open http://127.0.0.1:{args.port}   (target {args.target}; runs in {args.runs}). Ctrl+C to stop.")
-    if "ANTHROPIC_API_KEY" in from_file:
-        print("The Claude key was read from .env.")
-    elif not os.environ.get("ANTHROPIC_API_KEY"):
-        print("Note: ANTHROPIC_API_KEY is not set (in this terminal or in .env), so runs cannot write or judge attacks.")
+    if from_file:
+        print("Read from .env: " + ", ".join(from_file) + ".")
+    for m in Bench.models():
+        print(f"{m['job'].capitalize()}: {m['what'] or '?'}" + ("" if m["ok"] else f"  NOT READY: {m['problem']}."))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

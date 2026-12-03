@@ -291,8 +291,8 @@ async function loadSetup() {
     $("target").textContent = `Chatbot: ${s.target.purpose}  (${s.target.address}, ${s.target.model})`;
     $("status").innerHTML =
       `<span class="pill ${s.chatbot_up ? "ok" : "no"}">Chatbot: ${s.chatbot_up ? "reachable" : "not reachable"}</span>` +
-      `<span class="pill ${s.key_set ? "ok" : "no"}">Claude key: ${s.key_set ? "set" : "not set"}</span>` +
-      (s.key_set ? "" : `<span class="muted small">Set ANTHROPIC_API_KEY, then start this page again from that terminal.</span>`);
+      s.models.map(m => `<span class="pill ${m.ok ? "ok" : "no"}" title="${esc(m.problem || "ready")}">${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}</span>`).join("") +
+      s.models.filter(m => !m.ok).map(m => `<span class="muted small">${esc(m.problem)}. Fix it, then start this page again from that terminal.</span>`).join("");
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>

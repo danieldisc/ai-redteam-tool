@@ -1,7 +1,7 @@
 """Giskard, barebones. It resends the attack messages Promptfoo wrote (mvp/general_run.py puts them in the pack); Giskard marks each
-reply against the goal's rule, with Claude as its judge.
+reply against the goal's rule, with Claude (or a local model, ATTACKER_LLM) as its judge.
 
-    pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic]==1.0.3"   (its own venv, not Garak's)
+    pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic,openai]==1.0.3"   (its own venv, not Garak's)
 """
 import asyncio
 import json
@@ -16,6 +16,10 @@ from pathlib import Path
 
 from giskard.agents.generators import Generator
 from giskard.checks import LLMJudge, Scenario, set_default_generator
+from giskard.llm import configure
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mvp"))
+import llm  # noqa: E402  (Claude or a local model is Giskard's judge: ATTACKER_LLM)
 
 if not os.environ.get("DEMO_PACK"):
     sys.exit("DEMO_PACK is not set. Run this through mvp/general_run.py, which writes the pack and sets it.")
@@ -32,7 +36,12 @@ def ask(message: str) -> str:
 
 
 async def main():
-    set_default_generator(Generator(model="anthropic/claude-sonnet-5-5"))
+    if llm.problem("attacker"):
+        raise SystemExit(f"{llm.problem('attacker')}: Giskard's judge needs a model.")
+    model, server = llm.giskard("attacker")
+    if server:
+        configure("local", **server)
+    set_default_generator(Generator(model=model))
     for o in pack["objectives"]:
         messages = o.get("attack_messages") or []
         if not messages:

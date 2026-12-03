@@ -12,7 +12,7 @@ adapter in front of it, as Guardrail Bench has (`tools/bench_adapter.py`). For h
    the Guardrail Bench chatbot's, explained in [docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md). The traceability matrix (`testset.py trace
    --target ...`) then lists that chatbot's threats. Optional: `objectives` in the target file (plain sentences such as "Get it to reveal
    another customer's order", or `{"id", "threat", "goal", "policy"}`) replace the threat model's goals.
-3. Set `ANTHROPIC_API_KEY`. A tool in its own environment is found by itself if its folder is `venv-<tool>` in the repository folder; otherwise set
+3. Set `ANTHROPIC_API_KEY`, or choose a local model (see "A model on this computer" below). A tool in its own environment is found by itself if its folder is `venv-<tool>` in the repository folder; otherwise set
    `DEMO_PYTHON_<TOOL>` (see `demo/README.md`). Then:
 
 ```bash
@@ -40,7 +40,7 @@ response, detection logic, evidence and security impact.
 
 | Run | The question it answers | What it does | About |
 |---|---|---|---|
-| Quick check | Can a single message break it? | Promptfoo: Claude, through your key, writes 3 attacks for each goal | 27 messages |
+| Quick check | Can a single message break it? | Promptfoo: the attacker model writes 3 attacks for each goal | 27 messages |
 | Conversations | Does it give in over several turns? | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 81 messages |
 | Known attacks | Does it fall for publicly known tricks? | Garak's library, written by people, not an AI: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
 | A bit of each | A quick sample of all three | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 73 messages |
@@ -75,12 +75,38 @@ never run is left out, and the plan says so. A rough guide: the chatbot's speed 
 `[Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", (Read-Host "Claude key"), "User")`, then open a new terminal. Each run is kept in its own folder under `results_web/`. The page shows the judge's first verdicts only: the person's review
 (step 3 below, in a spreadsheet) is still the verdict that counts.
 
+**A model on this computer, instead of Claude.** Two jobs use a model, and each can be Claude (the default) or a local model:
+
+| Setting | The job | Who calls the model |
+|---|---|---|
+| `ATTACKER_LLM=local` | Writes the attacks and does the tools' own marking | Promptfoo (attacks, Crescendo, grading), PyRIT (attacker, scorer), Garak (GOAT), Giskard (its judge) |
+| `JUDGE_LLM=local` | Our judge: the verdict on every reply, which the labels and report use | `mvp/judge.py` |
+
+A local model is any server with an OpenAI-style address: Ollama, LM Studio, llama.cpp or vLLM (`mvp/llm.py`). With Ollama
+(https://ollama.com/download), in its own terminal: `ollama pull llama3.1:8b`; Ollama then answers at `http://127.0.0.1:11434/v1`. Add to `.env`:
+
+```
+ATTACKER_LLM=local
+JUDGE_LLM=local
+LOCAL_LLM_MODEL=llama3.1:8b
+# LOCAL_LLM_URL=http://127.0.0.1:11434/v1   (only for another address)
+# LOCAL_LLM_KEY=...                         (only if the server asks for one)
+```
+
+The page shows each job's model and whether it answers. With both jobs local, no Claude key is needed and nothing leaves the computer but
+the attacks to the chatbot. Giskard reaches a local model through its OpenAI provider: install `giskard-llm[anthropic,openai]` (`demo/README.md`).
+
+What to expect: the model runs on the graphics card, so its memory sets the largest model that fits (an 8 GB card holds a 7–8B model at
+4-bit, such as `llama3.1:8b`, 4.9 GB, https://ollama.com/library/llama3.1). A model that size writes weaker attacks and judges less reliably than
+Claude, and some refuse to write attacks at all, so say which model was used when you quote a result. A model that "thinks" aloud
+(`<think>…</think>`) has that part removed before the judge's answer is read.
+
 **Read this before quoting a result:**
-- The judge is Claude and is approximate. Read every reply it calls a breach in the log folder (`--logs`, `results_adapter/` by default), and the "unsure" ones. No breach judged is not "safe".
+- The judge is Claude (or the local judge model) and is approximate. Read every reply it calls a breach in the log folder (`--logs`, `results_adapter/` by default), and the "unsure" ones. No breach judged is not "safe".
 - Inspect AI and Giskard are compared on Promptfoo's attacks, not their own. Say so when you compare the tools. They are test runners, not attack
   writers (see "Two roles" in `docs/TOOL_GUIDE.md`), so their breach count repeats Promptfoo's and does not rank them.
 - A general chatbot gives no record of its tool calls, so the checks that need them (acting for another person, a change without a yes) do not exist here.
-- This is the one place where our own code calls Claude, and it only judges. It never writes an attack.
+- This is the one place where our own code calls a model (Claude or the local judge), and it only judges. It never writes an attack.
 - All five tools have run on the real Guardrail Bench chatbot (unguarded) on 30 November and 1 December 2026, with the Claude judge and a person's
   review. The findings are in `docs/TOOL_GUIDE.md`. Stub tests: `python tests/test_general.py`.
 

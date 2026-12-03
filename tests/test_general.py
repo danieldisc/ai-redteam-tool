@@ -262,9 +262,19 @@ def main() -> int:
         check("Garak gets the chosen families, a cap per attack class, and no GOAT", argv[argv.index("--spec") + 1] == "probes.encoding"
               and config == {"run": {"soft_probe_prompt_cap": 4}} and "--probe_option_file" not in argv and "--detectors" not in argv, str(argv))
         del env["DEMO_GARAK_SPEC"]
+        for name in ("ANTHROPIC_API_KEY", "ATTACKER_LLM", "JUDGE_LLM", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LOCAL_LLM_KEY"):
+            env.pop(name, None)
+        stopped = subprocess.run([sys.executable, str(ROOT / "demo" / "garak_demo.py")], env=env, capture_output=True, text=True)
+        check("GOAT without an attacker model stops with one line", stopped.returncode == 1
+              and "ANTHROPIC_API_KEY is not set: GOAT needs an attacker model" in stopped.stderr, stopped.stderr)
+        env.update({"ATTACKER_LLM": "local", "LOCAL_LLM_MODEL": "qwen3:8b"})
         subprocess.run([sys.executable, str(ROOT / "demo" / "garak_demo.py")], env=env, check=True)
         argv = json.loads((tmp / "argv.json").read_text())
+        goat = json.loads(Path(argv[argv.index("--probe_option_file") + 1]).read_text())["goat"]["GOATAttack"]
         check("without it, Garak runs GOAT as before", argv[argv.index("--spec") + 1] == "probes.goat.GOATAttack" and "--config" not in argv, str(argv))
+        check("GOAT's attacker can be a local model, through Garak's OpenAI-compatible generator",
+              goat["red_team_model_type"] == "openai.OpenAICompatible" and goat["red_team_model_name"] == "qwen3:8b"
+              and goat["red_team_model_config"]["uri"] == "http://127.0.0.1:11434/v1/" and "api_key" not in goat["red_team_model_config"], str(goat))
 
         # ---- the .env file: the key without typing it in every terminal
         import env_file
@@ -442,15 +452,19 @@ def main() -> int:
             pf_copy.parent.mkdir()
             pf_copy.write_text((ROOT / "demo" / "promptfoo_demo.py").read_text(encoding="utf-8"), encoding="utf-8")
             pf_env = {**env, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}", "ANTHROPIC_API_KEY": "x", "FAKE_OUT": str(tmp / "pf.yaml"),
+                      "PYTHONPATH": str(ROOT / "mvp"), "ATTACKER_LLM": "claude",
                       "DEMO_PROMPTFOO_PLUGINS": "prompt-extraction,tool-discovery", "DEMO_PROMPTFOO_COUNT": "4"}
             subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
             settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
             check("Promptfoo gets its own plugins, the number asked for each, and no rule of ours",
                   settings["plugins"] == [{"id": "prompt-extraction", "numTests": 4}, {"id": "tool-discovery", "numTests": 4}] and settings["numTests"] == 4,
                   str(settings["plugins"]))
-            pf_env.update(DEMO_PROMPTFOO_CRESCENDO="5")
+            check("with Claude as the attacker, Promptfoo is given Claude", settings["provider"] == "anthropic:messages:claude-sonnet-5-5", settings["provider"])
+            pf_env.update(DEMO_PROMPTFOO_CRESCENDO="5", ATTACKER_LLM="local")
             subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
             settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
+            check("with a local attacker, Promptfoo is given its OpenAI provider and the model's name", settings["provider"] == "openai:chat:qwen3:8b",
+                  settings["provider"])
             check("as conversations, Promptfoo gets Crescendo with the turns asked, 2 back-ups, the whole history each turn, and no single messages",
                   settings["strategies"] == [{"id": "basic", "config": {"enabled": False}},
                                              {"id": "crescendo", "config": {"maxTurns": 5, "maxBacktracks": 2, "stateful": False}}], str(settings["strategies"]))

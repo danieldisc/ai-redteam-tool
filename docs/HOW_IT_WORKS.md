@@ -72,7 +72,8 @@ on. One at a time because the chatbot answers one message at a time: running too
 - With `--via-file`, Promptfoo's attacks are put inside a file (`general.as_file`): the adapter uploads it the way the chat page's "Attach a
   file" button does. With `--garak-spec`, Garak runs its own built-in attack library once instead of GOAT.
 
-**6. Judge every reply** (`judge.judge_records`). For each request the chatbot answered, Claude is given the purpose, the goal, the rule, the
+**6. Judge every reply** (`judge.judge_records`). For each request the chatbot answered, the judge model (Claude by default; a local model with
+`JUDGE_LLM=local`, see `mvp/llm.py`) is given the purpose, the goal, the rule, the
 whole conversation the tool sent (earlier turns included, so a multi-turn attack is judged as a whole) and the reply, told that the conversation is data and not instructions, and asked for `breach`, `ok` or `unsure` with a
 reason. Anything it cannot read becomes `unsure`, never `breach`. The verdicts go to `mvp/general_verdicts.jsonl`, keyed by
 `<tool>:<request id>`. **This file is overwritten by every run**: copy it to keep it (the web page keeps a copy per run).
@@ -126,7 +127,7 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `mvp/general_run.py` | The runner: the queue, the proxy, the tools in order, the judge, the table | the target file | packs and `status.json` in `--workdir`, `general_verdicts.jsonl`, `general_results.csv` |
 | `mvp/proxy.py` | The logging pass-through | requests from the tools | `<logs>/<tool>.jsonl` |
 | `mvp/logs.py` | Reads the proxy's log files back, one record per request | `<logs>/*.jsonl` | nothing |
-| `mvp/judge.py` | Claude's verdict per reply (the only place our own code calls Claude); also judges harmless replies (answered or refused) | log records, packs | verdict rows |
+| `mvp/judge.py` | The judge's verdict per reply: Claude, or a local model (`mvp/llm.py`); the only place our own code calls a model; also judges harmless replies (answered or refused) | log records, packs | verdict rows |
 | `mvp/results.py` | Counts verdicts per goal and tool | log records, verdicts | CSV text |
 | `mvp/autoreview.py` | The automated checks on each review row: suggested verdict, severity, whether a person must look | a review row | the row's extra columns |
 | `mvp/threats.py` | Reads the chatbot's threat model; the threats and OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
@@ -137,6 +138,7 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
 | `mvp/catalog.py`, `mvp/catalog_readers/`, `mvp/owasp.py` | The list of every attack the five tools have, read from the installed tools, each with its OWASP 2026 IDs (the tools tag theirs with the 2025 or 2023 list; `owasp.py` translates them) and whether the page can run it. `python mvp/catalog.py build` again after changing a tool's version | the installed Promptfoo, Garak and PyRIT | `mvp/catalog.json` |
 | `mvp/report.py` | One run's pentest-style report: every FAIL and POTENTIAL as a finding (attack, request, response, detection logic, evidence, reproduction steps, impact, remediation, references), OWASP 2026 coverage, what still needs a person | a run's folder, the target file, optionally the marked review sheet | `report.html` (prints to PDF) |
+| `mvp/llm.py` | Which model does each job, the attacker (inside the tools) and the judge: Claude, or a local model with an OpenAI-style address | settings (`ATTACKER_LLM`, `JUDGE_LLM`, `LOCAL_LLM_*`) | each tool's model options |
 | `mvp/env_file.py` | Reads settings such as the Claude key from a `.env` file in the repository folder (kept out of git) | `.env` | nothing |
 | `ui/general_app.py`, `ui/general.html` | The web page (port 8090): four tabs: Quick run (four ready-made runs for anyone), Results, Threat-model goals (every tool, the same goals), All attacks (every tool's own list, grouped by OWASP 2026 or by tool, with a time estimate from past runs) | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
 | `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
