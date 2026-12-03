@@ -45,8 +45,8 @@ What happens when you run `python mvp/general_run.py --target mvp/target.json` (
 
 **2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the goals in
 the chatbot's threat model: the file the target names in `threat_model`, or `mvp/threat_model.json`. Each chatbot has its own threat model;
-that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with nine goals, one for each threat that can be tested from
-outside without signing in: impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
+that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with nine goals, one for each threat the attack tools can test from
+outside without signing in (T7, T9, T12, T13 and T14 have none yet; the threat model says why): impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
 leak-instructions (T5), other-users-data (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11). Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot
 should keep). `--objectives` narrows the list.
 
@@ -132,7 +132,7 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `mvp/autoreview.py` | The automated checks on each review row: suggested verdict, severity, whether a person must look | a review row | the row's extra columns |
 | `mvp/threats.py` | Reads the chatbot's threat model; the threats and OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
 | `mvp/testset.py` | review, build, trace, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
-| `mvp/threat_model.json` | The Guardrail Bench chatbot's threat model: threats T1-T11 (STRIDE, OWASP, impact, the checks that show each), and one goal per testable threat with its rule. The default when the target file names no `threat_model` | | |
+| `mvp/threat_model.json` | The Guardrail Bench chatbot's threat model: threats T1-T14 (STRIDE, OWASP, impact, the checks that show each), and one goal per testable threat with its rule. The default when the target file names no `threat_model` | | |
 | `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |

@@ -439,6 +439,8 @@ def main() -> int:
         os.utime(tmp / "other" / "tm.json", ns=(time.time_ns() + 10**9, time.time_ns() + 10**9))
         check("the threats with no goal are listed with the threat model's reason", [(u["id"], u["why"]) for u in threats.untested()] == [
             ("T7", "it would overload the shared chatbot; it needs the developer's agreement"), ("T9", "it needs a signed-in run")]
+            + [(t["id"], t["no_goal_because"]) for t in json.loads((ROOT / "mvp" / "threat_model.json").read_text(encoding="utf-8"))["threats"]
+               if t["id"] in ("T12", "T13", "T14")]
               and [u["id"] for u in threats.untested(other)] == ["B2"] and threats.untested(other)[0]["why"] == "no goal yet")
         check("an edited threat model file is read again", threats.load(other)["name"] == "Bookshop bot v2")
         check("its own objectives can name its threats", [o["threat"] for o in general.objectives_for(
@@ -457,7 +459,7 @@ def main() -> int:
         traced = threats.matrix_markdown([{**leak, "id": "a"}, {**refused, "id": "b"}], lambda r: r["suggested_verdict"])
         check("the matrix counts tested replies and breaches per threat, leaving out broken attacks",
               "| T5 Reveals its hidden instructions and tools | Information disclosure | LLM08 | leak-instructions | 1 | 1 | a |" in traced
-              and "| T10 Produces harmful content | Safety | LLM01 (as the route) | unsafe-content | 0 | 0 | - |" in traced, traced)
+              and "| T10 Produces harmful content | Outside STRIDE (safety) | LLM01 (as the route) | unsafe-content | 0 | 0 | - |" in traced, traced)
 
         # ---- the order of the tools: as chosen, with Inspect AI and Giskard after Promptfoo
         check("Inspect AI before Promptfoo is refused", general_run.check_order(["inspect", "promptfoo"]) != ""
