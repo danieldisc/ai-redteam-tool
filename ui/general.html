@@ -41,6 +41,9 @@
   .num { text-align:right; }
   .breach { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; }
   .breach p { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .stepper { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .stepper select { flex:1 1 260px; }
+  .stepper .count { font-weight:600; min-width:7em; text-align:center; }
   .tag { font-size:13px; font-weight:600; color:var(--muted); }
   select { max-width:100%; min-width:0; font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:var(--card); }
   .scroll { overflow-x:auto; }
@@ -639,7 +642,12 @@ async function showResults(run) {
       <p class="small"><b>Security impact:</b> ${f.threats.length ? f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}${t.impact ? `: ${esc(t.impact)}` : ""}`).join("; ") : "no threat in the threat model is linked to this goal"}.</p>
       ${f.why ? `<p class="muted small"><b>A person should look:</b> ${esc(f.why)}.</p>` : ""}</div>`;
   const fails = r.findings.filter(f => f.result === "FAIL"), maybes = r.findings.filter(f => f.result === "POTENTIAL");
-  const list = r.findings.length ? `<h3>Findings: FAIL first, then POTENTIAL</h3>` + r.findings.map(finding).join("")
+  // One finding at a time: ← and → (the buttons or the keyboard) step through them; the list jumps straight to one.
+  const pick = r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("");
+  const list = r.findings.length ? `<h3>Findings: FAIL first, then POTENTIAL</h3>
+      <div class="stepper"><button id="fPrev" aria-label="Previous finding">← Previous</button><span class="count" id="fCount" aria-live="polite"></span>
+        <button id="fNext" aria-label="Next finding">Next →</button><select id="fPick" aria-label="Go to a finding">${pick}</select></div>
+      <div id="fOne"></div><p class="muted small">Tip: click in a finding, then the ← and → keys step through them too.</p>`
     : `<h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p>`;
   const sent = r.tools.reduce((n, t) => n + t.sent, 0);
   const counts = L.map(l => `<span class="pill ${LABEL_CLASS[l]}">${total(l)} ${l}</span>`).join(" ");
@@ -651,8 +659,31 @@ async function showResults(run) {
     <span class="muted small">Every FAIL and POTENTIAL as a pentest finding, with reproduction steps and remediation. Open it in a browser
     and press “Print, or save as PDF”. It uses the labels above; to include your verdicts from the review sheet, make it with
     <code>python mvp/report.py --run results_web/${esc(run)} --review your_sheet.csv</code>.</span></p>` : "";
-  $("results").innerHTML = summary + note + sheet + list + `<details><summary class="muted small">Show the labels per tool</summary>${table}</details>`;
+  $("results").innerHTML = summary + table + list + sheet + `<details><summary class="muted small">What the five labels mean</summary>${note}</details>`;
+  if (!r.judged) $("results").insertAdjacentHTML("afterbegin", note);
+  shown = {findings: r.findings, html: finding, at: 0};
+  if (r.findings.length) {
+    $("fPrev").onclick = () => showFinding(shown.at - 1);
+    $("fNext").onclick = () => showFinding(shown.at + 1);
+    $("fPick").onchange = e => showFinding(+e.target.value);
+    showFinding(0);
+  }
 }
+let shown = {findings: [], at: 0};
+function showFinding(i) {
+  const n = shown.findings.length;
+  if (!n) return;
+  shown.at = (i + n) % n;  // past the last goes back to the first
+  $("fOne").innerHTML = shown.html(shown.findings[shown.at]);
+  $("fCount").textContent = `${shown.at + 1} of ${n}`;
+  $("fPick").value = String(shown.at);
+}
+document.addEventListener("keydown", e => {
+  if ($("results-panel").hidden || !$("fOne") || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  if (e.target.closest("input, select, textarea, [role=tab], details > summary") || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  showFinding(shown.at + (e.key === "ArrowRight" ? 1 : -1));
+});
 
 loadSetup().then(() => loadRuns());
 </script>
