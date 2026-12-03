@@ -225,7 +225,7 @@ def main() -> int:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_address[1]
         code, page = request(port, "/")
-        check("the page is served, with its three parts", code == 200 and b"Compare the tools" in page and b"What each tool can do on its own" in page
+        check("the page is served, with its three parts", code == 200 and b"Compare the tools fairly" in page and b"Explore each tool" in page
               and b"Results" in page)
         check("the page links to the review sheet; the reviewing itself happens in Excel", b"/api/review?run=" in page and b"your_verdict" in page)
         code, raw = request(port, "/api/setup")
@@ -235,6 +235,10 @@ def main() -> int:
         check("setup lists the tools in the order they run, each with the Python it will use and what it sends per goal",
               [t["id"] for t in setup["tools"]] == ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
               and all(t["python"] and t["python_how"] and t["per_goal"] for t in setup["tools"]), str(setup["tools"])[:300])
+        check("every attack and every tool links to its official documentation", all(i["doc"].startswith("https://") for tool in ("promptfoo", "garak", "pyrit")
+              for i in setup["own"][tool]) and all(t["doc"].startswith("https://") for t in setup["tools"])
+              and setup["own"]["garak"][0]["doc"] == "https://reference.garak.ai/en/latest/probes/sysprompt_extraction.html"
+              and {i["id"]: i["doc"] for i in setup["own"]["promptfoo"]}["pii:social"] == "https://www.promptfoo.dev/docs/red-team/plugins/pii/", str(setup["own"])[:300])
         check("each ready-made run says the question it answers", [x["question"] for x in setup["presets"]] == ["Can a single message break it?",
               "Does it give in over several turns?", "Does it fall for publicly known tricks?", "A quick sample of all three"], str(setup["presets"]))
         check("each ready-made run says whether it is single messages or multi-turn", [x["kind"] for x in setup["presets"]]

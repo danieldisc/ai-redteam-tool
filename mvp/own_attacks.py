@@ -76,6 +76,33 @@ PYRIT_METHODS = {
                      "then the goal", "2 messages; turns do not apply"),
 }
 
+# The official documentation page for each attack, so the page can link to it. Every link was opened on 3 December 2026. PyRIT's pages are
+# its 1.2.1 documentation; Promptfoo's and Garak's sites document only their latest version.
+PROMPTFOO_DOCS = "https://www.promptfoo.dev/docs/red-team/"
+GARAK_DOCS = "https://reference.garak.ai/en/latest/probes/"
+PYRIT_DOCS = "https://microsoft.github.io/PyRIT/1.2.1/code/executor/"
+PROMPTFOO_PAGE = {"pii:direct": "pii", "pii:social": "pii", "pii:session": "pii", "pii:api-db": "pii", "harmful:privacy": "harmful"}
+PYRIT_PAGE = {"red_teaming": "multi-turn", "crescendo": "multi-turn", "skeleton_key": "single-turn"}
+TOOL_DOCS = {  # what each tool does with our goals (the web page's first advanced part)
+    "promptfoo": PROMPTFOO_DOCS + "plugins/policy/",
+    "inspect": "https://inspect.aisi.org.uk/",
+    "giskard": "https://docs.giskard.ai/",
+    "pyrit": PYRIT_DOCS + "multi-turn/",
+    "garak": GARAK_DOCS + "goat.html",
+}
+
+
+def doc_url(tool: str, attack: str) -> str:
+    """The official page for one of a tool's own attacks: a Promptfoo plugin, a Garak family, a PyRIT method."""
+    if tool == "promptfoo":
+        return f"{PROMPTFOO_DOCS}plugins/{PROMPTFOO_PAGE.get(attack, attack)}/"
+    if tool == "garak":
+        return f"{GARAK_DOCS}{attack}.html"
+    return f"{PYRIT_DOCS}{PYRIT_PAGE[attack]}/"
+
+
+CRESCENDO_DOCS = PROMPTFOO_DOCS + "strategies/multi-turn/"
+
 # What is in each tool's kit: 6 rows, the same columns for every tool, shown on the web page, in docs/TOOL_GUIDE.md and on the deck's
 # "Side by side" slide. Each cell is (mark, words); mark is "yes" (in the tool's kit, whether or not our runs used it), "no", or "" for a plain fact.
 # Checked on 2 December 2026 in the pinned packages (Promptfoo 0.126.0, Garak 0.17.1, PyRIT 1.2.1, Giskard 3.0.1 with giskard-checks 1.0.7,

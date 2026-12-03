@@ -22,7 +22,8 @@
   label.choice { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; }
   .tight label.choice { padding:6px 10px; }
   label.choice input { margin-top:4px; flex:none; }
-  label.choice b { display:block; }
+  label.choice b, label.choice .title { display:block; }
+  label.choice .title b { display:inline; }
   .order { flex:none; width:24px; height:24px; border-radius:50%; background:var(--soft); color:var(--accent); font-weight:700; font-size:14px;
            display:inline-flex; align-items:center; justify-content:center; }
   .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:16px; }
@@ -49,6 +50,7 @@
   .knobs { display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:10px 0 4px; font-size:15px; }
   .knobs label { display:flex; gap:8px; align-items:center; }
   .note { font-size:13px; color:var(--muted); display:block; }
+  a.doc { font-size:13px; font-weight:normal; margin-left:6px; white-space:nowrap; }
   details { margin-top:12px; } summary { cursor:pointer; }
   table.arsenal { font-size:14px; min-width:720px; } table.arsenal td, table.arsenal th { vertical-align:top; padding:6px 8px; }
   table.arsenal th:first-child { width:22%; } .mark { font-weight:700; margin-right:4px; }
@@ -108,8 +110,9 @@
 
   <details class="advanced"><summary><b>Advanced:</b> <span class="muted">choose the tools, the goals, the order, and each tool’s own attacks</span></summary>
   <section>
-    <h2>A · Compare the tools on the same goals</h2>
-    <p class="muted small">Every ticked tool attacks the same goals, so their results can be compared. They run one after another, in the numbered
+    <h2>A · Compare the tools fairly: the same goals for every tool</h2>
+    <p class="muted small"><b>Use this to compare or rank the tools.</b> The conversation attackers are here: PyRIT, and Garak’s GOAT.
+      Every ticked tool attacks the same goals, so their results can be compared. They run one after another, in the numbered
       order, goal by goal; change the order with ↑ and ↓. Each attack and reply is recorded, and Claude, as the judge, gives a first verdict.</p>
     <h3>Tools, in the order they run</h3>
     <div class="grid" id="tools"></div>
@@ -127,9 +130,9 @@
   </section>
 
   <section>
-    <h2>B · What each tool can do on its own</h2>
-    <p class="muted small">Each tool’s own attacks, as the tool ships them, and how many to send. They are not aimed at the same goals, so use this to
-      see what each tool can do, not to rank the tools. The judge checks each reply against all of the chatbot’s rules. The tools run in the
+    <h2>B · Explore each tool’s built-in attacks</h2>
+    <p class="muted small"><b>Use this to see what each tool ships with, not to rank the tools.</b> Click “docs” beside an attack to read about it
+      on the tool’s own site. Each tool’s own attacks, as the tool ships them, and how many to send. They are not aimed at the same goals. The judge checks each reply against all of the chatbot’s rules. The tools run in the
       numbered order; change it with ↑ and ↓.</p>
     <details><summary><b>What is in each tool’s kit</b> <span class="muted small">(a table: open it to compare the tools)</span></summary>
     <p class="muted small" id="arsenalNote"></p>
@@ -164,9 +167,12 @@ function nameOf(tool) {  // pyrit-crescendo -> "PyRIT · Crescendo"
   const [base, method] = tool.split(/-(.+)/);
   return method ? `${toolNames[base] || base} · ${methodNames[method.replace(/-/g, "_")] || method}` : tool;
 }
+function docLink(url, words = "docs") {  // opens the tool's own documentation in a new tab
+  return url ? `<a class="doc" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${words} ↗</a>` : "";
+}
 function checks(name, items, title, about) {
   return items.map(i => `<label class="choice"><input type="checkbox" name="${name}" value="${esc(i.id)}">
-    <span><b>${esc(title(i))}</b><span class="muted small">${about(i)}</span></span></label>`).join("");
+    <span><span class="title"><b>${esc(title(i))}</b>${docLink(i.doc)}</span><span class="muted small">${about(i)}</span></span></label>`).join("");
 }
 function numbers(id, value) {
   return `<select id="${id}">${[1,2,3,4,5,6,7,8,9,10].map(n => `<option${n === value ? " selected" : ""}>${n}</option>`).join("")}</select>`;
@@ -208,7 +214,7 @@ async function loadSetup() {
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
-      <span class="order"></span><span><b>${esc(t.name)}</b><span class="muted small">${esc(t.about)}</span>
+      <span class="order"></span><span><span class="title"><b>${esc(t.name)}</b>${docLink(t.doc, "how it attacks")}</span><span class="muted small">${esc(t.about)}</span>
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
     $("goals").innerHTML = checks("goal", s.goals, g => g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
@@ -234,7 +240,7 @@ function buildOwn(s) {
       <span class="muted small">Claude, inside Promptfoo, writes each attack from the plugin’s own instructions and the chatbot’s purpose. Only the
         plugins that work with Promptfoo’s online service switched off are listed.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
-        <label>As conversations (Crescendo) <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turns</option>`).join("")}</select></label>
+        <label>As conversations (Crescendo${docLink(s.own.crescendo_doc)}) <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turns</option>`).join("")}</select></label>
         <label><input type="checkbox" name="resend" value="inspect"> then Inspect AI resends them</label>
         <label><input type="checkbox" name="resend" value="giskard"> then Giskard resends them</label></div>
       <div class="grid tight">${checks("pf", s.own.promptfoo, p => p.id, p => esc(p.about) + needs(p.needs))}</div>
@@ -247,7 +253,7 @@ function buildOwn(s) {
       <div class="grid">${checks("py", s.own.pyrit, m => m.name, m => esc(m.about) + `<span class="note">Sends: ${esc(m.count)}</span>`)}</div>
     </div>
     <div class="tool" data-id="garak"><h3><span class="order"></span>Garak: its own attack library${arrows("Garak")}</h3>
-      <span class="muted small">Ready-made attacks; no Claude needed to write them. Garak’s cap limits only some of its attack classes, so check the
+      <span class="muted small">Ready-made single messages; no Claude needed to write them. Garak’s conversation attacker (GOAT) is in part A. Garak’s cap limits only some of its attack classes, so check the
         counts: they were measured on a stand-in chatbot.</span>${where(t.garak)}
       <div class="knobs"><label>Cap per attack class ${numbers("gkCap", 1)}</label></div>
       <div class="grid tight">${checks("gk", s.own.garak, f => f.id, f => esc(f.about) + `<span class="note">Sends ${f.cap1} at cap 1, ${f.cap10} at cap 10</span>` + needs(f.needs))}</div>

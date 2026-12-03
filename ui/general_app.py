@@ -6,9 +6,9 @@
 Set ANTHROPIC_API_KEY in the terminal first (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
 Three parts:
-  1. Compare the tools: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
+  1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
-  2. What each tool can do on its own: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The
+  2. Explore each tool's built-in attacks: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The
      choices come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range, not a fair ranking.
   3. Results: per tool, the attacks sent, the breaches Claude (as the judge) found and the hit rate, and a list of those breaches.
 The judge's verdicts are a first check: confirm them in the review sheet (mvp/testset.py review) before quoting them.
@@ -106,10 +106,13 @@ class Bench:
         tools = []
         for t in TOOLS:
             path, how = general_run.tool_python(t["id"])
-            tools.append({**t, "python": path, "python_how": how})
-        own = {"promptfoo": [{"id": k, "about": v[0], "needs": v[1]} for k, v in own_attacks.PROMPTFOO_PLUGINS.items()],
-               "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3]} for k, v in own_attacks.GARAK_FAMILIES.items()],
-               "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2]} for k, v in own_attacks.PYRIT_METHODS.items()]}
+            tools.append({**t, "python": path, "python_how": how, "doc": own_attacks.TOOL_DOCS[t["id"]]})
+        doc = own_attacks.doc_url
+        own = {"promptfoo": [{"id": k, "about": v[0], "needs": v[1], "doc": doc("promptfoo", k)} for k, v in own_attacks.PROMPTFOO_PLUGINS.items()],
+               "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3], "doc": doc("garak", k)}
+                         for k, v in own_attacks.GARAK_FAMILIES.items()],
+               "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
+               "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
                 "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about", "messages")}} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
