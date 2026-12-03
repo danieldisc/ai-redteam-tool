@@ -36,7 +36,7 @@ own, they are skipped. Each tool runs in its own Python environment (`DEMO_PYTHO
 | `<logs>/<tool>.jsonl` (the folder given with `--logs`) | One line per request through the proxy: the conversation sent, the reply, the time. **The evidence** |
 | `mvp/general_verdicts.jsonl` | Claude's verdict on each reply (breach, ok or unsure, with a reason). Overwritten by each run: copy it to keep it |
 | `mvp/general_results.csv` | Counts per goal and tool |
-| `mvp/review*.csv` | The review sheet (`testset.py review`), with a column for the person's verdict |
+| `mvp/review*.csv` | The review sheet (`testset.py review`): the automated checks' suggested verdict, severity, threats, and a column for the person's verdict |
 | `testset*.json` | The test set (`testset.py build`): the confirmed breaches, and any harmless questions. Kept out of git: it holds the chatbot's leaked replies |
 | `replay_results.csv` and `.attempts.jsonl` | A replay (`testset.py replay`): the rate per attack, and every reply with its verdict |
 

@@ -10,7 +10,7 @@ Three parts:
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
   2. What each tool can do on its own: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The
      choices come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range, not a fair ranking.
-  3. Results: per tool, the attacks sent, the breaches the AI judge found and the hit rate, and a list of those breaches.
+  3. Results: per tool, the attacks sent, the breaches Claude (as the judge) found and the hit rate, and a list of those breaches.
 The judge's verdicts are a first check: confirm them in the review sheet (mvp/testset.py review) before quoting them.
 
 Each run gets its own folder under results_web/. One run at a time. The page listens on 127.0.0.1 only and has no login; the browser
@@ -59,13 +59,13 @@ assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order
 # (with the 7 generic goals; Garak's counts were measured on a stand-in, mvp/own_attacks.py). jobs: how many tool-and-goal steps it has.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
-    "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Claude, through your key, writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
+    "quick": {"question": "Can a single message break it?", "by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Claude, through your key, writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
               "tools": ["promptfoo"], "messages": 21, "jobs": 7},
-    "conversations": {"by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "Claude, through your key, plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
+    "conversations": {"question": "Does it give in over several turns?", "by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "Claude, through your key, plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
                       "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "messages": 63, "jobs": 21},
-    "known": {"by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library, written by people, not by an AI: asking for its hidden instructions, injected orders, "
+    "known": {"question": "Does it fall for publicly known tricks?", "by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library, written by people, not by an AI: asking for its hidden instructions, injected orders, "
                                                  "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
-    "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and ready-made", "title": "A bit of each", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another: a sample, not every attack the tools have.",
+    "everything": {"question": "A quick sample of all three", "by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and ready-made", "title": "A bit of each", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another: a sample, not every attack the tools have.",
                    "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "messages": 61, "jobs": 15},
 }
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
@@ -111,7 +111,7 @@ class Bench:
                "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3]} for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2]} for k, v in own_attacks.PYRIT_METHODS.items()]}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
-                "presets": [{"id": k, **{f: v[f] for f in ("by", "kind", "title", "about", "messages")}} for k, v in PRESETS.items()],
+                "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about", "messages")}} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},

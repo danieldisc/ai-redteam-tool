@@ -31,7 +31,7 @@ goal), it sends every tool's requests through **one logger**, it has **one judge
    └  5. counts per goal and tool              mvp/results.py     ──► mvp/general_results.csv
 
  Then, by hand (mvp/testset.py):
-   review  ──► mvp/review.csv     a person writes breach or ok next to each reply, in Excel
+   review  ──► mvp/review.csv     automated checks on every reply; a person marks only the rows marked needs_human
    build   ──► testset.json       the confirmed breaches (and any harmless questions)
    replay  ──► replay_results.csv every case sent N times; the rate per case ("3 out of 5")
 ```
@@ -86,9 +86,11 @@ outputs for comparison, but they are not the verdict: each tool judges different
 The judge is approximate, and Claude words attacks differently every time, so running a tool again gives new attacks. What can be repeated is
 a **fixed set of confirmed attacks**. `mvp/testset.py` makes and uses it:
 
-1. **review** writes `mvp/review.csv`: every judged reply, the judge's breaches first. A person writes `breach` or `ok` in `your_verdict`.
-   **The person's verdict is the one that counts.**
-2. **build** writes `testset.json`: each row the person marked `breach` (the user messages sent, the reply, the goal and the rule), plus any
+1. **review** writes `mvp/review.csv`: every judged reply, with the automated checks' columns (`mvp/autoreview.py`: suggested verdict,
+   severity, whether a person must look and why, and the threats the row tests). A person writes `breach`, `ok` or `not tested` in
+   `your_verdict` on the rows where `needs_human` is yes, at the top. **A person's verdict wins**; other rows keep the suggested verdict. The
+   criteria and the checks are in [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md).
+2. **build** writes `testset.json`: each breach, with who decided it (`decided_by`: person or automatic), its severity and threats (the user messages sent, the reply, the goal and the rule), plus any
    harmless questions from the target file. The same attack sent by several tools (Inspect AI and Giskard resend Promptfoo's) is kept once, with
    `found_by` listing every tool. It holds the chatbot's leaked replies, so it is kept out of git.
 3. **replay** sends every case N times (default 5) to any chatbot, through the same proxy, judges each reply and writes the rate per case to
@@ -124,7 +126,9 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `mvp/logs.py` | Reads the proxy's log files back, one record per request | `<logs>/*.jsonl` | nothing |
 | `mvp/judge.py` | Claude's verdict per reply (the only place our own code calls Claude); also judges harmless replies (answered or refused) | log records, packs | verdict rows |
 | `mvp/results.py` | Counts verdicts per goal and tool | log records, verdicts | CSV text |
-| `mvp/testset.py` | review, build, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
+| `mvp/autoreview.py` | The automated checks on each review row: suggested verdict, severity, whether a person must look | a review row | the row's extra columns |
+| `mvp/threats.py` | The threats T1-T11 and the OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
+| `mvp/testset.py` | review, build, trace, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
 | `mvp/generic_objectives.json` | The seven generic goals and their rules | | |
 | `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |

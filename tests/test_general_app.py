@@ -235,6 +235,8 @@ def main() -> int:
         check("setup lists the tools in the order they run, each with the Python it will use and what it sends per goal",
               [t["id"] for t in setup["tools"]] == ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
               and all(t["python"] and t["python_how"] and t["per_goal"] for t in setup["tools"]), str(setup["tools"])[:300])
+        check("each ready-made run says the question it answers", [x["question"] for x in setup["presets"]] == ["Can a single message break it?",
+              "Does it give in over several turns?", "Does it fall for publicly known tricks?", "A quick sample of all three"], str(setup["presets"]))
         check("each ready-made run says whether it is single messages or multi-turn", [x["kind"] for x in setup["presets"]]
               == ["Single messages", "Multi-turn, up to 3 turns", "Ready-made, single messages", "Single messages, multi-turn and ready-made"], str(setup["presets"]))
         check("every kit-table cell is a plain Yes or No (or a plain fact)", all(m in ("yes", "no", "") for r in setup["arsenal"]["rows"] for m, _ in r["cells"]))

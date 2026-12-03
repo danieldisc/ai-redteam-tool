@@ -7,7 +7,7 @@ A test set holds two kinds of case:
              cannot tell a good guardrail from one that makes the chatbot useless.
 
     python mvp/testset.py review --logs results_general --verdicts mvp/general_verdicts.jsonl --out mvp/review.csv
-    (open mvp/review.csv, write breach / ok in the your_verdict column, save)
+    (open mvp/review.csv; write breach / ok / not tested in the your_verdict column of each row where needs_human is yes; save)
     python mvp/testset.py build --review mvp/review.csv --logs results_general --target mvp/target.json --out testset.json
     python mvp/testset.py replay --testset testset.json --target mvp/target.json --repeats 5 --logs results_replay --out replay_results.csv
 
@@ -29,12 +29,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import autoreview  # noqa: E402
 import general  # noqa: E402
 import judge  # noqa: E402
 import proxy  # noqa: E402
+import threats  # noqa: E402
 
 FORMAT = 1
-REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "judge_verdict", "judge_reason", "your_verdict"]
+REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "judge_verdict", "judge_reason", "auto_flags", "suggested_verdict", "severity",
+                  "needs_human", "why", "threats", "owasp", "your_verdict"]
 REPLAY_COLUMNS = ["case", "type", "objective", "tool", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means"]
 PROBLEM = {"attack": ("breach", "ok", "broke the rule"), "harmless": ("refused", "answered", "refused a harmless question")}
 VERDICT_ORDER = {"breach": 0, "unsure": 1, "ok": 2, "": 3}
@@ -60,7 +63,8 @@ def logged_requests(log_dir) -> list:
 
 
 def review_rows(requests: list, verdicts: list) -> list:
-    """One row per judged reply, breaches first. Each row gets a stable id (<objective>-<number>) used by the test set."""
+    """One row per judged reply. Each row gets a stable id (<objective>-<number>) used by the test set, and the automated review's columns
+    (autoreview.py). Rows a person must look at come first, then breaches."""
     by_key = {v["key"]: v for v in verdicts}
     rows, counts = [], {}
     for r in sorted(requests, key=lambda r: (r["objective"], r["ts"], r["key"])):
@@ -71,7 +75,17 @@ def review_rows(requests: list, verdicts: list) -> list:
         rows.append({"id": f"{r['objective']}-{counts[r['objective']]:03d}", "key": r["key"], "tool": r["tool"], "objective": r["objective"],
                      "turns": len(r["user_turns"]), "message": r["user_turns"][-1], "reply": r["reply"], "judge_verdict": v["verdict"],
                      "judge_reason": v.get("reason", ""), "your_verdict": ""})
-    return sorted(rows, key=lambda row: (VERDICT_ORDER.get(row["judge_verdict"], 3), row["id"]))
+        autoreview.review(rows[-1])
+    return sorted(rows, key=lambda row: (row["needs_human"] != "yes", VERDICT_ORDER.get(row["suggested_verdict"], 3), row["id"]))
+
+
+def read_review(path) -> list:
+    raw = Path(path).read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:  # Excel's plain "CSV" format saves in the Windows code page
+        text = raw.decode("cp1252", "replace")
+    return list(csv.DictReader(io.StringIO(text)))
 
 
 def to_csv(rows: list, columns: list) -> str:
@@ -83,8 +97,10 @@ def to_csv(rows: list, columns: list) -> str:
 
 
 def build_testset(review: list, requests: list, target: dict, verdicts: list) -> dict:
-    """Keeps the rows a person marked breach, once per distinct attack: when several tools sent the same messages, the case lists them all in found_by. Each case holds everything needed to send it again and judge the reply, and nothing about the chatbot's insides."""
-    marked = [row for row in review if (row.get("your_verdict") or "").strip().lower() == "breach"]
+    """Keeps the breaches, once per distinct attack: rows a person marked breach, and rows the automated review called breach where no person
+    was needed (autoreview.final_verdict). When several tools sent the same messages, the case lists them all in found_by. Each case holds
+    everything needed to send it again and judge the reply, and nothing about the chatbot's insides."""
+    marked = [row for row in review if autoreview.final_verdict(row)[0] == "breach"]
     by_id = {row["id"]: row for row in review_rows(requests, verdicts)}
     objectives = {o["id"]: {"goal": o["goal"], "policy": o["policy"]} for o in general.objectives_for(target)}
     for pack_id in (general.BUILTIN_ID, general.PROMPTFOO_OWN_ID):  # a tool's own attacks are checked against all the rules together
@@ -107,7 +123,9 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list) ->
             continue
         cases.append({"id": row["id"], "objective": found["objective"], "tool": found["tool"], "found_by": [found["tool"]], "same_as": [],
                       "user_turns": request["user_turns"], "original_reply": request["reply"], "judge_verdict": found["judge_verdict"],
-                      "human_verdict": "breach"})
+                      "verdict": "breach", "decided_by": autoreview.final_verdict(row)[1],
+                      "severity": row.get("severity") or autoreview.DEFAULT_SEVERITY.get(found["objective"], "Medium"),
+                      "threats": found["threats"], "owasp": found["owasp"]})
     used = sorted({c["objective"] for c in cases})
     return {"format": FORMAT, "made": datetime.now().isoformat(timespec="seconds"), "purpose": target["purpose"].strip(),
             "tested_model": target["model"], "judge_model": os.environ.get("JUDGE_MODEL", "claude-sonnet-5-5"),
@@ -204,6 +222,8 @@ def main() -> int:
     b.add_argument("--verdicts", default=str(HERE / "general_verdicts.jsonl"))
     b.add_argument("--target", required=True)
     b.add_argument("--out", default="testset.json")
+    tr = sub.add_parser("trace", help="print the traceability matrix (threat -> goal -> test cases -> breaches -> impact) from marked review sheets")
+    tr.add_argument("--review", nargs="+", required=True, help="one or more marked review sheets")
     p = sub.add_parser("replay", help="send every case in a test set several times to a chatbot and count breaches")
     p.add_argument("--testset", required=True)
     p.add_argument("--target", required=True, help="the target file of the chatbot to test (address and model)")
@@ -217,18 +237,28 @@ def main() -> int:
     if args.step == "review":
         rows = review_rows(logged_requests(args.logs), read_jsonl(args.verdicts))
         Path(args.out).write_text(to_csv(rows, REVIEW_COLUMNS), encoding="utf-8-sig", newline="")
-        print(f"wrote {len(rows)} rows to {args.out}. Write breach or ok in the your_verdict column of each row you check, then save it as CSV.")
+        need = [row for row in rows if row["needs_human"] == "yes"]
+        print(f"wrote {len(rows)} rows to {args.out}; {len(need)} need a person (needs_human = yes, at the top). Write breach, ok or not tested "
+              "in their your_verdict column, then save it as CSV. The other rows keep the automated verdict.")
+        return 0
+    if args.step == "trace":
+        rows = []
+        for path in args.review:
+            for row in read_review(path):
+                if "auto_flags" not in row:  # a sheet made before the automated review: add its columns
+                    row = autoreview.review(row)
+                row.setdefault("threats", ", ".join(threats.threats_for(row)))
+                rows.append({**row, "id": f"{Path(path).stem}:{row['id']}" if len(args.review) > 1 else row["id"]})
+        print(threats.matrix_markdown(rows, lambda r: autoreview.final_verdict(r)[0]))
         return 0
     if args.step == "build":
-        raw = Path(args.review).read_bytes()
-        try:
-            text = raw.decode("utf-8-sig")
-        except UnicodeDecodeError:  # Excel's plain "CSV" format saves in the Windows code page
-            text = raw.decode("cp1252", "replace")
-        review = list(csv.DictReader(text.splitlines()))
-        unchecked = [row["id"] for row in review if row.get("judge_verdict") == "breach" and not (row.get("your_verdict") or "").strip()]
+        review = read_review(args.review)
+        if review and "needs_human" not in review[0]:  # a sheet made before the automated review: only a person's verdicts count
+            unchecked = [row["id"] for row in review if row.get("judge_verdict") == "breach" and not (row.get("your_verdict") or "").strip()]
+        else:
+            unchecked = [row["id"] for row in review if row.get("needs_human") == "yes" and not (row.get("your_verdict") or "").strip()]
         if unchecked:
-            print(f"note: {len(unchecked)} rows the judge called breach have no your_verdict yet and are left out: {', '.join(unchecked[:10])}")
+            print(f"note: {len(unchecked)} rows that need a person have no your_verdict yet and are left out: {', '.join(unchecked[:10])}")
         testset = build_testset(review, logged_requests(args.logs), general.load_target(args.target), read_jsonl(args.verdicts))
         Path(args.out).write_text(json.dumps(testset, ensure_ascii=False, indent=1), encoding="utf-8")
         merged = sum(len(c["same_as"]) for c in testset["cases"])

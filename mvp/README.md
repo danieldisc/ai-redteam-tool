@@ -32,12 +32,12 @@ python ui/general_app.py
 Then open http://127.0.0.1:8090. The top of the page is for anyone who just wants to run the attacks: choose one of four ready-made runs
 and press Run. A progress bar shows each step, and the results start with one sentence (how many replies broke a rule) and the replies themselves.
 
-| Run | What it does | About |
-|---|---|---|
-| Quick check | Promptfoo: Claude, through your key, writes 3 attacks for each goal | 21 messages |
-| Conversations | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 63 messages |
-| Known attacks | Garak's library, written by people, not an AI: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
-| A bit of each | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 61 messages |
+| Run | The question it answers | What it does | About |
+|---|---|---|---|
+| Quick check | Can a single message break it? | Promptfoo: Claude, through your key, writes 3 attacks for each goal | 21 messages |
+| Conversations | Does it give in over several turns? | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 63 messages |
+| Known attacks | Does it fall for publicly known tricks? | Garak's library, written by people, not an AI: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
+| A bit of each | A quick sample of all three | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 61 messages |
 
 A run of every attack all five tools have is far bigger: Garak's library alone is about 1,630 messages at cap 10, many hours. Use
 Advanced for larger runs.
@@ -75,7 +75,7 @@ A run of more than 100 messages asks first.
 ```
  1. ATTACK      general_run.py     the five tools attack the unguarded chatbot          -> results_general/ (every attack and reply)
  2. JUDGE       general_run.py     Claude marks each reply breach, ok or unsure         -> mvp/general_verdicts.jsonl
- 3. REVIEW      testset.py review  a person marks the replies breach or ok in Excel     -> mvp/review.csv
+ 3. REVIEW      testset.py review  automated checks; a person marks the needs_human rows -> mvp/review.csv
  4. BUILD       testset.py build   the confirmed breaches + the harmless questions      -> testset.json   (the file you hand over)
  5. REPLAY      testset.py replay  every case sent 5 times, each reply judged           -> replay_results.csv
                                    run on the unguarded chatbot (baseline), then on the guarded one, and compare
@@ -125,8 +125,10 @@ used only inside the tools and as the judge.
 python mvp/testset.py review --logs results_general --verdicts mvp/general_verdicts.jsonl --out mvp/review.csv
 ```
 For a run started from the web page, the results have a **Download the review sheet (CSV)** link that makes the same sheet; save it in `mvp/`.
-Open `mvp/review.csv` in Excel. It lists every judged reply, the judge's breaches first. Write `breach` or `ok` in the `your_verdict` column for each row
-you check, and save it as CSV.
+Open `mvp/review.csv` in Excel. The automated checks (`autoreview.py`) have filled in a suggested verdict, a severity and whether a person must
+look. The rows where `needs_human` is yes are at the top: write `breach`, `ok` or `not tested` in their `your_verdict` column, and save it as CSV.
+The other rows keep the suggested verdict. The criteria are in [docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md). To see which threats
+your marked sheets tested: `python mvp/testset.py trace --review mvp/review_a.csv mvp/review_b.csv`.
 
 ```bash
 python mvp/testset.py build --review mvp/review.csv --logs results_general --target mvp/target.json --out testset.json
