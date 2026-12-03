@@ -50,7 +50,7 @@ exactly, so a later run is not changed by a dependency that moved on.
 | `locks/main.txt` | The main one: Garak, the web page, the proxy, the judge, the adapter | 244 |
 | `locks/pyrit.txt` | PyRIT | 126 |
 | `locks/inspect.txt` | Inspect AI | 86 |
-| `locks/giskard.txt` | Giskard | 53 |
+| `locks/giskard.txt` | Giskard | 54 |
 
 To rebuild an environment exactly, make a new one with Python 3.12 and install from its file instead of the install line above:
 
