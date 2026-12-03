@@ -78,6 +78,7 @@
   nav.tabs button { border:none; border-bottom:3px solid transparent; border-radius:0; background:none; padding:12px 16px; font-weight:600; color:var(--muted); }
   nav.tabs button[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
   nav.tabs button { flex:none; }
+  nav.tabs #tab-results { margin-left:auto; border-left:1px solid var(--line); }  /* set apart: every run, from any tab, lands here */
   nav.tabs button .hint { display:block; font-size:12px; font-weight:400; }
   @media (max-width:640px) { nav.tabs button .hint { display:none; } nav.tabs button { padding:12px 10px; } }
   .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--warn); margin-left:6px; vertical-align:middle; }
@@ -113,9 +114,9 @@
 </header>
 <div class="tabbar"><nav class="tabs" role="tablist" aria-label="Sections">
   <button role="tab" id="tab-run" aria-controls="run-panel" data-tab="run">Quick run<span class="hint">four ready-made tests</span></button>
-  <button role="tab" id="tab-results" aria-controls="results-panel" data-tab="results">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span><span class="hint">progress, findings, review sheet</span></button>
   <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Threat-model goals<span class="hint">every tool, the same goals</span></button>
   <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">All attacks<span class="hint">five tools, by OWASP 2026</span></button>
+  <button role="tab" id="tab-results" aria-controls="results-panel" data-tab="results">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span><span class="hint">progress, findings, review sheet</span></button>
 </nav></div>
 <main>
  <div class="panel" role="tabpanel" id="run-panel" aria-labelledby="tab-run">
@@ -215,7 +216,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const TABS = ["run", "results", "compare", "explore"];
+const TABS = ["run", "compare", "explore", "results"];  // three ways to start a run, then the results of every run
 function showTab(name, focus = false) {  // one section at a time; the address keeps it (#results), so a reload stays on the same tab
   if (!TABS.includes(name)) name = "run";
   for (const t of TABS) {
