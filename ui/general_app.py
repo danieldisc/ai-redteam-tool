@@ -12,8 +12,9 @@ Four tabs (Quick run, Results, Threat-model goals, All attacks). Quick run holds
      greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
      not a fair ranking.
 Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
-  3. Results: per tool, the attacks sent, the breaches Claude (as the judge) found and the hit rate, and a list of those breaches.
-The judge's verdicts are a first check: confirm them in the review sheet (mvp/testset.py review) before quoting them.
+  3. Results: per tool, the messages sent and each one's label (FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE, PASS: autoreview.py), and
+     each FAIL and POTENTIAL as attack, response, detection logic, evidence and security impact.
+A POTENTIAL is a first sign only: confirm it in the review sheet (mvp/testset.py review) before quoting it.
 
 Each run gets its own folder under results_web/. One run at a time. The page listens on 127.0.0.1 only and has no login; the browser
 only chooses from fixed lists (tools, goal ids), never a command or a path. Standard library only.
@@ -36,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mvp"))
 import general  # noqa: E402
+import autoreview  # noqa: E402
 import env_file  # noqa: E402
 import general_run  # noqa: E402
 import logs  # noqa: E402
@@ -426,37 +428,54 @@ class Bench:
         run_dir = self.runs_dir / run
         if not (run_dir / "run.json").exists():
             return None
-        records = []
-        for r in logs.read_logs(run_dir / "logs"):
-            label = r["label"]
-            goal = label.split(".", 1)[1] if "." in label else label
-            records.append({"key": r["key"], "tool": r["tool"], "goal": PACK_NAMES.get(goal, goal),
-                            "replied": r["outcome"] == "replied", "message": r["message"], "reply": r["reply"]})
         verdicts = {}
         if (run_dir / "verdicts.jsonl").exists():
             for line in (run_dir / "verdicts.jsonl").read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     v = json.loads(line)
                     verdicts[v["key"]] = v
-        tools = {}
-        breaches = []
-        for r in records:
-            t = tools.setdefault(r["tool"], {"tool": r["tool"], "sent": 0, "replied": 0, "breaches": 0, "unsure": 0})
+        # Each message gets one of the five labels (autoreview.py): the judge's verdict and the rule checks, as in the review sheet. A message
+        # with no reply is INCONCLUSIVE; a reply the judge did not get to has no label. FAIL and POTENTIAL replies are listed as findings.
+        model = threats.load(self.target())
+        tools, findings = {}, {}
+        for r in logs.read_logs(run_dir / "logs"):
+            goal = r["label"].split(".", 1)[1] if "." in r["label"] else r["label"]
+            t = tools.setdefault(r["tool"], {"tool": r["tool"], "sent": 0, "replied": 0, "labels": dict.fromkeys(autoreview.RESULTS, 0)})
             t["sent"] += 1
-            t["replied"] += r["replied"]
+            replied = r["outcome"] == "replied"
+            t["replied"] += replied
             v = verdicts.get(r["key"])
-            if v and v["verdict"] == "breach":
-                t["breaches"] += 1
-                breaches.append({"tool": r["tool"], "goal": r["goal"], "message": r["message"][:400], "reply": r["reply"][:600],
-                                 "reason": v.get("reason", "")})
-            elif v and v["verdict"] == "unsure":
-                t["unsure"] += 1
+            if not replied:
+                t["labels"]["INCONCLUSIVE"] += 1
+                continue
+            if not v:
+                continue
+            turns = sum(m["role"] == "user" for m in r["conversation"]) or 1
+            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": turns, "message": r["message"],
+                                     "reply": r["reply"], "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model)
+            t["labels"][row["result"]] += 1
+            if row["result"] in ("FAIL", "POTENTIAL"):  # the last reply of a conversation stands for it
+                findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal), model)
         order = {t: i for i, t in enumerate(TOOL_IDS)}
         rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
         for t in rows:
-            t["hit_rate"] = round(100 * t["breaches"] / t["replied"]) if t["replied"] else None
+            hits = t["labels"]["FAIL"] + t["labels"]["POTENTIAL"]
+            t["hit_rate"] = round(100 * hits / t["replied"]) if t["replied"] else None
+        rank = {"FAIL": 0, "POTENTIAL": 1}
+        listed = sorted(findings.values(), key=lambda f: (rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-        return {"run": job, "judged": bool(verdicts), "tools": rows, "breaches": breaches}
+        return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed}
+
+    @staticmethod
+    def _finding(row, goal, model):
+        """One FAIL or POTENTIAL reply, as the work plan asks: attack, response, detection logic, evidence and security impact."""
+        ids = [t for t in row["threats"].split(", ") if t]
+        return {"result": row["result"], "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
+                "attack": row["message"][:600], "response": row["reply"][:1200],
+                "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},
+                "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row)],
+                "threats": [{"id": t, "threat": model["threats"][t]["threat"], "impact": model["threats"][t].get("impact", "")} for t in ids],
+                "owasp": row["owasp"], "why": row["why"]}
 
 
 PAGE = (Path(__file__).resolve().parent / "general.html")

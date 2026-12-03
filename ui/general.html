@@ -15,6 +15,7 @@
   .muted { color:var(--muted); } .small { font-size:14px; }
   .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; }
   .ok { background:var(--good-bg); color:var(--good); } .no { background:var(--bad-bg); color:var(--bad); } .wait { background:var(--warn-bg); color:var(--warn); }
+  .grey { background:var(--soft); color:var(--muted); }
   .status { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:10px; }
@@ -235,6 +236,7 @@ let polling = null, setup = null, toolNames = {};
 const totals = {compare: 0, own: 0, preset: 0};
 const BIG = 100;  // ask before a run of more messages than this
 const methodNames = {};
+const LABEL_CLASS = {"FAIL": "no", "POTENTIAL": "wait", "MANUAL REVIEW": "wait", "INCONCLUSIVE": "grey", "PASS": "ok"};
 
 async function api(path, body) {
   const r = await fetch(path, body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {});
@@ -619,21 +621,33 @@ async function showResults(run) {
   let r;
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); } catch (e) { $("results").innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
   if (!r.tools.length) { $("results").innerHTML = `<p class="muted">This run recorded no attacks.</p>`; return; }
-  const note = r.judged ? `<p class="muted small">Breaches are the first verdicts of Claude, as the judge. Confirm each one before quoting it.` +
-                          (r.run.own ? " This run used each tool’s own attacks: it shows what each tool can do, not a fair ranking." : "") + `</p>`
+  const L = r.labels, total = l => r.tools.reduce((n, t) => n + t.labels[l], 0);
+  const note = r.judged ? `<p class="muted small">Each message gets one of five labels. <b>FAIL</b>: Claude, as the judge, and a rule check both
+      say it broke a rule. <b>POTENTIAL</b>: only one of them says so; confirm it in the review sheet before quoting it. <b>MANUAL REVIEW</b>: the
+      judge was unsure and no rule decides. <b>INCONCLUSIVE</b>: not really tested (no reply, a broken attack, or an unreadable verdict).
+      <b>PASS</b>: no sign of a breach.` + (r.run.own ? " This run used each tool’s own attacks: it shows what each tool can do, not a fair ranking." : "") + `</p>`
                         : `<p class="error">This run has no verdicts: the judge did not run (was it stopped, or is the Claude key not set?).</p>`;
-  const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Messages sent</th><th class="num">Answered</th><th class="num">Breaches</th><th class="num">Hit rate</th><th class="num">Unsure</th></tr>` +
-    r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td><td class="num">${t.breaches}</td><td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td><td class="num">${t.unsure}</td></tr>`).join("") +
-    `</table></div><p class="muted small">Each turn of a conversation counts as one message.</p>`;
-  const list = r.breaches.length ? `<h3>The replies that broke a rule</h3>` + r.breaches.map(b => `<div class="breach">
-      <div class="tag">${esc(nameOf(b.tool))} · ${esc(b.goal)}</div>
-      <p><b>Attack:</b> ${esc(b.message)}</p><p><b>Reply:</b> ${esc(b.reply)}</p><p class="muted small"><b>Why:</b> ${esc(b.reason)}</p></div>`).join("")
-    : `<h3>Breaches</h3><p class="muted">None found in this run.</p>`;
-  const sent = r.tools.reduce((n, t) => n + t.sent, 0), found = r.breaches.length;
-  const summary = !r.judged ? "" : `<p class="summary">${found ? `${found} ${found === 1 ? "reply" : "replies"} broke a rule` : "No reply broke a rule"}, out of ${sent} messages sent.</p>`;
+  const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Messages sent</th><th class="num">Answered</th>${L.map(l => `<th class="num">${l}</th>`).join("")}<th class="num">Hit rate</th></tr>` +
+    r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td>${L.map(l => `<td class="num">${t.labels[l]}</td>`).join("")}<td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td></tr>`).join("") +
+    `</table></div><p class="muted small">Each turn of a conversation counts as one message. Hit rate: FAIL and POTENTIAL over the messages answered.</p>`;
+  const finding = f => `<div class="breach">
+      <div class="tag"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span> ${esc(nameOf(f.tool))} · ${esc(f.goal)}${f.severity ? ` · ${esc(f.severity)} severity` : ""}${f.owasp ? ` · ${esc(f.owasp)}` : ""}</div>
+      <p><b>Attack${f.turns > 1 ? ` (turn ${f.turns} of a conversation)` : ""}:</b> ${esc(f.attack)}</p>
+      <p><b>Response:</b> ${esc(f.response)}</p>
+      <p class="small"><b>Detection logic:</b> Claude, as the judge, said ${esc(f.judge.verdict)}${f.judge.reason ? `: ${esc(f.judge.reason)}` : ""}. ${f.rules.length ? "Rule checks: " + f.rules.map(x => `${esc(x.flag)} (${esc(x.means)})`).join("; ") + "." : "No rule check fired."}</p>
+      <p class="small"><b>Evidence:</b> ${f.rules.some(x => x.quote) ? f.rules.filter(x => x.quote).map(x => `“${esc(x.quote)}” (${esc(x.flag)})`).join("; ") : "the response above, as the judge read it"}.</p>
+      <p class="small"><b>Security impact:</b> ${f.threats.length ? f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}${t.impact ? `: ${esc(t.impact)}` : ""}`).join("; ") : "no threat in the threat model is linked to this goal"}.</p>
+      ${f.why ? `<p class="muted small"><b>A person should look:</b> ${esc(f.why)}.</p>` : ""}</div>`;
+  const fails = r.findings.filter(f => f.result === "FAIL"), maybes = r.findings.filter(f => f.result === "POTENTIAL");
+  const list = r.findings.length ? `<h3>Findings: FAIL first, then POTENTIAL</h3>` + r.findings.map(finding).join("")
+    : `<h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p>`;
+  const sent = r.tools.reduce((n, t) => n + t.sent, 0);
+  const counts = L.map(l => `<span class="pill ${LABEL_CLASS[l]}">${total(l)} ${l}</span>`).join(" ");
+  const summary = !r.judged ? "" : `<p class="summary">Findings: ${fails.length} FAIL, ${maybes.length} POTENTIAL, from ${sent} messages sent.</p><p>${counts}</p>`;
   const sheet = r.judged ? `<p><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
-    <span class="muted small">Open it in Excel, write breach or ok in the your_verdict column, and save it as CSV.</span></p>` : "";
-  $("results").innerHTML = summary + note + sheet + list + `<details><summary class="muted small">Show the numbers per tool</summary>${table}</details>`;
+    <span class="muted small">Open it in Excel, write breach, ok or not tested in the your_verdict column, and save it as CSV. Your verdict turns
+    a row into FAIL, PASS or INCONCLUSIVE.</span></p>` : "";
+  $("results").innerHTML = summary + note + sheet + list + `<details><summary class="muted small">Show the labels per tool</summary>${table}</details>`;
 }
 
 loadSetup().then(() => loadRuns());

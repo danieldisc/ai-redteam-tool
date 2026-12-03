@@ -34,7 +34,9 @@ python ui/general_app.py
 ```
 
 Then open http://127.0.0.1:8090. The page has four tabs. **Quick run** is for anyone who just wants to run the attacks: choose one of four
-ready-made runs and press Run; the **Results** tab opens. A progress bar shows each step, and the results start with one sentence (how many replies broke a rule) and the replies themselves.
+ready-made runs and press Run; the **Results** tab opens. A progress bar shows each step, and the results start with one sentence (how many findings) and a count of the five labels: FAIL, POTENTIAL, MANUAL REVIEW,
+INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says when each applies). Each FAIL and POTENTIAL is shown as attack,
+response, detection logic, evidence and security impact.
 
 | Run | The question it answers | What it does | About |
 |---|---|---|---|
