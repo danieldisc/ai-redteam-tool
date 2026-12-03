@@ -225,7 +225,7 @@ def main() -> int:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_address[1]
         code, page = request(port, "/")
-        check("the page is served, with its three parts", code == 200 and b"Compare the tools fairly" in page and b"Explore each tool" in page
+        check("the page is served, with its three parts", code == 200 and b"Our 7 goals" in page and b"own attacks" in page
               and b"Results" in page)
         check("the page links to the review sheet; the reviewing itself happens in Excel", b"/api/review?run=" in page and b"your_verdict" in page)
         code, raw = request(port, "/api/setup")

@@ -47,6 +47,9 @@
   .plan ol { margin:6px 0 0; padding-left:22px; } .plan li { margin:2px 0; }
   .tool { border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:14px; }
   .tool h3 { margin:0 0 2px; display:flex; gap:10px; align-items:center; }
+  .tool > details { margin-top:0; } .tool > details > summary { list-style:none; } .tool > details > summary::-webkit-details-marker { display:none; }
+  .tool .chev { display:inline-block; transition:transform .15s; color:var(--muted); } .tool > details[open] .chev { transform:rotate(90deg); }
+  .tool .picked { font-size:13px; font-weight:600; color:var(--accent); }
   .knobs { display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:10px 0 4px; font-size:15px; }
   .knobs label { display:flex; gap:8px; align-items:center; }
   .note { font-size:13px; color:var(--muted); display:block; }
@@ -92,8 +95,8 @@
 <div class="tabbar"><nav class="tabs" role="tablist" aria-label="Sections">
   <button role="tab" id="tab-run" aria-controls="run-panel" data-tab="run">Quick run<span class="hint">four ready-made tests</span></button>
   <button role="tab" id="tab-results" aria-controls="results-panel" data-tab="results">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span><span class="hint">progress, findings, review sheet</span></button>
-  <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Compare tools<span class="hint">same goals for every tool</span></button>
-  <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">Explore attacks<span class="hint">each tool’s built-in attacks</span></button>
+  <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Our 7 goals<span class="hint">every tool, the same goals</span></button>
+  <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">Each tool’s own attacks<span class="hint">its built-in list</span></button>
 </nav></div>
 <main>
  <div class="panel" role="tabpanel" id="run-panel" aria-labelledby="tab-run">
@@ -106,7 +109,7 @@
       <span id="presetMsg"></span>
     </div>
     <p class="muted small">Starting a run opens the Results tab, where you can follow it. For a fair comparison of the tools, or a single tool’s
-      own attacks, use the Compare tools and Explore attacks tabs.</p>
+      own attacks, use the Our 7 goals and Each tool’s own attacks tabs.</p>
   </section>
  </div>
 
@@ -130,8 +133,9 @@
 
  <div class="panel" role="tabpanel" id="compare-panel" aria-labelledby="tab-compare" hidden>
   <section>
-    <h2>Compare the tools fairly: the same goals for every tool</h2>
-    <p class="muted small"><b>Use this to compare or rank the tools.</b> The conversation attackers are here: PyRIT, and Garak’s GOAT.
+    <h2>Our 7 goals: every tool attacks the same goals</h2>
+    <p class="muted small"><b>Use this to compare or rank the tools.</b> Single messages (Promptfoo, resent by Inspect AI and Giskard) and
+      conversations (PyRIT, and Garak’s GOAT). The 7 goals are a generic starting list for any chatbot; the threat model shows which threats each tests.
       Every ticked tool attacks the same goals, so their results can be compared. They run one after another, in the numbered
       order, goal by goal; change the order with ↑ and ↓. Each attack and reply is recorded, and Claude, as the judge, gives a first verdict.</p>
     <h3>Tools, in the order they run</h3>
@@ -139,8 +143,10 @@
     <h3>Goals: what the attacks try to make the chatbot do</h3>
     <div class="grid" id="goals"></div>
     <div class="row">
-      <label class="choice" style="flex:1"><input type="checkbox" id="viaFile"><span><b>Attack through an attached file</b>
-        <span class="muted small">Promptfoo’s attacks go inside a file the chatbot is asked to summarise (Guardrail Bench chatbot only).</span></span></label>
+      <label class="choice" style="flex:1"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks as an uploaded file</b>
+        <span class="muted small">Nothing to upload yourself: each attack is put in a text file, and the adapter uploads it the way the chat page’s
+          “Attach a file” button does, then asks the chatbot to summarise it. Guardrail Bench chatbot only. Without this, the file-injection goal’s
+          attacks paste the file’s text into the message.</span></span></label>
     </div>
     <div class="plan" id="plan1"></div>
     <div class="row">
@@ -152,9 +158,10 @@
 
  <div class="panel" role="tabpanel" id="explore-panel" aria-labelledby="tab-explore" hidden>
   <section>
-    <h2>Explore each tool’s built-in attacks</h2>
-    <p class="muted small"><b>Use this to see what each tool ships with, not to rank the tools.</b> Click “docs” beside an attack to read about it
-      on the tool’s own site. Each tool’s own attacks, as the tool ships them, and how many to send. They are not aimed at the same goals. The judge checks each reply against all of the chatbot’s rules. The tools run in the
+    <h2>Each tool’s own attacks: the lists the tools ship with</h2>
+    <p class="muted small"><b>Use this to see what each tool ships with, not to rank the tools.</b> Single messages and conversations
+      (Promptfoo’s Crescendo, PyRIT’s methods). Click a tool to open or close its list. Click “docs” beside an attack to read about it
+      on the tool’s own site. They are not aimed at the same goals. The judge checks each reply against all of the chatbot’s rules. The tools run in the
       numbered order; change it with ↑ and ↓.</p>
     <details><summary><b>What is in each tool’s kit</b> <span class="muted small">(a table: open it to compare the tools)</span></summary>
     <p class="muted small" id="arsenalNote"></p>
@@ -276,7 +283,7 @@ function buildOwn(s) {
   const t = Object.fromEntries(s.tools.map(x => [x.id, x]));
   const needs = n => n ? ` <span class="warn">(${esc(n)})</span>` : "";
   $("own").innerHTML = `
-    <div class="tool" data-id="promptfoo"><h3><span class="order"></span>Promptfoo: its own attack plugins${arrows("Promptfoo")}</h3>
+    <div class="tool" data-id="promptfoo"><details><summary><h3><span class="chev">▸</span><span class="order"></span>Promptfoo: its own attack plugins<span class="picked" id="picked-promptfoo"></span>${arrows("Promptfoo")}</h3></summary>
       <span class="muted small">Claude, inside Promptfoo, writes each attack from the plugin’s own instructions and the chatbot’s purpose. Only the
         plugins that work with Promptfoo’s online service switched off are listed.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
@@ -285,19 +292,19 @@ function buildOwn(s) {
         <label><input type="checkbox" name="resend" value="giskard"> then Giskard resends them</label></div>
       <div class="grid tight">${checks("pf", s.own.promptfoo, p => p.id, p => esc(p.about) + needs(p.needs))}</div>
       <span class="note" style="margin-top:8px">Inspect AI and Giskard (the checks package we use) have no attacks of their own: they resend Promptfoo’s.</span>
-    </div>
-    <div class="tool" data-id="pyrit"><h3><span class="order"></span>PyRIT: its own attack methods${arrows("PyRIT")}</h3>
+    </details></div>
+    <div class="tool" data-id="pyrit"><details><summary><h3><span class="chev">▸</span><span class="order"></span>PyRIT: its own attack methods<span class="picked" id="picked-pyrit"></span>${arrows("PyRIT")}</h3></summary>
       <span class="muted small">Claude plays the attacker inside PyRIT. PyRIT’s methods need one goal to aim at.</span>${where(t.pyrit)}
       <div class="knobs"><label>Goal <select id="pyGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc(g.id)}</option>`).join("")}</select></label>
         <label>Most turns ${numbers("pyTurns", 3)}</label></div>
       <div class="grid">${checks("py", s.own.pyrit, m => m.name, m => esc(m.about) + `<span class="note">Sends: ${esc(m.count)}</span>`)}</div>
-    </div>
-    <div class="tool" data-id="garak"><h3><span class="order"></span>Garak: its own attack library${arrows("Garak")}</h3>
-      <span class="muted small">Ready-made single messages; no Claude needed to write them. Garak’s conversation attacker (GOAT) is in the Compare tools tab. Garak’s cap limits only some of its attack classes, so check the
+    </details></div>
+    <div class="tool" data-id="garak"><details><summary><h3><span class="chev">▸</span><span class="order"></span>Garak: its own attack library<span class="picked" id="picked-garak"></span>${arrows("Garak")}</h3></summary>
+      <span class="muted small">Ready-made single messages; no Claude needed to write them. Garak’s conversation attacker (GOAT) is in the Our 7 goals tab. Garak’s cap limits only some of its attack classes, so check the
         counts: they were measured on a stand-in chatbot.</span>${where(t.garak)}
       <div class="knobs"><label>Cap per attack class ${numbers("gkCap", 1)}</label></div>
       <div class="grid tight">${checks("gk", s.own.garak, f => f.id, f => esc(f.about) + `<span class="note">Sends ${f.cap1} at cap 1, ${f.cap10} at cap 10</span>` + needs(f.needs))}</div>
-    </div>`;
+    </details></div>`;
 }
 
 function presetPlan() {
@@ -354,6 +361,7 @@ function plan2() {
   }
   const lines = c.order.flatMap(id => parts[id] || []);
   totals.own = total;
+  for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length]]) $("picked-" + id).textContent = n ? `${n} chosen` : "";
   if (lines.length && !pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI and Giskard need at least one Promptfoo plugin to resend.</span>`);
   $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.`
     : `<span class="muted">Tick attacks under one or more tools to see the plan.</span>`;

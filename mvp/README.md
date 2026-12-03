@@ -44,10 +44,10 @@ the other two tabs for larger runs.
 
 The other two tabs:
 
-1. **Compare tools (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
+1. **Our 7 goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
    press Run. Each tool card says which Python it will use.
-2. **Explore attacks (each tool's built-in attacks):** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
+2. **Each tool's own attacks (the lists the tools ship with):** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
    Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
    measured message counts), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.

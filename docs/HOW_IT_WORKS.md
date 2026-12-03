@@ -134,7 +134,7 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
 | `mvp/env_file.py` | Reads settings such as the Claude key from a `.env` file in the repository folder (kept out of git) | `.env` | nothing |
-| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): four tabs: Quick run (four ready-made runs for anyone), Results, Compare tools (the same goals), Explore attacks (each tool's own) | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
+| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): four tabs: Quick run (four ready-made runs for anyone), Results, Our 7 goals (every tool, the same goals), Each tool's own attacks | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
 | `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
 | `tests/test_general.py`, `test_general_app.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
 
