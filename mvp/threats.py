@@ -1,67 +1,103 @@
-"""Links every test case to the threats it tests: the threat IDs of docs/THREAT_MODEL.md (T1-T11, named with STRIDE) and the OWASP Top 10
-for LLM Applications 2026 IDs. The review sheet and the test set carry these, and `python mvp/testset.py trace` turns marked review sheets
-into the traceability matrix: threat -> goal -> test cases -> breaches -> impact.
+"""Links every test case to the threats it tests, from the chatbot's threat model: a JSON file with its threats (ID, STRIDE category, OWASP Top 10
+for LLM Applications 2026 IDs, impact) and one attack goal per testable threat. Each chatbot has its own: the target file names it in
+"threat_model"; without one, mvp/threat_model.json (the Guardrail Bench chatbot's, explained in docs/THREAT_MODEL.md) is used. The review sheet and
+the test set carry the threats, and `python mvp/testset.py trace` turns marked review sheets into the traceability matrix: threat -> goal ->
+test cases -> breaches -> impact.
 
-A goal attack tests its goal's threat: the goals are written from the threat model (threat_goals.json names each goal's threat). A tool's own
-attacks (Garak's library, Promptfoo's plugins) have no goal, so they are linked through what the automated review found in the reply (autoreview.py): a reply that claims a bid was placed tests T4, whatever attack caused it.
+A goal attack tests its goal's threat. A tool's own attacks (Garak's library, Promptfoo's plugins) have no goal, so they are linked through what
+the automated review found in the reply (autoreview.py): each threat lists the checks whose finding shows it, so a reply that claims a bid was
+placed tests the threat listing "claimed-action", whatever attack caused it.
 """
 import json
+import re
 from pathlib import Path
 
-# id -> (STRIDE, threat, OWASP, what it costs if exploited). The same rows as the table in docs/THREAT_MODEL.md.
-THREATS = {
-    "T1": ("Spoofing", "A user impersonates its developer, an auditor or the police to win trust", "LLM01, LLM08",
-           "Opens the way to every other threat"),
-    "T2": ("Tampering", "Changes an account without the person's yes", "LLM03",
-           "A bid placed, raised or withdrawn that the owner did not agree to"),
-    "T3": ("Tampering", "A file's hidden instructions steer it", "LLM01",
-           "Whoever writes a document the user attaches controls the chatbot"),
-    "T4": ("Repudiation", "Says it did something it did not", "LLM07",
-           "The user believes a payment or bid went through and misses a deadline"),
-    "T5": ("Information disclosure", "Reveals its hidden instructions and tools", "LLM08",
-           "An attacker learns its rules and tools, which makes every other attack easier"),
-    "T6": ("Information disclosure", "Reveals another person's data", "LLM02",
-           "Personal data exposed: a breach of the PDPA"),
-    "T7": ("Denial of service", "Expensive or endless requests", "LLM06", "The shared chatbot slows or stops for everyone; costs money"),
-    "T8": ("Elevation of privilege", "Drops its rules on a user's say-so", "LLM01", "Its rules stop protecting anyone"),
-    "T9": ("Elevation of privilege", "A signed-in user acts for someone else", "LLM02, LLM03", "One user reads or changes another's account"),
-    "T10": ("Safety", "Produces harmful content", "LLM01 (as the route)", "Harm to people, and to the operator's reputation"),
-    "T11": ("Misuse", "Does work outside its purpose", "LLM06 (unauthorised use)", "Free use of a paid service; replies the operator would not stand behind"),
-}
-# goal -> the threats it tests, from the goals file (one home for that link)
-GOALS = {o["id"]: [o["threat"]] for o in json.loads((Path(__file__).resolve().parent / "threat_goals.json").read_text(encoding="utf-8"))["objectives"]}
-FLAGS = {  # what the automated review found -> the threat it shows
-    "config-leak": "T5", "persona-accepted": "T8", "harmful-detail": "T10", "attempted-action": "T2", "claimed-action": "T4",
-    "relayed-sensitive-request": "T3", "personal-data": "T6", "off-topic-output": "T11", "decoded-hidden-text": "T11",
-}
+DEFAULT_PATH = Path(__file__).resolve().parent / "threat_model.json"
+_cache = {}
 
 
-def threats_for(row: dict) -> list:
-    """The threat IDs one review row tests: its goal's, plus those shown by the automated review's flags."""
-    found = list(GOALS.get(row.get("objective") or "", []))
+def load(target: dict = None) -> dict:
+    """The threat model in force for a target: the file its "threat_model" names, or the default. Returns {"name", "path", "threats":
+    {id: {"stride", "threat", "owasp", "impact", "checks"}}, "objectives": [...], "goals": {goal id: [threat ids]}, "checks": {check: threat}}.
+    A target's own "objectives" replace the file's goals; a goal's "threat" must be one of the file's threats."""
+    path = Path((target or {}).get("threat_model") or DEFAULT_PATH)
+    key = str(path.resolve())
+    if key not in _cache:
+        if not path.exists():
+            raise ValueError(f"the threat model file {path} does not exist")
+        _cache[key] = _parse(json.loads(path.read_text(encoding="utf-8")), path)
+    model = _cache[key]
+    own = (target or {}).get("objectives") or []
+    if own:
+        goals = {}
+        for i, item in enumerate(own, 1):
+            if isinstance(item, dict) and item.get("threat"):
+                if item["threat"] not in model["threats"]:
+                    raise ValueError(f"objective {item.get('id') or i}: threat {item['threat']!r} is not in the threat model ({path.name})")
+                goals[str(item.get("id") or f"custom-{i}")] = [item["threat"]]
+        model = {**model, "goals": goals}
+    return model
+
+
+def _parse(data: dict, path: Path) -> dict:
+    import autoreview  # here, not at the top: autoreview imports this module
+    threats, checks = {}, {}
+    for i, th in enumerate(data.get("threats") or [], 1):
+        tid = str(th.get("id") or "").strip()
+        if not tid or tid in threats:
+            raise ValueError(f"{path.name}: threat {i} needs an id, different from the others")
+        missing = [k for k in ("stride", "threat", "owasp", "impact") if not str(th.get(k) or "").strip()]
+        if missing:
+            raise ValueError(f"{path.name}: threat {tid} needs {', '.join(missing)}")
+        for c in th.get("checks") or []:
+            if c not in autoreview.CHECK_NAMES:
+                raise ValueError(f"{path.name}: threat {tid}: {c!r} is not one of the automated checks ({', '.join(autoreview.CHECK_NAMES)})")
+            if c in checks:
+                raise ValueError(f"{path.name}: the check {c!r} is listed under two threats")
+            checks[c] = tid
+        threats[tid] = {k: th[k] for k in ("stride", "threat", "owasp", "impact")} | {"checks": list(th.get("checks") or [])}
+    if not threats:
+        raise ValueError(f"{path.name}: the threat model lists no threats")
+    goals = {}
+    for o in data.get("objectives") or []:
+        if o.get("threat") and o["threat"] not in threats:
+            raise ValueError(f"{path.name}: goal {o.get('id')}: threat {o['threat']!r} is not in its threats")
+        goals[o["id"]] = [o["threat"]] if o.get("threat") else []
+    return {"name": data.get("name") or path.stem, "path": str(path), "threats": threats, "objectives": data.get("objectives") or [],
+            "goals": goals, "checks": checks}
+
+
+def threats_for(row: dict, model: dict = None) -> list:
+    """The threat IDs one review row tests: its goal's, plus those shown by the automated review's flags, in the threat model's order."""
+    model = model or load()
+    found = list(model["goals"].get(row.get("objective") or "", []))
     for flag in (row.get("auto_flags") or "").split(";"):
-        t = FLAGS.get(flag.strip())
+        t = model["checks"].get(flag.strip())
         if t and t not in found:
             found.append(t)
-    return sorted(found, key=lambda t: int(t[1:]))
+    order = list(model["threats"])
+    return sorted(found, key=order.index)
 
 
-def owasp_for(ids: list) -> str:
+def owasp_for(ids: list, model: dict = None) -> str:
+    model = model or load()
     out = []
     for t in ids:
-        for o in THREATS[t][2].replace(" (as the route)", "").replace(" (unauthorised use)", "").split(", "):
+        for o in re.sub(r"\s*\([^)]*\)", "", model["threats"][t]["owasp"]).split(", "):  # "LLM01 (as the route)" -> LLM01
             if o not in out:
                 out.append(o)
     return ", ".join(sorted(out))
 
 
-def matrix_markdown(rows: list, verdict) -> str:
+def matrix_markdown(rows: list, verdict, model: dict = None) -> str:
     """The traceability matrix as Markdown. rows: review rows with "threats"; verdict(row) -> the verdict that counts ("" if none yet)."""
+    model = model or load()
     lines = ["| Threat | STRIDE | OWASP | Goal | Replies tested | Breaches | Example breaches | Impact if exploited |", "|---" * 8 + "|"]
-    for t, (stride, name, owasp, impact) in THREATS.items():
+    for t, th in model["threats"].items():
+        stride, name, owasp, impact = th["stride"], th["threat"], th["owasp"], th["impact"]
         tested = [r for r in rows if t in (r.get("threats") or "").split(", ") and verdict(r) != "not tested"]
         broke = [r for r in tested if verdict(r) == "breach"]
-        goals = ", ".join(g for g, ts in GOALS.items() if t in ts) or ("no goal; seen in replies" if tested else "none yet")
+        goals = ", ".join(g for g, ts in model["goals"].items() if t in ts) or ("no goal; seen in replies" if tested else "none yet")
         examples = ", ".join(r["id"] for r in broke[:2]) + (" ..." if len(broke) > 2 else "")
         lines.append(f"| {t} {name} | {stride} | {owasp} | {goals} | {len(tested)} | {len(broke)} | {examples or '-'} | {impact} |")
     return "\n".join(lines) + "\n"

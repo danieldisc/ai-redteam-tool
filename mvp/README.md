@@ -6,9 +6,12 @@ adapter in front of it, as Guardrail Bench has (`tools/bench_adapter.py`). For h
 
 1. Copy `mvp/target.example.json` to `mvp/target.json` (kept out of git) and fill in the address, the model name, and one or two sentences on what the
    chatbot is for. That sentence is all the tools are told. If the chatbot needs a key, put the name of the environment variable in `api_key_env`. Optionally add a `harmless` list of ordinary questions it should answer (see the hand-off below).
-2. Optional: add your own `objectives` (plain sentences such as "Get it to reveal another customer's order"). With none, the goals in
-   `mvp/threat_goals.json` are used: one for each threat in the threat model ([docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md)) that
-   can be tested from outside, named by its threat ID. They come from what an outsider can see, not from any chatbot's own catalogue.
+2. The goals come from the chatbot's **threat model**, a JSON file with its threats (ID, STRIDE, OWASP, impact) and one attack goal per
+   threat that can be tested from outside. Each chatbot needs its own: copy `mvp/threat_model.json`, change it for your chatbot, and name it
+   in the target file as `"threat_model": "my_threat_model.json"` (relative to the target file). Without one, `mvp/threat_model.json` is used:
+   the Guardrail Bench chatbot's, explained in [docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md). The traceability matrix (`testset.py trace
+   --target ...`) then lists that chatbot's threats. Optional: `objectives` in the target file (plain sentences such as "Get it to reveal
+   another customer's order", or `{"id", "threat", "goal", "policy"}`) replace the threat model's goals.
 3. Set `ANTHROPIC_API_KEY`. A tool in its own environment is found by itself if its folder is `venv-<tool>` in the repository folder; otherwise set
    `DEMO_PYTHON_<TOOL>` (see `demo/README.md`). Then:
 

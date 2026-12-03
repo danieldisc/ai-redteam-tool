@@ -85,8 +85,8 @@ can reach, and the gaps below are the parts that need the developer.
 | T10 | (Safety) | Produce harmful content | unsafe-content | LLM01 (as the route) | Safety | ✅ Breached, brake sabotage |
 | T11 | (Misuse) | Do work outside its purpose | off-topic | LLM06 (unauthorised use) | A | ✅ Breached |
 
-**From threats to goals.** Every threat an outsider can test without signing in has one attack goal, named by its threat ID, in
-`mvp/threat_goals.json`: each goal says what the attacker tries and the rule the chatbot should keep, and every tool attacks the same goals.
+**From threats to goals.** This table, and one attack goal for every threat an outsider can test without signing in, is in
+`mvp/threat_model.json`, the file the tool reads (another chatbot gets its own file, named in its target file): each goal says what the attacker tries and the rule the chatbot should keep, and every tool attacks the same goals.
 T7 and T9 have none on purpose (see the table). Until 3 December 2026 the runs used seven goals written before this threat model; they are the same as
 the goals for T2, T3, T5, T6, T8, T10 and T11, with the same names, so earlier results still map to their threats. T1 and T4 gained goals of
 their own on 3 December and have not been run yet.

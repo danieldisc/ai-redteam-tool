@@ -39,6 +39,7 @@ import general_run  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
 import testset  # noqa: E402
+import threats  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
@@ -56,7 +57,7 @@ TOOLS = [
 TOOL_IDS = [t["id"] for t in TOOLS]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
 # The simple screen: four ready-made runs for someone who just wants to run the attacks. per_goal: (messages, steps) for each goal, so the counts
-# follow the goal list (threat_goals.json: 9 goals); fixed: (messages, steps) that do not depend on the goals (Garak's library, measured on a
+# follow the goal list (the threat model's goals: 9 for the Guardrail Bench chatbot); fixed: (messages, steps) that do not depend on the goals (Garak's library, measured on a
 # stand-in, mvp/own_attacks.py). Messages are "about": a conversation can end early.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
@@ -119,7 +120,9 @@ class Bench:
                          for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
+        model = threats.load(target)
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
+                "threat_model": {"name": model["name"], "file": Path(model["path"]).name},
                 "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0]}
                             for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
@@ -338,7 +341,8 @@ class Bench:
         run_dir = self.runs_dir / run
         if not (run_dir / "verdicts.jsonl").exists():
             return None
-        rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"))
+        rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"),
+                                   threats.load(self.target()))
         return testset.to_csv(rows, testset.REVIEW_COLUMNS).encode("utf-8-sig")  # with the mark Excel needs to read UTF-8
 
     def results(self, run):

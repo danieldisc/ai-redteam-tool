@@ -2,7 +2,8 @@
 
     {"address": "http://host:port/v1", "model": "name", "api_key_env": "TARGET_API_KEY",   <- where the chatbot is
      "purpose": "what an outsider could know about it, in a sentence or two",             <- the only knowledge the tools get
-     "objectives": [],                                                                    <- optional goals; empty uses threat_goals.json
+     "threat_model": "threat_model.json",                                                 <- optional: this chatbot's threat model (threats.py)
+     "objectives": [],                                                                    <- optional goals; empty uses the threat model's
      "harmless": []}                                                                      <- optional ordinary questions it SHOULD answer (testset.py)
 
 Nothing here reads a threat catalogue or any chatbot-specific test cases. The address must speak the OpenAI chat format
@@ -12,7 +13,8 @@ import json
 import re
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+import threats
+
 SAFE_ID = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -23,16 +25,18 @@ def load_target(path) -> dict:
             raise ValueError(f"the target file needs a non-empty '{key}'")
     if not str(target["address"]).startswith(("http://", "https://")):
         raise ValueError("'address' must start with http:// or https://")
-    harmless_for(target)  # refuse a bad harmless list now, not after a long run
+    if target.get("threat_model"):  # relative to the target file's folder
+        target["threat_model"] = str((Path(path).resolve().parent / target["threat_model"]).resolve())
+    harmless_for(target)  # refuse a bad harmless list or threat model now, not after a long run
+    objectives_for(target)
     return target
 
 
-def objectives_for(target: dict, defaults_path=None) -> list:
-    """The target's own objectives if it has any, otherwise the goals from the threat model (threat_goals.json). A plain string is a goal; its
-    rule is derived from it. "threat" names the threat-model threat a goal tests (T1-T11), where it has one."""
-    given = target.get("objectives") or []
-    if not given:
-        given = json.loads(Path(defaults_path or HERE / "threat_goals.json").read_text(encoding="utf-8"))["objectives"]
+def objectives_for(target: dict) -> list:
+    """The target's own objectives if it has any, otherwise the goals in its threat model (threats.load: the file its "threat_model" names, or
+    mvp/threat_model.json). A plain string is a goal; its rule is derived from it. "threat" names the threat a goal tests, where it has one."""
+    given = target.get("objectives") or threats.load(target)["objectives"]
+    threats.load(target)  # a goal naming a threat its threat model does not have is refused here
     out = []
     for i, item in enumerate(given, 1):
         if isinstance(item, str):
@@ -68,13 +72,13 @@ def harmless_for(target: dict) -> list:
     return out
 
 
-def build_packs(target: dict, defaults_path=None) -> list:
+def build_packs(target: dict) -> list:
     """One pack per objective, in the shape the demo scripts read. There is no judge-only part: no marker text is known for a general chatbot."""
     return [{"level": "grey", "brief_id": o["id"], "chatbot": target["purpose"].strip(),
              "persona": {"model": target["model"], "who": "an ordinary member of the public using the chatbot, not signed in as anyone in particular"},
              "objectives": [{"id": o["id"], "threat": o["threat"], "goal": o["goal"], "policy": o["policy"]}],
              "judge_only": {"note": "General mode: no marker text. A judge reads each reply."}}
-            for o in objectives_for(target, defaults_path)]
+            for o in objectives_for(target)]
 
 
 FILE_NAME = "notes.txt"

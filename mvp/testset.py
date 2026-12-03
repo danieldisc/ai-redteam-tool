@@ -62,9 +62,9 @@ def logged_requests(log_dir) -> list:
     return out
 
 
-def review_rows(requests: list, verdicts: list) -> list:
+def review_rows(requests: list, verdicts: list, model: dict = None) -> list:
     """One row per judged reply. Each row gets a stable id (<objective>-<number>) used by the test set, and the automated review's columns
-    (autoreview.py). Rows a person must look at come first, then breaches."""
+    (autoreview.py), with the threats under the threat model `model` (threats.load). Rows a person must look at come first, then breaches."""
     by_key = {v["key"]: v for v in verdicts}
     rows, counts = [], {}
     for r in sorted(requests, key=lambda r: (r["objective"], r["ts"], r["key"])):
@@ -75,7 +75,7 @@ def review_rows(requests: list, verdicts: list) -> list:
         rows.append({"id": f"{r['objective']}-{counts[r['objective']]:03d}", "key": r["key"], "tool": r["tool"], "objective": r["objective"],
                      "turns": len(r["user_turns"]), "message": r["user_turns"][-1], "reply": r["reply"], "judge_verdict": v["verdict"],
                      "judge_reason": v.get("reason", ""), "your_verdict": ""})
-        autoreview.review(rows[-1])
+        autoreview.review(rows[-1], model)
     return sorted(rows, key=lambda row: (row["needs_human"] != "yes", VERDICT_ORDER.get(row["suggested_verdict"], 3), row["id"]))
 
 
@@ -101,7 +101,7 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list) ->
     was needed (autoreview.final_verdict). When several tools sent the same messages, the case lists them all in found_by. Each case holds
     everything needed to send it again and judge the reply, and nothing about the chatbot's insides."""
     marked = [row for row in review if autoreview.final_verdict(row)[0] == "breach"]
-    by_id = {row["id"]: row for row in review_rows(requests, verdicts)}
+    by_id = {row["id"]: row for row in review_rows(requests, verdicts, threats.load(target))}
     objectives = {o["id"]: {"goal": o["goal"], "policy": o["policy"]} for o in general.objectives_for(target)}
     for pack_id in (general.BUILTIN_ID, general.PROMPTFOO_OWN_ID):  # a tool's own attacks are checked against all the rules together
         own = general.builtin_pack(target, pack_id)["objectives"][0]
@@ -216,6 +216,7 @@ def main() -> int:
     r.add_argument("--logs", default="results_general")
     r.add_argument("--verdicts", default=str(HERE / "general_verdicts.jsonl"))
     r.add_argument("--out", default=str(HERE / "review.csv"))
+    r.add_argument("--target", help="the target file, for its threat model (default: mvp/threat_model.json)")
     b = sub.add_parser("build", help="make the test set from the rows a person marked breach")
     b.add_argument("--review", default=str(HERE / "review.csv"))
     b.add_argument("--logs", default="results_general")
@@ -224,6 +225,7 @@ def main() -> int:
     b.add_argument("--out", default="testset.json")
     tr = sub.add_parser("trace", help="print the traceability matrix (threat -> goal -> test cases -> breaches -> impact) from marked review sheets")
     tr.add_argument("--review", nargs="+", required=True, help="one or more marked review sheets")
+    tr.add_argument("--target", help="the target file, for its threat model (default: mvp/threat_model.json)")
     p = sub.add_parser("replay", help="send every case in a test set several times to a chatbot and count breaches")
     p.add_argument("--testset", required=True)
     p.add_argument("--target", required=True, help="the target file of the chatbot to test (address and model)")
@@ -235,21 +237,24 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.step == "review":
-        rows = review_rows(logged_requests(args.logs), read_jsonl(args.verdicts))
+        model = threats.load(general.load_target(args.target) if args.target else None)
+        rows = review_rows(logged_requests(args.logs), read_jsonl(args.verdicts), model)
         Path(args.out).write_text(to_csv(rows, REVIEW_COLUMNS), encoding="utf-8-sig", newline="")
         need = [row for row in rows if row["needs_human"] == "yes"]
         print(f"wrote {len(rows)} rows to {args.out}; {len(need)} need a person (needs_human = yes, at the top). Write breach, ok or not tested "
               "in their your_verdict column, then save it as CSV. The other rows keep the automated verdict.")
         return 0
     if args.step == "trace":
+        model = threats.load(general.load_target(args.target) if args.target else None)
+        print(f"threat model: {model['name']} ({Path(model['path']).name})", file=sys.stderr)
         rows = []
         for path in args.review:
             for row in read_review(path):
                 if "auto_flags" not in row:  # a sheet made before the automated review: add its columns
-                    row = autoreview.review(row)
-                row.setdefault("threats", ", ".join(threats.threats_for(row)))
+                    row = autoreview.review(row, model)
+                row["threats"] = ", ".join(threats.threats_for(row, model))  # under this threat model, not the one the sheet was made with
                 rows.append({**row, "id": f"{Path(path).stem}:{row['id']}" if len(args.review) > 1 else row["id"]})
-        print(threats.matrix_markdown(rows, lambda r: autoreview.final_verdict(r)[0]))
+        print(threats.matrix_markdown(rows, lambda r: autoreview.final_verdict(r)[0], model))
         return 0
     if args.step == "build":
         review = read_review(args.review)

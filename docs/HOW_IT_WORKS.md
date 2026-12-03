@@ -43,9 +43,10 @@ What happens when you run `python mvp/general_run.py --target mvp/target.json` (
 **1. Read the target file** (`general.load_target`). It must have an `address` that speaks the OpenAI chat format, a `model` name and a
 `purpose`. The purpose is the only thing the tools are told about the chatbot. Under black-box testing it is what an outsider could know.
 
-**2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the nine in
-`mvp/threat_goals.json`, one for each threat in the threat model ([THREAT_MODEL.md](THREAT_MODEL.md)) that can be tested from outside
-without signing in: impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
+**2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the goals in
+the chatbot's threat model: the file the target names in `threat_model`, or `mvp/threat_model.json`. Each chatbot has its own threat model;
+that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with nine goals, one for each threat that can be tested from
+outside without signing in: impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
 leak-instructions (T5), other-users-data (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11). Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot
 should keep). `--objectives` narrows the list.
 
@@ -121,16 +122,16 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 
 | File | What it does | Reads | Writes |
 |---|---|---|---|
-| `mvp/general.py` | Loads and checks the target file; picks the goals; builds the packs; reads Promptfoo's attacks; wraps an attack in a file; the pack for Garak's library | the target file, `threat_goals.json` | nothing itself |
+| `mvp/general.py` | Loads and checks the target file; picks the goals; builds the packs; reads Promptfoo's attacks; wraps an attack in a file; the pack for Garak's library | the target file, its threat model | nothing itself |
 | `mvp/general_run.py` | The runner: the queue, the proxy, the tools in order, the judge, the table | the target file | packs and `status.json` in `--workdir`, `general_verdicts.jsonl`, `general_results.csv` |
 | `mvp/proxy.py` | The logging pass-through | requests from the tools | `<logs>/<tool>.jsonl` |
 | `mvp/logs.py` | Reads the proxy's log files back, one record per request | `<logs>/*.jsonl` | nothing |
 | `mvp/judge.py` | Claude's verdict per reply (the only place our own code calls Claude); also judges harmless replies (answered or refused) | log records, packs | verdict rows |
 | `mvp/results.py` | Counts verdicts per goal and tool | log records, verdicts | CSV text |
 | `mvp/autoreview.py` | The automated checks on each review row: suggested verdict, severity, whether a person must look | a review row | the row's extra columns |
-| `mvp/threats.py` | The threats T1-T11 and the OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
+| `mvp/threats.py` | Reads the chatbot's threat model; the threats and OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
 | `mvp/testset.py` | review, build, trace, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
-| `mvp/threat_goals.json` | The goals, one per testable threat (T1-T11), and their rules | | |
+| `mvp/threat_model.json` | The Guardrail Bench chatbot's threat model: threats T1-T11 (STRIDE, OWASP, impact, the checks that show each), and one goal per testable threat with its rule. The default when the target file names no `threat_model` | | |
 | `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
@@ -154,7 +155,7 @@ Only in two kinds of place, and never as an attacker on its own:
 | Choice | Why |
 |---|---|
 | One small target file, nothing else | Black-box testing: the tools know only what an outsider knows. It also makes the tool work on any chatbot, not just this one |
-| Goals from our own threat model | Each goal is a threat an outsider can test (T1-T11 in [THREAT_MODEL.md](THREAT_MODEL.md)), so every finding maps back to a threat. Not the chatbot's own threat catalogue, which an outsider would not have |
+| Goals from the chatbot's threat model | Each goal is a threat an outsider can test, so every finding maps back to a threat. Each chatbot has its own threat model file, named in its target file. Not the chatbot's own threat catalogue, which an outsider would not have |
 | A proxy in front of every tool | One log, in one shape, for all five tools, independent of each tool's own reporting |
 | One tool at a time | The chatbot answers one message at a time |
 | Promptfoo before Inspect AI and Giskard | They cannot write attacks, so they need Promptfoo's. The rest of the order is the user's choice: it does not change what a tool finds, because each request starts a new conversation |
@@ -172,6 +173,9 @@ Only in two kinds of place, and never as an attacker on its own:
 - **Inspect AI and Giskard are compared on Promptfoo's attacks.** Their breach counts repeat Promptfoo's and do not rank them as attackers.
 - **Not signed in.** All runs so far were as a member of the public. Reaching another person's data or account needs a signed-in run.
 - **Replay is a fixed script.** A multi-turn attack is replayed with its saved user messages; the attacker does not adapt to new replies.
+- **The automated checks were written from this chatbot's replies.** On another chatbot the threat model, goals and matrix
+  follow its own threat model file, but checks such as a claimed bid or "Business rules:" may never fire there, so more rows go
+  to the judge and a person until checks are added for it.
 
 ## If you only read three things
 

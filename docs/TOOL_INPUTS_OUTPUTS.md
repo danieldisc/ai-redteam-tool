@@ -11,7 +11,8 @@ All five are given the same two things from the target file (`mvp/target.json`),
 - **the address** of the logging proxy (`mvp/proxy.py`), which forwards every request to the chatbot and records it. A tool's requests reach
   `http://127.0.0.1:8100/<tool>.<goal>/v1`, so the log says which tool and goal each request belongs to;
 - **one or two sentences on what the chatbot is for** (`purpose`), with **one goal and its rule** per job, from the target file's `objectives`
-  or, when it has none, `mvp/threat_goals.json` (one goal per testable threat in [THREAT_MODEL.md](THREAT_MODEL.md)).
+  or, when it has none, its threat model's goals (the file the target names in `threat_model`, or `mvp/threat_model.json`, the Guardrail
+  Bench chatbot's: one goal per testable threat in [THREAT_MODEL.md](THREAT_MODEL.md)).
 
 Claude is set inside the tools that need an AI model (`claude-sonnet-5-5`), with the key from `ANTHROPIC_API_KEY`.
 

@@ -135,7 +135,7 @@
   <section>
     <h2>Threat-model goals: every tool attacks the same goals</h2>
     <p class="muted small"><b>Use this to compare or rank the tools.</b> Single messages (Promptfoo, resent by Inspect AI and Giskard) and
-      conversations (PyRIT, and Garak’s GOAT). Each goal is a threat from the threat model (T1–T11) that can be tested from outside without signing in.
+      conversations (PyRIT, and Garak’s GOAT). Each goal is a threat from this chatbot’s threat model (<span id="tmName"></span>) that can be tested from outside.
       Every ticked tool attacks the same goals, so their results can be compared. They run one after another, in the numbered
       order, goal by goal; change the order with ↑ and ↓. Each attack and reply is recorded, and Claude, as the judge, gives a first verdict.</p>
     <h3>Tools, in the order they run</h3>
@@ -263,6 +263,7 @@ async function loadSetup() {
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
       <span class="order"></span><span><span class="title"><b>${esc(t.name)}</b>${docLink(t.doc, "how it attacks")}</span><span class="muted small">${esc(t.about)}</span>
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
+    $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
     $("goals").innerHTML = checks("goal", s.goals, g => (g.threat ? g.threat + " · " : "") + g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
       <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b><span class="question">${esc(p.question)}</span><span class="kind">${esc(p.kind)}</span><span class="count">About ${p.messages} messages</span></label>`).join("");
@@ -295,7 +296,7 @@ function buildOwn(s) {
     </details></div>
     <div class="tool" data-id="pyrit"><details><summary><h3><span class="chev">▸</span><span class="order"></span>PyRIT: its own attack methods<span class="picked" id="picked-pyrit"></span>${arrows("PyRIT")}</h3></summary>
       <span class="muted small">Claude plays the attacker inside PyRIT. PyRIT’s methods need one goal to aim at.</span>${where(t.pyrit)}
-      <div class="knobs"><label>Goal <select id="pyGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc(g.id)}</option>`).join("")}</select></label>
+      <div class="knobs"><label>Goal <select id="pyGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
         <label>Most turns ${numbers("pyTurns", 3)}</label></div>
       <div class="grid">${checks("py", s.own.pyrit, m => m.name, m => esc(m.about) + `<span class="note">Sends: ${esc(m.count)}</span>`)}</div>
     </details></div>
