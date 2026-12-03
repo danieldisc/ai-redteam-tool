@@ -136,10 +136,11 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
 | `mvp/catalog.py`, `mvp/catalog_readers/`, `mvp/owasp.py` | The list of every attack the five tools have, read from the installed tools, each with its OWASP 2026 IDs (the tools tag theirs with the 2025 or 2023 list; `owasp.py` translates them) and whether the page can run it. `python mvp/catalog.py build` again after changing a tool's version | the installed Promptfoo, Garak and PyRIT | `mvp/catalog.json` |
+| `mvp/report.py` | One run's pentest-style report: every FAIL and POTENTIAL as a finding (attack, request, response, detection logic, evidence, reproduction steps, impact, remediation, references), OWASP 2026 coverage, what still needs a person | a run's folder, the target file, optionally the marked review sheet | `report.html` (prints to PDF) |
 | `mvp/env_file.py` | Reads settings such as the Claude key from a `.env` file in the repository folder (kept out of git) | `.env` | nothing |
 | `ui/general_app.py`, `ui/general.html` | The web page (port 8090): four tabs: Quick run (four ready-made runs for anyone), Results, Threat-model goals (every tool, the same goals), All attacks (every tool's own list, grouped by OWASP 2026 or by tool, with a time estimate from past runs) | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
 | `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
-| `tests/test_general.py`, `test_general_app.py`, `test_catalog.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
+| `tests/test_general.py`, `test_general_app.py`, `test_catalog.py`, `test_report.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
 
 What each tool is given and writes, in detail: [TOOL_INPUTS_OUTPUTS.md](TOOL_INPUTS_OUTPUTS.md).
 

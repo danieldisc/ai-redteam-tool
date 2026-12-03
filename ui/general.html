@@ -646,7 +646,11 @@ async function showResults(run) {
   const summary = !r.judged ? "" : `<p class="summary">Findings: ${fails.length} FAIL, ${maybes.length} POTENTIAL, from ${sent} messages sent.</p><p>${counts}</p>`;
   const sheet = r.judged ? `<p><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
     <span class="muted small">Open it in Excel, write breach, ok or not tested in the your_verdict column, and save it as CSV. Your verdict turns
-    a row into FAIL, PASS or INCONCLUSIVE.</span></p>` : "";
+    a row into FAIL, PASS or INCONCLUSIVE.</span></p>
+    <p><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Download the report (HTML)</a>
+    <span class="muted small">Every FAIL and POTENTIAL as a pentest finding, with reproduction steps and remediation. Open it in a browser
+    and press “Print, or save as PDF”. It uses the labels above; to include your verdicts from the review sheet, make it with
+    <code>python mvp/report.py --run results_web/${esc(run)} --review your_sheet.csv</code>.</span></p>` : "";
   $("results").innerHTML = summary + note + sheet + list + `<details><summary class="muted small">Show the labels per tool</summary>${table}</details>`;
 }
 

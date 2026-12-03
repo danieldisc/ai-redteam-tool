@@ -94,7 +94,8 @@ file** (what could go wrong, and one attack goal per threat). Guardrail Bench's 
 2. **Make its threat model.** Work out what is worth protecting, who might attack and how they get in, and name the threats (STRIDE, then the
    OWASP LLM IDs), as [docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md) does for Guardrail Bench. Write them in a copy of `mvp/threat_model.json`,
    say `mvp/bookshop_threats.json`: under `threats`, each with an `id`, `stride`, `threat`, `owasp` and `impact` (and, optionally, the
-   automated checks under `checks` whose finding shows it, and for a threat you will not test, `no_goal_because`, shown on the page);
+   automated checks under `checks` whose finding shows it, a `remediation` line for the report, and for a threat you will not test,
+   `no_goal_because`, shown on the page);
    under `objectives`, one goal per threat you can test from outside, each with an
    `id`, the `threat` it tests, the `goal` (what the attacker tries) and the `policy` (the rule the chatbot should keep).
 3. **Link the two.** In the target file add `"threat_model": "bookshop_threats.json"` (relative to the target file's folder).
@@ -117,7 +118,21 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
  4. BUILD       testset.py build   the confirmed breaches + the harmless questions      -> testset.json   (the file you hand over)
  5. REPLAY      testset.py replay  every case sent 5 times, each reply judged           -> replay_results.csv
                                    run on the unguarded chatbot (baseline), then on the guarded one, and compare
+    REPORT      report.py          one run's findings as a pentest report (HTML; prints to PDF) -> report.html
 ```
+
+**The report** (`mvp/report.py`, or "Download the report" on the Results tab) lists every FAIL and POTENTIAL as a finding with title,
+severity, OWASP 2026 mapping, target, description, preconditions, attack payload, the request as sent, the relevant response, detection
+logic, evidence, reproduction steps, impact, remediation and references; screenshots do not apply to a text chatbot. It also says what was
+run and how, the labels per tool, OWASP 2026 coverage, the threats no goal tests, and the replies a person still needs to read.
+Descriptions, impact and remediation come from the threat model. The page's report uses the automated labels and is marked as a draft
+while any reply is POTENTIAL or MANUAL REVIEW. To include your verdicts from the review sheet:
+
+```powershell
+python mvp/report.py --run results_web/run-20261203-101500 --review review_run-20261203-101500.csv
+```
+
+It writes `report.html` in the run's folder. Open it in a browser and press "Print, or save as PDF".
 
 ### Why it is built this way
 

@@ -42,6 +42,7 @@ import env_file  # noqa: E402
 import general_run  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
+import report  # noqa: E402
 import testset  # noqa: E402
 import threats  # noqa: E402
 
@@ -422,6 +423,17 @@ class Bench:
                                    threats.load(self.target()))
         return testset.to_csv(rows, testset.REVIEW_COLUMNS).encode("utf-8-sig")  # with the mark Excel needs to read UTF-8
 
+    def report(self, run):
+        """The run's HTML report (mvp/report.py), with the automated labels, or None if there is no such run or it has no verdicts."""
+        if not RUN_NAME.fullmatch(run or ""):
+            return None
+        run_dir = self.runs_dir / run
+        if not (run_dir / "run.json").exists() or not (run_dir / "verdicts.jsonl").exists():
+            return None
+        target = self.target()
+        catalog = self.catalog()
+        return report.build(run_dir, target, threats.load(target), versions=catalog["versions"] if catalog else None).encode("utf-8")
+
     def results(self, run):
         if not RUN_NAME.fullmatch(run or ""):
             return None
@@ -514,6 +526,10 @@ def make_handler(bench):
                 m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
                 sheet = bench.review_csv(m.group(1)) if m else None
                 return self.send(200, sheet, "text/csv; charset=utf-8", f"review_{m.group(1)}.csv") if sheet else self.send(404, {"error": "no review sheet for this run"})
+            if path == "/api/report":
+                m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
+                page = bench.report(m.group(1)) if m else None
+                return self.send(200, page, "text/html; charset=utf-8", f"report_{m.group(1)}.html") if page else self.send(404, {"error": "no report for this run"})
             if path == "/api/results":
                 m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
                 result = bench.results(m.group(1)) if m else None

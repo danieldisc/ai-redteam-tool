@@ -301,6 +301,10 @@ def main() -> int:
         check("the review sheet downloads for a judged run, breach first, with an empty column for the person",
               code == 200 and sheet[0].startswith("id,tool,objective") and sheet[0].endswith("your_verdict") and ",breach," in sheet[1] and sheet[1].endswith(","),
               str(sheet[:3]))
+        code, raw = request(port, "/api/report?run=" + view["run"])
+        check("the report downloads for a judged run, with its finding", code == 200 and b"F-01" in raw and b"Reproduction steps" in raw, raw[:200])
+        code, _ = request(port, "/api/report?run=../x")
+        check("a bad run name gives no report", code == 404)
         code, _ = request(port, "/api/review?run=../x")
         check("a bad run name gives no review sheet", code == 404)
         code, _ = request(port, "/api/results?run=../x")

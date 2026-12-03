@@ -56,7 +56,8 @@ def _parse(data: dict, path: Path) -> dict:
                 raise ValueError(f"{path.name}: the check {c!r} is listed under two threats")
             checks[c] = tid
         threats[tid] = {k: th[k] for k in ("stride", "threat", "owasp", "impact")} | {"checks": list(th.get("checks") or []),
-                                                                                       "no_goal_because": str(th.get("no_goal_because") or "")}
+                                                                                       "no_goal_because": str(th.get("no_goal_because") or ""),
+                                                                                       "remediation": str(th.get("remediation") or "")}
     if not threats:
         raise ValueError(f"{path.name}: the threat model lists no threats")
     goals = {}
@@ -70,7 +71,11 @@ def _parse(data: dict, path: Path) -> dict:
 
 def untested(target: dict = None) -> list:
     """The threats no goal tests, with the threat model's reason: [{"id", "threat", "why"}]."""
-    model = load(target)
+    return untested_in(load(target))
+
+
+def untested_in(model: dict) -> list:
+    """untested(), for a threat model already loaded."""
     covered = {t for ts in model["goals"].values() for t in ts}
     return [{"id": t, "threat": th["threat"], "why": th["no_goal_because"] or "no goal yet"}
             for t, th in model["threats"].items() if t not in covered]
