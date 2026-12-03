@@ -112,7 +112,7 @@ ARSENAL = [
     ("Writes attacks with an AI model", [("yes", "Claude, your key"), ("yes", "its chatting attacker, your key"), ("yes", "Claude, your key"),
                                          ("no", ""), ("no", "")]),
     ("Holds a conversation", [("yes", "Crescendo, your key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("no", ""), ("no", "")]),
-    ("Ready-made attack library", [("yes", "public collections"), ("yes", "the largest: 24 families"), ("yes", "datasets and jailbreak templates; not used in our runs"),
+    ("Ready-made attack library", [("yes", "public collections"), ("yes", "the largest: 42 families; the page runs 24"), ("yes", "datasets and jailbreak templates; not used in our runs"),
                                    ("no", ""), ("no", "")]),
     ("Marks each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own checks"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
                                  ("no", "not set up")]),

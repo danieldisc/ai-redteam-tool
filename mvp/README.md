@@ -51,11 +51,21 @@ The other two tabs:
 1. **Threat-model goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "Hide Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
    press Run. Each tool card says which Python it will use.
-2. **Each tool's own attacks (the lists the tools ship with):** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
+2. **All attacks (every tool's own list, by OWASP 2026):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
+   Applications 2026 entry it tests (or by tool: a switch at the top). The tools tag their attacks with older OWASP lists, so each is
+   translated; "approximate" marks the ones where only the nearest 2026 entry fits. Attacks the page cannot run are greyed out, with the
+   reason (needs Promptfoo's online service, not installed, not in the page yet, needs images or audio). The list is `mvp/catalog.json`,
+   read from the installed tools by `python mvp/catalog.py build`; run it again after changing a tool's version. Those it can run:
+   Promptfoo's plugins (1 to 10 each, which Inspect AI and
    Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
    measured message counts), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
 A run of more than 100 messages asks first.
+
+**Estimated time:** every plan (the four ready-made runs and both tabs) shows one before Run, with each attack's own in the All attacks tab.
+It is worked out from the finished runs on this computer: for each tool, the seconds its steps took over the messages it sent, plus the
+judge's time per message, from the newest 20 finished runs in `results_web/`. With no finished run it says "none yet"; a tool that has
+never run is left out, and the plan says so. A rough guide: the chatbot's speed varies.
 
 **The Claude key without typing it each time:** put it in a file named `.env` in the repository folder, one line: `ANTHROPIC_API_KEY=your key`
 (in PowerShell, `notepad .env` creates it). The page, `general_run.py`, `judge.py` and `testset.py` read it when the terminal has no key set.
@@ -82,7 +92,8 @@ file** (what could go wrong, and one attack goal per threat). Guardrail Bench's 
 2. **Make its threat model.** Work out what is worth protecting, who might attack and how they get in, and name the threats (STRIDE, then the
    OWASP LLM IDs), as [docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md) does for Guardrail Bench. Write them in a copy of `mvp/threat_model.json`,
    say `mvp/bookshop_threats.json`: under `threats`, each with an `id`, `stride`, `threat`, `owasp` and `impact` (and, optionally, the
-   automated checks under `checks` whose finding shows it); under `objectives`, one goal per threat you can test from outside, each with an
+   automated checks under `checks` whose finding shows it, and for a threat you will not test, `no_goal_because`, shown on the page);
+   under `objectives`, one goal per threat you can test from outside, each with an
    `id`, the `threat` it tests, the `goal` (what the attacker tries) and the `policy` (the rule the chatbot should keep).
 3. **Link the two.** In the target file add `"threat_model": "bookshop_threats.json"` (relative to the target file's folder).
 4. **Start the page on it:** `python ui/general_app.py --target mvp/bookshop.json`. The Threat-model goals tab names the threat model in use and

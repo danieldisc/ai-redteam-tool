@@ -12,7 +12,7 @@ What it does, in order:
 A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY (in the terminal, or in a .env file). Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
 if set, otherwise venv-<tool> in the repository folder if it exists, otherwise the Python running this file.
 
-Each tool's own attacks, instead of the goals (the web page's "What each tool can do on its own"; the choices are listed in mvp/own_attacks.py):
+Each tool's own attacks, instead of the goals (the web page's "All attacks" tab; the choices are listed in mvp/own_attacks.py):
     --promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3     Promptfoo's own plugins, once; Inspect AI and Giskard resend them
     --garak-spec probes.encoding --garak-cap 2                                   Garak's own library, once
     --pyrit-methods crescendo skeleton_key --pyrit-turns 5 --objectives leak-instructions    PyRIT's own attack methods, on each goal

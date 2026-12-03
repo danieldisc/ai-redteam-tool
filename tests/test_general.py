@@ -367,6 +367,9 @@ def main() -> int:
         tm = json.loads((tmp / "other" / "tm.json").read_text(encoding="utf-8"))
         (tmp / "other" / "tm.json").write_text(json.dumps({**tm, "name": "Bookshop bot v2"}), encoding="utf-8")
         os.utime(tmp / "other" / "tm.json", ns=(time.time_ns() + 10**9, time.time_ns() + 10**9))
+        check("the threats with no goal are listed with the threat model's reason", [(u["id"], u["why"]) for u in threats.untested()] == [
+            ("T7", "it would overload the shared chatbot; it needs the developer's agreement"), ("T9", "it needs a signed-in run")]
+              and [u["id"] for u in threats.untested(other)] == ["B2"] and threats.untested(other)[0]["why"] == "no goal yet")
         check("an edited threat model file is read again", threats.load(other)["name"] == "Bookshop bot v2")
         check("its own objectives can name its threats", [o["threat"] for o in general.objectives_for(
             {**other, "objectives": [{"id": "x", "threat": "B2", "goal": "g"}]})] == ["B2"])

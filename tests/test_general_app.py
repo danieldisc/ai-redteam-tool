@@ -87,6 +87,45 @@ def request(port, path, body=None, origin=None):
         return exc.code, exc.read()
 
 
+def fake_finished_run(runs, name, started, finished, steps, logs, status="finished"):
+    run_dir = runs / name
+    (run_dir / "logs").mkdir(parents=True)
+    (run_dir / "run.json").write_text(json.dumps({"run": name, "status": status, "started": started, "finished": finished, "tools": [], "goals": []}),
+                                      encoding="utf-8")
+    (run_dir / "progress.log").write_text("".join(f"{t:<10} {g:<40} done    {s} s\n" for t, g, s in steps), encoding="utf-8")
+    for tool, n in logs.items():
+        (run_dir / "logs" / f"{tool}.jsonl").write_text("".join(json.dumps({"tool": tool, "outcome": "replied"}) + "\n" for _ in range(n)),
+                                                       encoding="utf-8")
+
+
+def check_estimate(tmp, target):
+    """The time estimate shown before Run: seconds per message from past finished runs, per tool, and the judge's share."""
+    runs = tmp / "runs-estimate"
+    bench = general_app.Bench(target, runs)
+    check("with no past run there is no estimate", bench.speeds() == {"runs": 0, "judge": None, "tools": {}}, str(bench.speeds()))
+    # 10 Promptfoo messages in 20 s and 4 PyRIT messages in 20 s; the run took 54 s, so the judge took 14 s for 14 messages
+    fake_finished_run(runs, "run-20261201-100000", "2026-12-01T10:00:00", "2026-12-01T10:00:54",
+                      [("promptfoo", "leak-instructions", 12), ("promptfoo", "off-topic", 8), ("pyrit-crescendo", "off-topic", 20)],
+                      {"promptfoo": 10, "pyrit-crescendo": 4})
+    fake_finished_run(runs, "run-20261201-110000", "2026-12-01T11:00:00", "2026-12-01T11:09:00", [("garak", "garak-builtin", 500)],
+                      {"garak": 50}, status="stopped")
+    (runs / "run-20261201-120000" / "logs").mkdir(parents=True)
+    (runs / "run-20261201-120000" / "run.json").write_text(json.dumps({"run": "run-20261201-120000", "status": "finished", "started": "x",
+                                                                       "finished": "y"}), encoding="utf-8")
+    speeds = bench.speeds()
+    check("per tool: its steps' seconds over the messages it sent", speeds["tools"] == {"promptfoo": 2.0, "pyrit": 5.0}, str(speeds))
+    check("the judge: the rest of the run's time over all its messages", speeds["judge"] == 1.0, str(speeds))
+    check("a stopped run and a run with broken times are left out", speeds["runs"] == 1 and "garak" not in speeds["tools"], str(speeds))
+    split = bench.preset_split("everything")
+    check("a ready-made run's messages are shared between its tools, with Garak's library on its own",
+          split["garak"] == general_app.PRESETS["everything"]["fixed"][0] and split["promptfoo"] == split["pyrit"]
+          and sum(split.values()) == bench.preset_counts("everything")[0], str(split))
+    check("each goal names its threat's OWASP 2026 IDs", next(g for g in bench.goals() if g["id"] == "leak-instructions")["owasp"] == ["LLM08"],
+          str(bench.goals()[:2]))
+    cat = bench.catalog()
+    check("the page gets the list of all attacks", cat is not None and len(cat["entries"]) > 400 and set(cat["entries"][0]) == set(general_app.CATALOG_FIELDS))
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -270,6 +309,7 @@ def main() -> int:
         check("a bad choice over the API gives its message", code == 400 and json.loads(raw)["error"] == "Tick at least one tool.", raw.decode())
         server.shutdown()
         server.server_close()
+        check_estimate(tmp, target)
     if FAILED:
         print(f"\n{len(FAILED)} failed")
         return 1

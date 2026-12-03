@@ -5,11 +5,13 @@
 
 Set ANTHROPIC_API_KEY in the terminal first (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
-Four tabs (Quick run, Results, Threat-model goals, Each tool's own attacks). Quick run holds four ready-made runs; starting any run opens Results.
+Four tabs (Quick run, Results, Threat-model goals, All attacks). Quick run holds four ready-made runs; starting any run opens Results.
   1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
-  2. Explore each tool's built-in attacks: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The
-     choices come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range, not a fair ranking.
+  2. All attacks: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026 or by tool; the ones this page cannot run are
+     greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
+     not a fair ranking.
+Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
   3. Results: per tool, the attacks sent, the breaches Claude (as the judge) found and the hit rate, and a list of those breaches.
 The judge's verdicts are a first check: confirm them in the review sheet (mvp/testset.py review) before quoting them.
 
@@ -74,6 +76,10 @@ PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN
 CHECKERS = ("giskard", "inspect")
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
 STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped) +\d+ s$")
+STEP_TIME = re.compile(r"^([a-z]+)(?:-\S+)? +\S+ +(?:done|failed|skipped) +(\d+) s$")
+CATALOG = ROOT / "mvp" / "catalog.json"
+CATALOG_FIELDS = ("tool", "kind", "id", "name", "about", "owasp", "owasp_source", "owasp_exact", "status", "multi_turn", "note", "doc", "run")
+SPEED_RUNS = 20  # the time estimate uses the newest finished runs, up to this many
 
 
 class Bench:
@@ -90,7 +96,11 @@ class Bench:
         return general.load_target(self.target_path)
 
     def goals(self):
-        return [{"id": o["id"], "goal": o["goal"], "threat": o["threat"] or ""} for o in general.objectives_for(self.target())]
+        target = self.target()
+        model = threats.load(target)
+        def owasp(threat):  # the OWASP 2026 IDs of the goal's threat, without the notes in brackets
+            return sorted(set(re.findall(r"LLM\d\d", str(model["threats"].get(threat, {}).get("owasp", ""))))) if threat else []
+        return [{"id": o["id"], "goal": o["goal"], "threat": o["threat"] or "", "owasp": owasp(o["threat"])} for o in general.objectives_for(target)]
 
     def preset_counts(self, preset):
         """(about how many messages, how many steps) a ready-made run has with this target's goals."""
@@ -122,13 +132,77 @@ class Bench:
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         model = threats.load(target)
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
-                "threat_model": {"name": model["name"], "file": Path(model["path"]).name},
-                "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0]}
-                            for k, v in PRESETS.items()],
+                "threat_model": {"name": model["name"], "file": Path(model["path"]).name, "untested": threats.untested(target)},
+                "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0],
+                             "split": self.preset_split(k)} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
+                "catalog": self.catalog(), "speeds": self.speeds(),
                 "chatbot_up": self.chatbot_up(target), "key_set": bool(os.environ.get("ANTHROPIC_API_KEY")), "job": self.job_view()}
+
+    def preset_split(self, preset):
+        """{tool: about how many messages} for a ready-made run, for the time estimate. Garak's library part is the fixed count; the
+        per-goal messages are shared evenly between the tools that work on the goals."""
+        p, n = PRESETS[preset], len(self.goals())
+        per_goal = [t for t in p["tools"] if not (t == "garak" and p.get("garak"))]
+        out = {t: p["per_goal"][0] * n / len(per_goal) for t in per_goal} if per_goal else {}
+        if p.get("garak"):
+            out["garak"] = p["fixed"][0]
+        return {t: round(v) for t, v in out.items()}
+
+    @staticmethod
+    def catalog():
+        """Every attack the five tools have, grouped by OWASP 2026 (mvp/catalog.json, made by mvp/catalog.py build), or None if it has not
+        been built."""
+        if not CATALOG.exists():
+            return None
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        return {"versions": data["versions"], "owasp": data["owasp"],
+                "entries": [{f: e.get(f) for f in CATALOG_FIELDS} for e in data["entries"]]}
+
+    @staticmethod
+    def _run_times(run_dir, job):
+        """({tool: seconds its steps took}, {tool: messages it sent}, the run's seconds from start to finish) for one finished run."""
+        steps, sent = {}, {}
+        log = run_dir / "progress.log"
+        for line in (log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []):
+            m = STEP_TIME.match(line.strip())
+            if m:
+                steps[m.group(1)] = steps.get(m.group(1), 0) + int(m.group(2))
+        for path in sorted((run_dir / "logs").glob("*.jsonl")):
+            for row in testset.read_jsonl(path):
+                tool = str(row.get("tool") or path.stem).split("-")[0]
+                sent[tool] = sent.get(tool, 0) + 1
+        wall = (datetime.fromisoformat(job["finished"]) - datetime.fromisoformat(job["started"])).total_seconds()
+        return steps, sent, wall
+
+    def speeds(self):
+        """How long past runs on this computer took per message, for the time estimate shown before Run. For each tool: the seconds its
+        steps took (general_run.py's step lines in progress.log) over the messages it sent (the proxy's logs). The judge: the rest of the run's
+        time, over all the messages. Only finished runs count, the newest SPEED_RUNS of them. A tool with no past run is left out."""
+        seconds, messages, judge_s, judge_n, used = {}, {}, 0.0, 0, 0
+        for job in self.runs():
+            if used >= SPEED_RUNS:
+                break
+            if job.get("status") != "finished" or not job.get("finished"):
+                continue
+            try:  # a run folder with a broken file is left out of the estimate, not an error on the page
+                steps, sent, wall = self._run_times(self.runs_dir / job["run"], job)
+            except (OSError, ValueError, KeyError):
+                continue
+            total = sum(sent.values())
+            if not total:
+                continue
+            used += 1
+            for tool, n in sent.items():
+                if tool in steps:
+                    seconds[tool] = seconds.get(tool, 0) + steps[tool]
+                    messages[tool] = messages.get(tool, 0) + n
+            judge_s += max(0.0, wall - sum(steps.values()))
+            judge_n += total
+        return {"runs": used, "judge": round(judge_s / judge_n, 2) if judge_n else None,
+                "tools": {t: round(seconds[t] / messages[t], 2) for t in sorted(messages)}}
 
     # ---------- running ----------
     def check_choice(self, tools, goals):

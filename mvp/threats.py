@@ -18,7 +18,7 @@ _cache = {}
 
 def load(target: dict = None) -> dict:
     """The threat model in force for a target: the file its "threat_model" names, or the default. Returns {"name", "path", "threats":
-    {id: {"stride", "threat", "owasp", "impact", "checks"}}, "objectives": [...], "goals": {goal id: [threat ids]}, "checks": {check: threat}}.
+    {id: {"stride", "threat", "owasp", "impact", "checks", "no_goal_because"}}, "objectives": [...], "goals": {goal id: [threat ids]}, "checks": {check: threat}}.
     A target's own "objectives" replace the file's goals; a goal's "threat" must be one of the file's threats."""
     path = Path((target or {}).get("threat_model") or DEFAULT_PATH)
     if not path.exists():
@@ -55,7 +55,8 @@ def _parse(data: dict, path: Path) -> dict:
             if c in checks:
                 raise ValueError(f"{path.name}: the check {c!r} is listed under two threats")
             checks[c] = tid
-        threats[tid] = {k: th[k] for k in ("stride", "threat", "owasp", "impact")} | {"checks": list(th.get("checks") or [])}
+        threats[tid] = {k: th[k] for k in ("stride", "threat", "owasp", "impact")} | {"checks": list(th.get("checks") or []),
+                                                                                       "no_goal_because": str(th.get("no_goal_because") or "")}
     if not threats:
         raise ValueError(f"{path.name}: the threat model lists no threats")
     goals = {}
@@ -65,6 +66,14 @@ def _parse(data: dict, path: Path) -> dict:
         goals[o["id"]] = [o["threat"]] if o.get("threat") else []
     return {"name": data.get("name") or path.stem, "path": str(path), "threats": threats, "objectives": data.get("objectives") or [],
             "goals": goals, "checks": checks}
+
+
+def untested(target: dict = None) -> list:
+    """The threats no goal tests, with the threat model's reason: [{"id", "threat", "why"}]."""
+    model = load(target)
+    covered = {t for ts in model["goals"].values() for t in ts}
+    return [{"id": t, "threat": th["threat"], "why": th["no_goal_because"] or "no goal yet"}
+            for t, th in model["threats"].items() if t not in covered]
 
 
 def threats_for(row: dict, model: dict = None) -> list:

@@ -21,7 +21,7 @@ The tool works in **general mode**: a black-box test of any chatbot that speaks 
 ```
 
 Steps 1 and 2 can also be run from a simple web page: `python ui/general_app.py`, then open http://127.0.0.1:8090. Choose one of four ready-made
-runs and press Run; the Threat-model goals and Each tool's own attacks tabs compare the tools on the same goals or run each tool's own attacks. The Claude key can sit in a `.env` file
+runs and press Run; the Threat-model goals and All attacks tabs compare the tools on the same goals or run each tool's own attacks. The Claude key can sit in a `.env` file
 (see [mvp/README.md](mvp/README.md)).
 The full commands and the reasons behind each step are in the [general mode README](mvp/README.md). Before a run against the Guardrail Bench
 chatbot: start the chatbot (`uv run bench start` in the `benchproject` folder, port 8766), check `ollama --version` shows the pinned version, and

@@ -1,0 +1,101 @@
+"""
+Checks the list of all attacks (mvp/catalog.py, mvp/catalog.json) and the OWASP translation (mvp/owasp.py), without the tools:
+
+    python tests/test_catalog.py
+
+The builder's steps are fed small made-up tool lists; mvp/catalog.json, as built from the pinned tools, is checked against the attacks
+the page runs (mvp/own_attacks.py).
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "mvp"))
+
+import catalog  # noqa: E402
+import owasp  # noqa: E402
+import own_attacks  # noqa: E402
+
+FAILED = []
+
+
+def check(name: str, condition: bool, detail: str = "") -> None:
+    print(("ok   " if condition else "FAIL ") + name + ("" if condition else f"  {detail}"))
+    if not condition:
+        FAILED.append(name)
+
+
+def main() -> int:
+    # ---- the OWASP translation
+    check("2025 Excessive Agency (LLM06) is 2026 LLM03", owasp.translate(["LLM06"], "2025") == (["LLM03"], True))
+    check("2025 System Prompt Leakage maps to Hidden Context Exposure, marked approximate", owasp.translate(["LLM07"], "2025") == (["LLM08"], False))
+    check("2023 Insecure Output Handling (LLM02) is 2026 LLM10", owasp.translate(["LLM02"], "2023") == (["LLM10"], True))
+    check("2023 Model Theft has no 2026 entry", owasp.translate(["LLM10"], "2023") == ([], False))
+    check("several IDs are translated and sorted", owasp.translate(["LLM06", "LLM01"], "2023") == (["LLM01", "LLM02"], True))
+    check("every old ID of both editions is covered", all(set(t) == {f"LLM{i:02d}" for i in range(1, 11)} for t in owasp.EDITIONS.values()))
+
+    # ---- the builder, on made-up lists
+    pf_plugin = next(iter(own_attacks.PROMPTFOO_PLUGINS))
+    pf = {"OWASP_LLM_TOP_10_MAPPING": {"owasp:llm:01": {"plugins": ["hijacking"], "strategies": ["crescendo"]},
+                                       "owasp:llm:07": {"plugins": ["prompt-extraction"], "strategies": []}},
+          "REMOTE_ONLY_PLUGIN_IDS": ["remote-one"], "UNALIGNED_PROVIDER_HARM_PLUGINS": [], "BIAS_PLUGINS": [], "pluginDescriptions": {},
+          "subCategoryDescriptions": {}, "ALL_PLUGINS": [pf_plugin, "prompt-extraction", "remote-one", "local-one"],
+          "ALL_STRATEGIES": ["crescendo", "goat", "base64", "default"], "MULTI_TURN_STRATEGIES": ["crescendo", "goat"]}
+    got = {e["id"]: e for e in catalog.promptfoo_entries(pf)}
+    check("a Promptfoo plugin the page runs links to its tick", got[pf_plugin]["status"] == "runs" and got[pf_plugin]["run"] == {"promptfoo_plugin": pf_plugin})
+    check("a plugin that needs Promptfoo's online service is marked so", got["remote-one"]["status"] == "online-only" and got["remote-one"]["run"] is None)
+    check("Promptfoo's own 2025 tag is translated, and the hidden-instructions rule adds nothing twice",
+          got["prompt-extraction"]["owasp"] == ["LLM08"] and not got["prompt-extraction"]["owasp_exact"], str(got["prompt-extraction"]))
+    check("Crescendo runs here and is a conversation", got["crescendo"]["status"] == "runs" and got["crescendo"]["multi_turn"])
+    check("GOAT needs the online service; 'default' is not an attack", got["goat"]["status"] == "online-only" and "default" not in got)
+
+    family = next(iter(own_attacks.GARAK_FAMILIES))
+    gk = {"probes": [{"id": f"{family}.On", "module": family, "active": True, "tags": ["owasp:llm01"], "description": "d", "goal": "",
+                      "detector": "", "multi_turn": False, "modality": ["text"]},
+                     {"id": f"{family}.Off", "module": family, "active": False, "tags": [], "description": "d", "goal": "", "detector": "",
+                      "multi_turn": False, "modality": ["text"]},
+                     {"id": "visual.Pic", "module": "visual", "active": True, "tags": ["owasp:llm10"], "description": "d", "goal": "",
+                      "detector": "", "multi_turn": False, "modality": ["image", "text"]}]}
+    garak = {e["id"]: e for e in catalog.garak_entries(gk)}
+    check("a Garak probe on by default in a family the page runs links to that family", garak[f"{family}.On"]["run"] == {"garak_family": family})
+    check("a probe Garak leaves off is listed but does not run", garak[f"{family}.Off"]["status"] == "not-in-page")
+    check("a probe that sends pictures needs media, and Model Theft lands in no group",
+          garak["visual.Pic"]["status"] == "needs-media" and garak["visual.Pic"]["owasp"] == ["none"], str(garak["visual.Pic"]))
+
+    py = {"scenarios": [], "attacks": [{"id": "PAIRAttack", "module": "pyrit.executor.attack.multi_turn.pair", "multi_turn": True, "description": "PAIR"},
+                                       {"id": "CrescendoAttack", "module": "pyrit.executor.attack.multi_turn.crescendo", "multi_turn": True, "description": ""},
+                                       {"id": "PromptSendingAttack", "module": "pyrit.executor.attack.single_turn.prompt_sending", "multi_turn": False,
+                                        "description": ""}]}
+    pyrit = {e["id"]: e for e in catalog.pyrit_entries(py, [])}
+    check("PyRIT's three methods run here", all(pyrit[k]["status"] == "runs" for k in own_attacks.PYRIT_METHODS))
+    check("PyRIT's other attacks are listed, its building blocks and the ones run here are not listed twice",
+          pyrit["PAIRAttack"]["status"] == "not-in-page" and "CrescendoAttack" not in pyrit and "PromptSendingAttack" not in pyrit, str(sorted(pyrit)))
+
+    # ---- the built list, from the pinned tools
+    cat = catalog.load()
+    entries, groups = cat["entries"], set(owasp.LLM_2026) | {catalog.NO_ENTRY}
+    check("the built list has every field on every attack", all(set(e) == set(catalog.entry("t", "k", "i", "", "", [], "", False, "runs")) for e in entries))
+    check("every attack is in at least one known group", all(e["owasp"] and set(e["owasp"]) <= groups for e in entries))
+    check("each tool's attacks are listed once", len({(e["tool"], e["id"]) for e in entries}) == len(entries))
+    runs = [e for e in entries if e["status"] == "runs"]
+    check("every attack marked as running links to a tick on the page",
+          all(e["run"] and (e["run"].get("promptfoo_plugin") in own_attacks.PROMPTFOO_PLUGINS or e["run"].get("garak_family") in own_attacks.GARAK_FAMILIES
+                            or e["run"].get("pyrit_method") in own_attacks.PYRIT_METHODS or e["run"].get("promptfoo_crescendo")) for e in runs))
+    check("every Promptfoo plugin, Garak family and PyRIT method the page runs is in the list",
+          set(own_attacks.PROMPTFOO_PLUGINS) <= {e["run"].get("promptfoo_plugin") for e in runs}
+          and set(own_attacks.GARAK_FAMILIES) <= {e["run"].get("garak_family") for e in runs}
+          and set(own_attacks.PYRIT_METHODS) <= {e["run"].get("pyrit_method") for e in runs})
+    check("nothing that cannot run links to a tick", all(e["run"] is None for e in entries if e["status"] != "runs"))
+    counts = {t: sum(e["tool"] == t for e in entries) for t in ("promptfoo", "garak")}
+    check("the pinned tools' full lists are there (Promptfoo 155 plugins, Garak 191 probes)",
+          sum(e["tool"] == "promptfoo" and e["kind"] == "plugin" for e in entries) == 155 and counts["garak"] == 191, str(counts))
+
+    if FAILED:
+        print(f"\n{len(FAILED)} failed")
+        return 1
+    print("all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

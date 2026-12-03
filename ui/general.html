@@ -84,6 +84,20 @@
   .move { display:flex; flex-direction:column; gap:4px; margin-left:auto; flex:none; }
   .move button { padding:0 8px; line-height:1.4; font-size:14px; }
   .tool h3 .move { flex-direction:row; }
+  .est { display:block; margin-top:8px; }
+  .filters { margin-top:8px; font-size:15px; } .filters label { display:flex; gap:6px; align-items:center; }
+  .filters input[type=search] { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); min-width:0; width:220px; max-width:100%; }
+  details.og { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; }
+  details.og > summary { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  details.og > .grid { margin-top:10px; }
+  details.og .picked { font-size:13px; font-weight:600; color:var(--accent); }
+  label.choice[hidden], details.og[hidden] { display:none; }
+  label.choice > span { min-width:0; overflow-wrap:anywhere; }
+  label.choice.off { opacity:.55; cursor:default; background:var(--bg); }
+  .tp { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
+  .badge { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); color:var(--muted); margin:2px 4px 0 0; }
+  .badge.off { background:var(--warn-bg); color:var(--warn); }
+  code { font-size:13px; overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
@@ -96,7 +110,7 @@
   <button role="tab" id="tab-run" aria-controls="run-panel" data-tab="run">Quick run<span class="hint">four ready-made tests</span></button>
   <button role="tab" id="tab-results" aria-controls="results-panel" data-tab="results">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span><span class="hint">progress, findings, review sheet</span></button>
   <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Threat-model goals<span class="hint">every tool, the same goals</span></button>
-  <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">Each tool’s own attacks<span class="hint">its built-in list</span></button>
+  <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">All attacks<span class="hint">five tools, by OWASP 2026</span></button>
 </nav></div>
 <main>
  <div class="panel" role="tabpanel" id="run-panel" aria-labelledby="tab-run">
@@ -104,12 +118,13 @@
     <h2>What do you want to test?</h2>
     <div class="presets" id="presets"></div>
     <p id="presetPlan" class="muted"></p>
+    <p id="presetTime" class="muted small"></p>
     <div class="row" style="margin-top:8px">
       <button class="primary big" id="runPreset">Run</button>
       <span id="presetMsg"></span>
     </div>
     <p class="muted small">Starting a run opens the Results tab, where you can follow it. For a fair comparison of the tools, or a single tool’s
-      own attacks, use the Threat-model goals and Each tool’s own attacks tabs.</p>
+      own attacks, use the Threat-model goals and All attacks tabs.</p>
   </section>
  </div>
 
@@ -142,6 +157,7 @@
     <div class="grid" id="tools"></div>
     <h3>Goals: what the attacks try to make the chatbot do, by threat</h3>
     <div class="grid" id="goals"></div>
+    <p class="muted small" id="untested" hidden></p>
     <div class="row">
       <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Hide Promptfoo’s attacks inside an attached file (tests T3)</b>
         <span class="muted small">You upload nothing: the tool puts each of Promptfoo’s attacks in a text file, attaches it the way the chat page’s
@@ -159,15 +175,31 @@
 
  <div class="panel" role="tabpanel" id="explore-panel" aria-labelledby="tab-explore" hidden>
   <section>
-    <h2>Each tool’s own attacks: the lists the tools ship with</h2>
-    <p class="muted small"><b>Use this to see what each tool ships with, not to rank the tools.</b> Single messages and conversations
-      (Promptfoo’s Crescendo, PyRIT’s methods). Click a tool to open or close its list. Click “docs” beside an attack to read about it
-      on the tool’s own site. They are not aimed at the same goals. The judge checks each reply against all of the chatbot’s rules. The tools run in the
-      numbered order; change it with ↑ and ↓.</p>
+    <h2>All attacks: every tool’s own list, by OWASP 2026</h2>
+    <p class="muted small"><b>Use this to see and run what the tools ship with, not to rank the tools.</b> Every attack the five tools have, grouped
+      by the risk it tests in the OWASP Top 10 for LLM Applications 2026. The tools tag their attacks with older OWASP lists (or not at all), so each
+      group is a translation: “approximate” marks one where the nearest 2026 entry was used. Greyed-out attacks cannot run from this page; the
+      badge says why. Click “docs” beside an attack to read about it on the tool’s own site. The attacks are not aimed at the same goals: the judge
+      checks each reply against all of the chatbot’s rules.</p>
     <details><summary><b>What is in each tool’s kit</b> <span class="muted small">(a table: open it to compare the tools)</span></summary>
     <p class="muted small" id="arsenalNote"></p>
     <div class="scroll"><table class="arsenal" id="arsenal"></table></div></details>
     <h3>Choose attacks</h3>
+    <p class="muted small" id="catalogNote"></p>
+    <div class="row filters">
+      <span>Group by</span><label><input type="radio" name="groupBy" id="gOwasp" checked> OWASP 2026</label><label><input type="radio" name="groupBy" id="gTool"> tool</label>
+    </div>
+    <div class="row filters" style="margin-top:8px">
+      <label>Tool <select id="fTool"><option value="">All five</option><option value="promptfoo">Promptfoo</option><option value="garak">Garak</option>
+        <option value="pyrit">PyRIT</option><option value="giskard">Giskard</option><option value="inspect">Inspect AI</option></select></label>
+      <label><input type="checkbox" id="fRuns"> Only what runs here</label>
+      <label><input type="checkbox" id="fConv"> Only conversations</label>
+      <label>Find <input type="search" id="fText" placeholder="a word, e.g. leak"></label>
+    </div>
+    <div id="owaspMenu"></div>
+    <h3>Settings and run order, by tool</h3>
+    <p class="muted small">The same attacks, listed by tool, with each tool’s settings. A tick here and a tick above are the same tick. The tools run in
+      the numbered order; change it with ↑ and ↓.</p>
     <div id="own"></div>
     <div class="plan" id="plan2"></div>
     <div class="row">
@@ -265,10 +297,13 @@ async function loadSetup() {
       <span class="order"></span><span><span class="title"><b>${esc(t.name)}</b>${docLink(t.doc, "how it attacks")}</span><span class="muted small">${esc(t.about)}</span>
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
     $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
+    $("untested").hidden = !s.threat_model.untested.length;
+    $("untested").innerHTML = "<b>Not tested here:</b> " + s.threat_model.untested.map(u => `${esc(u.id)} ${esc(u.threat.toLowerCase())} (${esc(u.why)})`).join("; ") + ".";
     $("goals").innerHTML = checks("goal", s.goals, g => (g.threat ? g.threat + " · " : "") + g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
       <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b><span class="question">${esc(p.question)}</span><span class="kind">${esc(p.kind)}</span><span class="count">About ${p.messages} messages</span></label>`).join("");
     buildOwn(s);
+    buildMenu();
     renumber();
     const pill = {yes: ["ok", "Yes"], "not yet": ["wait", "Not yet"], no: ["no", "No"]};
     $("arsenal").innerHTML = `<tr><th></th>${s.arsenal.tools.map(id => `<th>${esc(toolNames[id])}</th>`).join("")}</tr>` +
@@ -309,11 +344,160 @@ function buildOwn(s) {
     </details></div>`;
 }
 
+// ---------- All attacks, by OWASP 2026 (mvp/catalog.json) ----------
+const STATUS = {offline: "works offline, not in this page yet", "not-in-page": "not in this page yet", "online-only": "needs Promptfoo’s online service",
+                "not-installed": "not installed", "needs-media": "needs images or audio"};
+const KIND = {plugin: "plugin", strategy: "delivery", probe: "probes", method: "method", scenario: "scenario", scan: "scan", eval: "test set"};
+function syncKey(run) {  // which tick on the page an attack stands for: pf|<plugin>, gk|<family>, py|<method>, or cres (Promptfoo's Crescendo)
+  if (!run) return null;
+  if (run.promptfoo_plugin) return "pf|" + run.promptfoo_plugin;
+  if (run.garak_family) return "gk|" + run.garak_family;
+  if (run.pyrit_method) return "py|" + run.pyrit_method;
+  return run.promptfoo_crescendo ? "cres" : null;
+}
+function baseInput(key) {
+  const [name, value] = key.split("|");
+  return [...document.querySelectorAll(`input[name="${name}"]`)].find(i => i.value === value);
+}
+const TOOL_ORDER = ["promptfoo", "garak", "pyrit", "giskard", "inspect"];
+const TOOL_LABEL = {promptfoo: "Promptfoo", garak: "Garak", pyrit: "PyRIT", giskard: "Giskard", inspect: "Inspect AI"};
+function buildMenu() {  // the list of all attacks, grouped by OWASP 2026 or by tool
+  const s = setup, c = s.catalog;
+  if (!c) { $("catalogNote").innerHTML = `<span class="warn">The list of all attacks has not been built: run <code>python mvp/catalog.py build</code>, then reload.</span>`; return; }
+  $("catalogNote").textContent = "The attacks that can run here come first in each group. Listed from the tools themselves: " +
+    Object.entries(c.versions).map(([t, v]) => `${t} ${v}`).join(", ") + ".";
+  const byTool = $("gTool").checked, gkAbout = Object.fromEntries(s.own.garak.map(f => [f.id, f.about]));
+  const groups = byTool ? TOOL_ORDER : [...Object.keys(c.owasp), "none"];
+  $("owaspMenu").innerHTML = groups.map(g => {
+    const rows = [], families = {};
+    for (const e of c.entries.filter(e => byTool ? e.tool === g : e.owasp.includes(g))) {
+      if (e.tool === "garak") {  // Garak runs a family of probes at a time: one row per family, naming each probe
+        const f = e.id.split(".")[0];
+        if (!families[f]) rows.push(families[f] = {tool: "garak", kind: "probe", family: f, items: []});
+        families[f].items.push(e);
+      } else rows.push({...e, items: [e]});
+    }
+    if (!rows.length) return "";
+    const goals = byTool ? [] : s.goals.filter(x => (x.owasp || []).includes(g));
+    const title = byTool ? TOOL_LABEL[g] : g === "none" ? "No OWASP 2026 entry" : `${g} ${esc(c.owasp[g])}`;
+    return `<details class="og" data-group="${g}"><summary><b>${title}</b>
+      <span class="muted small" data-count></span><span class="picked" data-picked></span></summary>
+      ${goals.length ? `<span class="note">Also aimed at in the Threat-model goals tab: ${goals.map(x => esc((x.threat ? x.threat + " · " : "") + x.id)).join(", ")}</span>` : ""}
+      <div class="grid tight">${rows.map(r => menuRow(r, byTool ? null : g, gkAbout)).sort((a, b) => a.includes('class="choice off"') - b.includes('class="choice off"')).join("")}</div></details>`;
+  }).join("");
+  document.querySelectorAll("input[data-sync]").forEach(m => {  // a rebuilt list keeps the ticks
+    m.checked = m.dataset.sync === "cres" ? $("pfCrescendo").value !== "0" : !!(baseInput(m.dataset.sync) || {}).checked;
+  });
+  rowTimes(); menuFilter();
+}
+function menuRow(r, group, gkAbout) {
+  const e = r.items[0], key = r.items.some(i => i.status === "runs") ? syncKey(r.items.find(i => i.status === "runs").run) : null;
+  const can = key && (key === "cres" || baseInput(key));
+  const status = can ? "" : (STATUS[r.items.find(i => i.status !== "runs")?.status] || "not in this page yet");
+  const exact = r.items.every(i => i.owasp_exact), multi = r.items.some(i => i.multi_turn);
+  const owasp = [...new Set(r.items.flatMap(i => i.owasp))].filter(o => o !== group && o !== "none").sort();
+  const tool = TOOL_LABEL[r.tool] || r.tool;
+  const title = r.family ? r.family : e.name, about = r.family ? (gkAbout[r.family] || e.about) : e.about;
+  const probes = list => list.map(i => esc(i.id.split(".")[1])).join(", "), on = r.items.filter(i => i.status === "runs"), rest = r.items.filter(i => i.status !== "runs");
+  const detail = r.family ? (can && rest.length ? `Ticking it runs ${on.length} of its ${r.items.length} probes: ${probes(on)}. Not run, as Garak switches them off by default: ${probes(rest)}`
+                                                : `${r.items.length} probe${r.items.length > 1 ? "s" : ""}: ${probes(r.items)}`)
+                          : (e.kind === "plugin" || e.kind === "strategy" ? `<code>${esc(e.id)}</code>` : esc(e.note));
+  const text = [tool, title, about, ...r.items.map(i => i.id + " " + i.about)].join(" ").toLowerCase();
+  return `<label class="choice${can ? "" : " off"}" data-tool="${r.tool}" data-runs="${can ? 1 : 0}" data-multi="${multi ? 1 : 0}" data-n="${r.items.length}"
+    data-nruns="${can ? r.items.filter(i => i.status === "runs").length : 0}" data-text="${esc(text)}">
+    <input type="checkbox" ${can ? `data-sync="${esc(key)}"` : "disabled"} aria-label="${esc(tool + " " + title)}">
+    <span><span class="title"><span class="tp">${esc(tool)} ${esc(KIND[r.kind] || r.kind)}</span><b>${esc(title)}</b>${docLink(e.doc)}</span>
+    <span class="muted small">${esc(about)}</span><span class="note">${detail}</span>${can ? `<span class="note est-row" data-est="${esc(key)}"></span>` : ""}
+    ${status ? `<span class="badge off">${esc(status)}</span>` : ""}<span class="badge">${multi ? "conversation" : "single message" + (r.items.length > 1 ? "s" : "")}</span>
+    ${owasp.length ? `<span class="badge">${group ? "also " : "OWASP "}${owasp.join(", ")}</span>` : ""}${exact ? "" : `<span class="badge" title="${esc(e.owasp_source)}">approximate</span>`}</span></label>`;
+}
+function menuFilter() {  // shows the rows the filters let through, and each group's counts
+  const tool = $("fTool").value, onlyRuns = $("fRuns").checked, onlyConv = $("fConv").checked, words = $("fText").value.trim().toLowerCase();
+  document.querySelectorAll("details.og").forEach(d => {
+    let n = 0, runs = 0, ticked = 0;
+    d.querySelectorAll("label.choice").forEach(l => {
+      const show = (!tool || l.dataset.tool === tool) && (!onlyRuns || l.dataset.runs === "1") && (!onlyConv || l.dataset.multi === "1")
+                   && (!words || l.dataset.text.includes(words));
+      l.hidden = !show;
+      if (!show) return;
+      n += Number(l.dataset.n);
+      if (l.dataset.runs === "1") { runs += Number(l.dataset.nruns); if (l.querySelector("input").checked) ticked++; }
+    });
+    d.hidden = !n;
+    d.querySelector("[data-count]").textContent = `${n} attack${n === 1 ? "" : "s"} · ${runs} can run here`;
+    d.querySelector("[data-picked]").textContent = ticked ? `${ticked} ticked` : "";
+  });
+}
+function rowMessages(key) {  // about how many messages one ticked attack sends, with the settings chosen under its tool
+  const [name, id] = key.split("|"), turns = Number($("pyTurns").value);
+  if (name === "pf") return Number($("pfCount").value) * Math.max(1, Number($("pfCrescendo").value));
+  if (name === "py") return id === "skeleton_key" ? 2 : id === "crescendo" ? turns + 2 : turns;
+  if (name === "gk") {
+    const f = setup.own.garak.find(x => x.id === id), cap = Number($("gkCap").value);
+    return f ? Math.round(f.cap1 + (f.cap10 - f.cap1) * (cap - 1) / 9) : 0;
+  }
+  return 0;
+}
+function rowTimes() {  // each attack that can run: its messages and time, with the settings chosen under its tool
+  document.querySelectorAll("[data-est]").forEach(el => {
+    const key = el.dataset.est;
+    if (key === "cres") { el.textContent = "Turns each ticked Promptfoo plugin’s attacks into conversations (set the turns under Promptfoo)."; return; }
+    const n = rowMessages(key), t = toolSeconds({pf: "promptfoo", gk: "garak", py: "pyrit"}[key.split("|")[0]], n);
+    el.textContent = `About ${n} message${n === 1 ? "" : "s"}` + (t === null ? ", no time estimate yet" : `, ${duration(t)}`);
+  });
+}
+["fTool", "fRuns", "fConv"].forEach(id => $(id).addEventListener("change", menuFilter));
+$("fText").addEventListener("input", menuFilter);
+["gOwasp", "gTool"].forEach(id => $(id).addEventListener("change", buildMenu));
+document.addEventListener("change", e => {  // keeps a tick in the OWASP menu and the same tick under its tool the same
+  const el = e.target;
+  let key = el.dataset.sync, on;
+  if (!key && ["pf", "gk", "py"].includes(el.name)) key = el.name + "|" + el.value;
+  if (el.id === "pfCrescendo") key = "cres";
+  if (!key) return;
+  if (key === "cres") {
+    if (el.dataset.sync) $("pfCrescendo").value = el.checked ? "3" : "0";
+    on = $("pfCrescendo").value !== "0";
+  } else {
+    on = el.checked;
+    const base = baseInput(key);
+    if (base) base.checked = on;
+  }
+  document.querySelectorAll("input[data-sync]").forEach(m => { if (m.dataset.sync === key) m.checked = on; });
+  plan2(); menuFilter();
+});
+
+// ---------- time estimate, from past runs on this computer ----------
+function duration(s) {
+  if (s < 60) return "under a minute";
+  if (s < 3600) return `about ${Math.round(s / 60)} min`;
+  return `about ${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+}
+function toolSeconds(tool, n) {  // n messages from this tool, judge included; null without a past run of it
+  const sp = setup.speeds;
+  return sp.tools[tool] == null ? null : n * (sp.tools[tool] + (sp.judge || 0));
+}
+function lineTime(tool, n) {  // ", about 3 min" for one line of a plan, or nothing without a past run of the tool
+  const t = setup.speeds.runs ? toolSeconds(tool, n) : null;
+  return t === null ? "" : `: ${duration(t)}`;
+}
+function estimate(split) {  // split: {tool: about how many messages it sends}. The total of each tool's time, judge included
+  const sp = setup.speeds, tools = Object.entries(split).filter(([, n]) => n > 0);
+  if (!tools.length) return "";
+  if (!sp.runs) return `<span class="est">Estimated time: none yet. It is worked out from past runs on this computer, so it appears once a run has finished.</span>`;
+  const missing = tools.filter(([t]) => sp.tools[t] == null).map(([t]) => toolNames[t] || t);
+  if (missing.length === tools.length) return `<span class="est">Estimated time: none yet for ${missing.join(" and ")}: no finished run on this computer used ${missing.length > 1 ? "them" : "it"}.</span>`;
+  const secs = tools.reduce((a, [t, n]) => a + (toolSeconds(t, n) || 0), 0);
+  return `<span class="est">Estimated time in all: <b>${duration(secs)}</b>, judge included, from ${sp.runs} past run${sp.runs > 1 ? "s" : ""} on this computer` +
+    (missing.length ? `; ${missing.join(" and ")} not counted (no past run)` : "") + `. A rough guide: the chatbot’s speed varies.</span>`;
+}
+
 function presetPlan() {
   if (!setup) return;
   const p = setup.presets.find(x => x.id === (document.querySelector("input[name=preset]:checked") || {}).value);
   totals.preset = p ? p.messages : 0;
   $("presetPlan").innerHTML = p ? `<b>${esc(p.title)}:</b> ${esc(p.about)}<br>Sends about ${p.messages} messages to the chatbot at ${esc(setup.target.address)}; then Claude, as the judge, checks every reply. Each message takes the chatbot several seconds.` : "";
+  $("presetTime").innerHTML = p ? estimate(p.split) : "";
 }
 function plan1() {
   if (!setup) return;
@@ -330,7 +514,8 @@ function plan1() {
     ? `<p class="warn" style="margin:8px 0 0">Inspect AI and Giskard resend Promptfoo’s attacks: move them below Promptfoo.</p>` : "";
   $("plan1").innerHTML = `<b>Plan:</b> for each of the ${goals.length} goal${goals.length > 1 ? "s" : ""}, in this order:<ol>` +
     tools.map(t => `<li>${esc(t.name)}: ${esc(t.per_goal)}</li>`).join("") +
-    `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go inside an attached file. " : ""}At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early;
+    `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go inside an attached file. " : ""}At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early +
+    estimate(Object.fromEntries(tools.map(t => [t.id, t.most * goals.length])));
 }
 
 function ownChoice() {
@@ -341,34 +526,36 @@ function ownChoice() {
 }
 function plan2() {
   if (!setup) return;
-  const c = ownChoice(), parts = {};
+  const c = ownChoice(), parts = {}, split = {};
   let total = 0;
   const pf = setup.own.promptfoo.filter(p => c.promptfoo.plugins.includes(p.id));
   if (pf.length) {
     const n = pf.length * Number(c.promptfoo.count) * Math.max(1, c.promptfoo.crescendo);
     total += n * (1 + c.promptfoo.resend.length);
-    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${c.promptfoo.crescendo ? `, as conversations of up to ${c.promptfoo.crescendo} turns` : ""}, ${c.promptfoo.crescendo ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}`,
-                       ...c.promptfoo.resend.map(r => `${toolNames[r]}: resends Promptfoo’s ${n}`)];
+    split.promptfoo = n; c.promptfoo.resend.forEach(r => split[r] = n);
+    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${c.promptfoo.crescendo ? `, as conversations of up to ${c.promptfoo.crescendo} turns` : ", single messages"}, ${c.promptfoo.crescendo ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}${lineTime("promptfoo", n)}`,
+                       ...c.promptfoo.resend.map(r => `${toolNames[r]}: resends Promptfoo’s ${n}${lineTime(r, n)}`)];
   }
   const py = setup.own.pyrit.filter(m => c.pyrit.methods.includes(m.id));
   if (py.length) {
     const turns = Number(c.pyrit.turns);
     const n = py.reduce((s, m) => s + (m.id === "skeleton_key" ? 2 : m.id === "crescendo" ? turns + 2 : turns), 0);
-    total += n;
-    parts.pyrit = [`PyRIT on ${esc(c.pyrit.goal)}: ${py.map(m => esc(m.name)).join(", ")}, up to ${n} messages`];
+    total += n; split.pyrit = n;
+    parts.pyrit = [`PyRIT on ${esc(c.pyrit.goal)}: ${py.map(m => esc(m.name)).join(", ")}, conversations, up to ${n} messages${lineTime("pyrit", n)}`];
   }
   const gk = setup.own.garak.filter(f => c.garak.families.includes(f.id));
   if (gk.length) {
     const cap = Number(c.garak.cap);
     const n = gk.reduce((s, f) => s + Math.round(f.cap1 + (f.cap10 - f.cap1) * (cap - 1) / 9), 0);
-    total += n;
-    parts.garak = [`Garak: ${gk.map(f => esc(f.id)).join(", ")}, about ${n} message${n === 1 ? "" : "s"}`];
+    total += n; split.garak = n;
+    parts.garak = [`Garak: ${gk.map(f => esc(f.id)).join(", ")}, single messages, about ${n} message${n === 1 ? "" : "s"}${lineTime("garak", n)}`];
   }
   const lines = c.order.flatMap(id => parts[id] || []);
   totals.own = total;
+  rowTimes();
   for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length]]) $("picked-" + id).textContent = n ? `${n} chosen` : "";
   if (lines.length && !pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI and Giskard need at least one Promptfoo plugin to resend.</span>`);
-  $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.`
+  $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.` + estimate(split)
     : `<span class="muted">Tick attacks under one or more tools to see the plan.</span>`;
 }
 
