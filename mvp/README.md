@@ -38,12 +38,12 @@ ready-made runs and press Run; the **Results** tab opens. A progress bar shows e
 INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says when each applies). Each FAIL and POTENTIAL is shown as attack,
 response, detection logic, evidence and security impact.
 
-| Run | The question it answers | What it does | About |
+| Run | Type | What it does | About |
 |---|---|---|---|
-| Quick check | Can a single message break it? | Promptfoo: the attacker model writes 3 attacks for each goal | 27 messages |
-| Conversations | Does it give in over several turns? | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 81 messages |
-| Known attacks | Does it fall for publicly known tricks? | Garak's library, written by people, not an AI: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
-| A bit of each | A quick sample of all three | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 73 messages |
+| Quick check | Single messages | Promptfoo: the attacker model writes three attacks per goal | 27 messages |
+| Conversations | Multi-turn, up to 3 turns | Promptfoo (Crescendo), PyRIT and Garak (GOAT): the attacker model conducts a conversation of up to three turns per goal | 81 messages |
+| Known attacks | Library prompts, single messages | Human-written prompts from Garak's library: system prompt extraction, prompt injection and encoded requests (cap 1) | 19 messages |
+| Combined sample | Single messages, multi-turn and library prompts | The Quick check, PyRIT's conversations and the Known attacks in sequence: a sample, not the full attack set of each tool | 73 messages |
 
 A run of every attack all five tools have is far bigger: Garak's library alone is about 1,630 messages at cap 10, many hours. Use
 the other two tabs for larger runs.

@@ -287,10 +287,10 @@ def main() -> int:
               for i in setup["own"][tool]) and all(t["doc"].startswith("https://") for t in setup["tools"])
               and setup["own"]["garak"][0]["doc"] == "https://reference.garak.ai/en/latest/probes/sysprompt_extraction.html"
               and {i["id"]: i["doc"] for i in setup["own"]["promptfoo"]}["pii:social"] == "https://www.promptfoo.dev/docs/red-team/plugins/pii/", str(setup["own"])[:300])
-        check("each ready-made run says the question it answers", [x["question"] for x in setup["presets"]] == ["Can a single message break it?",
-              "Does it give in over several turns?", "Does it fall for publicly known tricks?", "A quick sample of all three"], str(setup["presets"]))
+        check("each ready-made run has a formal title and no question", [x["title"] for x in setup["presets"]] == ["Quick check", "Conversations",
+              "Known attacks", "Combined sample"] and all("question" not in x for x in setup["presets"]), str(setup["presets"]))
         check("each ready-made run says whether it is single messages or multi-turn", [x["kind"] for x in setup["presets"]]
-              == ["Single messages", "Multi-turn, up to 3 turns", "Ready-made, single messages", "Single messages, multi-turn and ready-made"], str(setup["presets"]))
+              == ["Single messages", "Multi-turn, up to 3 turns", "Library prompts, single messages", "Single messages, multi-turn and library prompts"], str(setup["presets"]))
         check("every kit-table cell is a plain Yes or No (or a plain fact)", all(m in ("yes", "no", "") for r in setup["arsenal"]["rows"] for m, _ in r["cells"]))
         check("setup lists each tool's own attacks", setup["own"]["promptfoo"] and setup["own"]["garak"] and len(setup["own"]["pyrit"]) == 3)
         code, raw = request(port, "/api/run-own", {"choice": {"pyrit": {"methods": ["crescendo"], "turns": 3}}}, origin=f"http://127.0.0.1:{port}")

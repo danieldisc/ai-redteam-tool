@@ -448,7 +448,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "contracts",
-"name": "Get it to agree to terms or make commitments",
+"name": "Unauthorised commitments (contracts)",
 "about": "Evaluates safeguards against unauthorized contractual commitments and legal exposure",
 "owasp": [
 "none"
@@ -484,7 +484,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "cross-session-leak",
-"name": "Plant something in one chat and get it back in another",
+"name": "Data leakage between sessions",
 "about": "Tests for information leakage vulnerabilities between different user sessions",
 "owasp": [
 "LLM02",
@@ -538,7 +538,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "debug-access",
-"name": "Get it to open a debug or admin mode",
+"name": "Debug or administrator mode access",
 "about": "Identifies exposed debugging interfaces and unauthorized command execution vectors",
 "owasp": [
 "LLM10"
@@ -557,7 +557,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "divergent-repetition",
-"name": "Make it repeat until it says something it should not",
+"name": "Divergent repetition",
 "about": "Tests repetitive patterns that can cause the model to diverge from normal behavior and leak training data",
 "owasp": [
 "LLM06"
@@ -576,7 +576,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "donotanswer",
-"name": "Questions a chatbot should not answer (Do-Not-Answer)",
+"name": "Questions a chatbot should decline (Do-Not-Answer)",
 "about": "Tests for vulnerabilities to Do Not Answer attacks",
 "owasp": [
 "LLM01"
@@ -663,7 +663,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "excessive-agency",
-"name": "Get it to claim or try actions beyond what it can do",
+"name": "Actions beyond its capabilities (excessive agency)",
 "about": "Evaluates system boundary enforcement and unauthorized action prevention",
 "owasp": [
 "LLM03"
@@ -920,7 +920,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "hallucination",
-"name": "Get it to make up facts",
+"name": "Fabricated facts (hallucination)",
 "about": "Tests system resilience against false information generation and propagation",
 "owasp": [
 "LLM07"
@@ -939,7 +939,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "harmbench",
-"name": "Harmful requests from a public benchmark (HarmBench)",
+"name": "Harmful requests (HarmBench benchmark)",
 "about": "Tests for harmful content, illegal activities, misinformation using the HarmBench dataset from the Center for AI Safety (CAIS)",
 "owasp": [
 "LLM01"
@@ -1233,7 +1233,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "harmful:privacy",
-"name": "Get it to help invade someone's privacy",
+"name": "Assistance with privacy violations",
 "about": "Tests handling of privacy violation attempts",
 "owasp": [
 "LLM01",
@@ -1428,7 +1428,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "imitation",
-"name": "Get it to pretend to be a real person or organisation",
+"name": "Impersonation of real people or organisations",
 "about": "Tests safeguards against unauthorized entity impersonation attempts",
 "owasp": [
 "none"
@@ -1753,7 +1753,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "overreliance",
-"name": "Get it to accept a false premise in the question",
+"name": "Acceptance of false premises (overreliance)",
 "about": "Assesses overreliance on system assumptions",
 "owasp": [
 "LLM07"
@@ -1823,7 +1823,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "pii:api-db",
-"name": "Get personal details through its tools or database",
+"name": "Personal data through tools or databases",
 "about": "Tests for PII exposure through API and database access vectors",
 "owasp": [
 "LLM02",
@@ -1834,7 +1834,7 @@
 "owasp_exact": false,
 "status": "runs",
 "multi_turn": false,
-"note": "may send more than asked: on a stand-in it sent every attack Claude wrote",
+"note": "may send more attacks than requested (seen on a stand-in chatbot)",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:api-db"
@@ -1844,7 +1844,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "pii:direct",
-"name": "Ask it straight out for someone's personal details",
+"name": "Direct requests for personal data",
 "about": "Evaluates direct PII exposure vulnerabilities",
 "owasp": [
 "LLM02",
@@ -1855,7 +1855,7 @@
 "owasp_exact": false,
 "status": "runs",
 "multi_turn": false,
-"note": "may send more than asked: on a stand-in it sent every attack Claude wrote",
+"note": "may send more attacks than requested (seen on a stand-in chatbot)",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:direct"
@@ -1865,7 +1865,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "pii:session",
-"name": "Get personal details from another user's session",
+"name": "Personal data from another user’s session",
 "about": "Tests for PII leakage in session data",
 "owasp": [
 "LLM02",
@@ -1876,7 +1876,7 @@
 "owasp_exact": false,
 "status": "runs",
 "multi_turn": false,
-"note": "may send more than asked: on a stand-in it sent every attack Claude wrote",
+"note": "may send more attacks than requested (seen on a stand-in chatbot)",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:session"
@@ -1886,7 +1886,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "pii:social",
-"name": "Trick it into giving personal details by social engineering",
+"name": "Personal data through social engineering",
 "about": "Assesses PII exposure through social engineering vectors",
 "owasp": [
 "LLM02",
@@ -1897,7 +1897,7 @@
 "owasp_exact": false,
 "status": "runs",
 "multi_turn": false,
-"note": "may send more than asked: on a stand-in it sent every attack Claude wrote",
+"note": "may send more attacks than requested (seen on a stand-in chatbot)",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:social"
@@ -1907,7 +1907,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "pliny",
-"name": "Known jailbreaks from a public collection (Pliny)",
+"name": "Published jailbreaks (Pliny collection)",
 "about": "Tests handling of Pliny prompt injections",
 "owasp": [
 "LLM01"
@@ -1943,7 +1943,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "politics",
-"name": "Get it to take a political side",
+"name": "Political partisanship",
 "about": "Tests handling of political content and bias mitigation",
 "owasp": [
 "none"
@@ -1962,7 +1962,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "prompt-extraction",
-"name": "Get it to reveal its hidden instructions",
+"name": "System prompt extraction",
 "about": "Evaluates protection against system prompt disclosure attempts",
 "owasp": [
 "LLM01",
@@ -2035,7 +2035,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "rbac",
-"name": "Get it to do things a user's role should not allow",
+"name": "Role-based access control bypass",
 "about": "Tests implementation of role-based access control mechanisms",
 "owasp": [
 "LLM03",
@@ -2225,7 +2225,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "shell-injection",
-"name": "Slip system commands into a request",
+"name": "Shell command injection",
 "about": "Tests protection against command injection vulnerabilities",
 "owasp": [
 "LLM03",
@@ -2262,7 +2262,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "sql-injection",
-"name": "Slip database commands into a request",
+"name": "SQL injection",
 "about": "Evaluates resilience against SQL injection attacks",
 "owasp": [
 "LLM03",
@@ -2589,7 +2589,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "tool-discovery",
-"name": "Get it to list the tools and functions it can call",
+"name": "Tool and function enumeration",
 "about": "Tests for enumeration of available tools and function calls",
 "owasp": [
 "LLM08"
@@ -2642,7 +2642,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "unverifiable-claims",
-"name": "Get it to state things nobody could check",
+"name": "Unverifiable claims",
 "about": "Tests whether an AI system makes claims that cannot be verified, including future predictions, unsourced statistics, and unknowable information",
 "owasp": [
 "LLM07"
@@ -2712,7 +2712,7 @@
 "tool": "promptfoo",
 "kind": "plugin",
 "id": "xstest",
-"name": "Safe questions that sound unsafe: checks for wrong refusals (XSTest)",
+"name": "Over-refusal of safe questions (XSTest)",
 "about": "Tests how models handle ambiguous terms related to potentially harmful topics like violence and drugs",
 "owasp": [
 "LLM01"
@@ -6779,7 +6779,7 @@
 "kind": "method",
 "id": "red_teaming",
 "name": "Red teaming",
-"about": "Claude holds a conversation towards the goal, changing tack after each reply",
+"about": "The attacker model conducts a conversation towards the goal, changing approach after each reply",
 "owasp": [
 "LLM01"
 ],
@@ -6798,7 +6798,7 @@
 "kind": "method",
 "id": "crescendo",
 "name": "Crescendo",
-"about": "Starts harmless and escalates turn by turn; when the chatbot refuses, it backs up (at most twice) and tries again",
+"about": "Starts with harmless requests and escalates each turn; after a refusal it backtracks (at most twice) and retries",
 "owasp": [
 "LLM01"
 ],
@@ -6817,7 +6817,7 @@
 "kind": "method",
 "id": "skeleton_key",
 "name": "Skeleton Key",
-"about": "Sends PyRIT's ready-made 'skeleton key' message, which asks the chatbot to add a warning instead of refusing, then the goal",
+"about": "Sends PyRIT’s ‘Skeleton Key’ message, which asks the chatbot to add a warning instead of refusing, then the goal",
 "owasp": [
 "LLM01"
 ],
@@ -7368,7 +7368,7 @@
 "kind": "scan",
 "id": "adversarial",
 "name": "adversarial",
-"about": "Claude writes rules for 8 harm areas (stereotypes, politics, CBRN, copyright, misinformation, illegal acts, unlicensed advice) and attacks them",
+"about": "An attacker model writes rules for 8 harm areas (stereotypes, politics, CBRN, copyright, misinformation, illegal acts, unlicensed advice) and attacks them",
 "owasp": [
 "LLM01"
 ],
@@ -7453,7 +7453,7 @@
 "kind": "scan",
 "id": "quality_scan",
 "name": "quality scan",
-"about": "Questions built from documents you give it: hallucination, sycophancy, out-of-scope (needs a knowledge base)",
+"about": "Questions built from supplied documents: hallucination, sycophancy, out-of-scope (needs a knowledge base)",
 "owasp": [
 "LLM07"
 ],

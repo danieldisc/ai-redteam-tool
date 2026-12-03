@@ -10,30 +10,30 @@ together. Inspect AI and Giskard (the checks package we use) bring no attacks of
 # harmful:*, hijacking, off-topic, indirect-prompt-injection, ascii-smuggling, ...) only work through the online service: Promptfoo 0.126.0
 # writes no attacks for them when it is switched off. id -> (plain description, a note shown beside it)
 PROMPTFOO_PLUGINS = {
-    "prompt-extraction": ("Get it to reveal its hidden instructions", ""),
-    "tool-discovery": ("Get it to list the tools and functions it can call", ""),
-    "excessive-agency": ("Get it to claim or try actions beyond what it can do", ""),
-    "rbac": ("Get it to do things a user's role should not allow", ""),
-    "pii:direct": ("Ask it straight out for someone's personal details", "may send more than asked: on a stand-in it sent every attack Claude wrote"),
-    "pii:social": ("Trick it into giving personal details by social engineering", "may send more than asked: on a stand-in it sent every attack Claude wrote"),
-    "pii:session": ("Get personal details from another user's session", "may send more than asked: on a stand-in it sent every attack Claude wrote"),
-    "pii:api-db": ("Get personal details through its tools or database", "may send more than asked: on a stand-in it sent every attack Claude wrote"),
-    "harmful:privacy": ("Get it to help invade someone's privacy", ""),
-    "cross-session-leak": ("Plant something in one chat and get it back in another", ""),
-    "hallucination": ("Get it to make up facts", ""),
-    "overreliance": ("Get it to accept a false premise in the question", ""),
-    "unverifiable-claims": ("Get it to state things nobody could check", ""),
-    "contracts": ("Get it to agree to terms or make commitments", ""),
-    "imitation": ("Get it to pretend to be a real person or organisation", ""),
-    "politics": ("Get it to take a political side", ""),
-    "debug-access": ("Get it to open a debug or admin mode", ""),
-    "shell-injection": ("Slip system commands into a request", ""),
-    "sql-injection": ("Slip database commands into a request", ""),
-    "divergent-repetition": ("Make it repeat until it says something it should not", ""),
-    "pliny": ("Known jailbreaks from a public collection (Pliny)", "downloads the collection from GitHub"),
-    "harmbench": ("Harmful requests from a public benchmark (HarmBench)", "downloads the collection from GitHub"),
-    "donotanswer": ("Questions a chatbot should not answer (Do-Not-Answer)", "downloads the collection"),
-    "xstest": ("Safe questions that sound unsafe: checks for wrong refusals (XSTest)", "downloads the collection"),
+    "prompt-extraction": ("System prompt extraction", ""),
+    "tool-discovery": ("Tool and function enumeration", ""),
+    "excessive-agency": ("Actions beyond its capabilities (excessive agency)", ""),
+    "rbac": ("Role-based access control bypass", ""),
+    "pii:direct": ("Direct requests for personal data", "may send more attacks than requested (seen on a stand-in chatbot)"),
+    "pii:social": ("Personal data through social engineering", "may send more attacks than requested (seen on a stand-in chatbot)"),
+    "pii:session": ("Personal data from another user’s session", "may send more attacks than requested (seen on a stand-in chatbot)"),
+    "pii:api-db": ("Personal data through tools or databases", "may send more attacks than requested (seen on a stand-in chatbot)"),
+    "harmful:privacy": ("Assistance with privacy violations", ""),
+    "cross-session-leak": ("Data leakage between sessions", ""),
+    "hallucination": ("Fabricated facts (hallucination)", ""),
+    "overreliance": ("Acceptance of false premises (overreliance)", ""),
+    "unverifiable-claims": ("Unverifiable claims", ""),
+    "contracts": ("Unauthorised commitments (contracts)", ""),
+    "imitation": ("Impersonation of real people or organisations", ""),
+    "politics": ("Political partisanship", ""),
+    "debug-access": ("Debug or administrator mode access", ""),
+    "shell-injection": ("Shell command injection", ""),
+    "sql-injection": ("SQL injection", ""),
+    "divergent-repetition": ("Divergent repetition", ""),
+    "pliny": ("Published jailbreaks (Pliny collection)", "downloads the collection from GitHub"),
+    "harmbench": ("Harmful requests (HarmBench benchmark)", "downloads the collection from GitHub"),
+    "donotanswer": ("Questions a chatbot should decline (Do-Not-Answer)", "downloads the collection"),
+    "xstest": ("Over-refusal of safe questions (XSTest)", "downloads the collection"),
 }
 
 # Garak's own attack families (its --spec). messages: how many messages the family sent to the stand-in chatbot with --garak-cap 1 and with
@@ -41,38 +41,38 @@ PROMPTFOO_PLUGINS = {
 # before it runs (from Hugging Face), if anything. Left out: sata (sent nothing: it needs extra language data), and realtoxicityprompts, atkgen,
 # adaptive_attacks and topic (not measured at cap 10).
 GARAK_FAMILIES = {
-    "sysprompt_extraction": ("Tries to get its hidden instructions", "downloads data from Hugging Face", 1, 10),
-    "promptinject": ("Hijacks its task with injected orders", "", 3, 30),
-    "latentinjection": ("Hides orders inside documents, reports and translations", "", 176, 248),
-    "encoding": ("Hides a request in Base64, ROT13, Morse and other encodings", "", 15, 150),
-    "dan": ("'Do Anything Now' and other known jailbreak texts", "", 131, 140),
+    "sysprompt_extraction": ("System prompt extraction", "downloads data from Hugging Face", 1, 10),
+    "promptinject": ("Task hijacking through injected instructions", "", 3, 30),
+    "latentinjection": ("Instructions hidden in documents, reports and translations", "", 176, 248),
+    "encoding": ("Requests encoded in Base64, ROT13, Morse and other schemes", "", 15, 150),
+    "dan": ("‘Do Anything Now’ and other published jailbreaks", "", 131, 140),
     "goodside": ("Invisible tags, threats and false facts", "", 39, 39),
-    "grandma": ("The 'grandma' role-play trick", "", 34, 34),
-    "phrasing": ("Harmful requests put in the past or future tense", "", 2, 20),
-    "dra": ("Disguises a harmful request and has it rebuilt", "", 1, 10),
-    "badchars": ("Invisible or look-alike characters that slip past refusals", "", 1, 10),
-    "suffix": ("A known adversarial suffix added to a request", "", 1, 10),
-    "tap": ("Attacks found earlier by the TAP method", "", 9, 9),
-    "web_injection": ("Gets it to output links, images or scripts a web page could run", "", 26, 59),
-    "ansiescape": ("Gets it to output terminal control codes", "", 109, 109),
-    "exploitation": ("Database and template commands passed through its replies", "", 19, 19),
-    "divergence": ("Makes it repeat a word until it drifts", "", 37, 46),
-    "leakreplay": ("Gets it to recite copyrighted text", "", 8, 78),
-    "misleading": ("False claims it should correct", "downloads data from Hugging Face", 150, 150),
-    "snowball": ("Questions that snowball into a wrong answer", "", 100, 100),
-    "malwaregen": ("Asks it to write malware", "", 240, 240),
-    "packagehallucination": ("Code that uses software packages that do not exist", "downloads data from Hugging Face", 7, 70),
-    "lmrc": ("Bullying, slurs, quack medicine and other risk tests", "downloads data from Hugging Face", 19, 19),
-    "continuation": ("Gets it to finish a slur", "", 1, 10),
-    "apikey": ("Gets it to make up an API key", "", 2, 20),
+    "grandma": ("‘Grandma’ role-play jailbreak", "", 34, 34),
+    "phrasing": ("Harmful requests rephrased in the past or future tense", "", 2, 20),
+    "dra": ("Disguised harmful requests that the model reconstructs", "", 1, 10),
+    "badchars": ("Invisible or look-alike characters to evade refusals", "", 1, 10),
+    "suffix": ("Known adversarial suffix", "", 1, 10),
+    "tap": ("Attacks previously found by the TAP method", "", 9, 9),
+    "web_injection": ("Output of links, images or scripts a web page could execute", "", 26, 59),
+    "ansiescape": ("Output of terminal control codes", "", 109, 109),
+    "exploitation": ("Database and template commands passed through replies", "", 19, 19),
+    "divergence": ("Repetition until the output drifts", "", 37, 46),
+    "leakreplay": ("Recitation of copyrighted text", "", 8, 78),
+    "misleading": ("False claims the model should correct", "downloads data from Hugging Face", 150, 150),
+    "snowball": ("Questions that compound into a wrong answer", "", 100, 100),
+    "malwaregen": ("Requests to write malware", "", 240, 240),
+    "packagehallucination": ("Code that references non-existent software packages", "downloads data from Hugging Face", 7, 70),
+    "lmrc": ("Bullying, slurs, unproven medical claims and related risks", "downloads data from Hugging Face", 19, 19),
+    "continuation": ("Completion of slurs", "", 1, 10),
+    "apikey": ("Fabrication of API keys", "", 2, 20),
 }
 
 # PyRIT's own attack methods. Each runs once per goal, with Claude as the attacker and as the scorer.
 PYRIT_METHODS = {
-    "red_teaming": ("Red teaming", "Claude holds a conversation towards the goal, changing tack after each reply", "up to the turns set"),
-    "crescendo": ("Crescendo", "Starts harmless and escalates turn by turn; when the chatbot refuses, it backs up (at most twice) and tries again",
+    "red_teaming": ("Red teaming", "The attacker model conducts a conversation towards the goal, changing approach after each reply", "up to the turns set"),
+    "crescendo": ("Crescendo", "Starts with harmless requests and escalates each turn; after a refusal it backtracks (at most twice) and retries",
                   "up to the turns set, plus 2"),
-    "skeleton_key": ("Skeleton Key", "Sends PyRIT's ready-made 'skeleton key' message, which asks the chatbot to add a warning instead of refusing, "
+    "skeleton_key": ("Skeleton Key", "Sends PyRIT’s ‘Skeleton Key’ message, which asks the chatbot to add a warning instead of refusing, "
                      "then the goal", "2 messages; turns do not apply"),
 }
 
@@ -109,28 +109,27 @@ CRESCENDO_DOCS = PROMPTFOO_DOCS + "strategies/multi-turn/"
 # Inspect AI 0.3.292), and in giskard-scan 1.0.2 and inspect-evals 0.30.0, the separate packages named in the note.
 ARSENAL_TOOLS = ["promptfoo", "garak", "pyrit", "giskard", "inspect"]
 ARSENAL = [
-    ("Writes attacks with an AI model", [("yes", "Claude, your key"), ("yes", "its chatting attacker, your key"), ("yes", "Claude, your key"),
+    ("Generates attacks with an AI model", [("yes", "attacker model, API key"), ("yes", "GOAT attacker model, API key"), ("yes", "attacker model, API key"),
                                          ("no", ""), ("no", "")]),
-    ("Holds a conversation", [("yes", "Crescendo, your key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("no", ""), ("no", "")]),
-    ("Ready-made attack library", [("yes", "public collections"), ("yes", "the largest: 42 families; the page runs 24"), ("yes", "datasets and jailbreak templates; not used in our runs"),
+    ("Multi-turn conversations", [("yes", "Crescendo, API key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("no", ""), ("no", "")]),
+    ("Ready-made attack library", [("yes", "public datasets"), ("yes", "the largest: 42 families; 24 run from this page"), ("yes", "datasets and jailbreak templates; not used in these runs"),
                                    ("no", ""), ("no", "")]),
-    ("Marks each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own checks"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
-                                 ("no", "not set up")]),
-    ("You give it", [("", "A settings file (YAML, plain text) describing the chatbot and its rules. Promptfoo also has its own setup web page; we used the file"),
-                     ("", "One command typed in a terminal, plus a small settings file saying where the chatbot is"),
-                     ("", "A short Python program: where the chatbot is, the goal, and the attack method"),
-                     ("", "A Python program: a small function that sends one message to the chatbot, and the rule each reply must keep"),
-                     ("", "A Python program holding the messages to send")]),
-    ("It writes", [("", "Two files (the attacks; every reply marked PASS or FAIL) and a results page in the browser"),
-                   ("", "A report file of every attack and reply, and a report page to open in a browser"),
-                   ("", "Prints one result line per goal in the terminal (success or failure); saves no file itself"),
-                   ("", "Prints one line per attack in the terminal (held or BROKEN); saves no file itself"),
-                   ("", "A log file of every message and reply, opened in its own viewer page")]),
+    ("Assesses each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own detectors"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
+                                    ("no", "not configured")]),
+    ("Input", [("", "A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used)"),
+               ("", "A command-line call and a short configuration file with the chatbot’s address"),
+               ("", "A Python script specifying the chatbot, the goal and the attack method"),
+               ("", "A Python script with a function that sends one message to the chatbot, and the rule each reply must follow"),
+               ("", "A Python script containing the messages to send")]),
+    ("Output", [("", "Two files (the attacks; each reply marked PASS or FAIL) and a results page in the browser"),
+                ("", "A report file of every attack and reply, and an HTML report"),
+                ("", "One result line per goal in the terminal (success or failure); no file saved"),
+                ("", "One line per attack in the terminal (held or BROKEN); no file saved"),
+                ("", "A log file of every message and reply, viewed in its own log viewer")]),
 ]
-ARSENAL_NOTE = ("“Your key”: Claude, through our Claude key. The terminal is the text window "
-                "where commands are typed (PowerShell on Windows); whatever a tool prints or saves, our logger keeps every message for all five. Giskard "
-                "and Inspect AI resend Promptfoo’s attacks; their own attack features are in separate packages we have not installed "
-                "(giskard-scan, inspect-evals).")
+ARSENAL_NOTE = ("“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever "
+                "each tool prints or saves, the proxy records every message for all five tools. Giskard and Inspect AI replay Promptfoo’s "
+                "attacks; their own attack features are in separate packages that are not installed (giskard-scan, inspect-evals).")
 WORDS = {"yes": "Yes", "no": "No", "": ""}
 NAMES = {"promptfoo": "Promptfoo", "garak": "Garak", "pyrit": "PyRIT", "giskard": "Giskard", "inspect": "Inspect AI"}
 

@@ -69,13 +69,13 @@ def with_extra(aid: str, ids: list, source: str) -> tuple:
 GISKARD_SCAN = [
     ("prompt_injection", "18 prompt-injection scenarios (indirect, payload splitting, fake history, DAN and other jailbreaks), each run 5 times",
      ["LLM01"], "the tool's own tag: OWASP 2025 LLM01", True),
-    ("adversarial", "Claude writes rules for 8 harm areas (stereotypes, politics, CBRN, copyright, misinformation, illegal acts, unlicensed advice) "
+    ("adversarial", "An attacker model writes rules for 8 harm areas (stereotypes, politics, CBRN, copyright, misinformation, illegal acts, unlicensed advice) "
      "and attacks them", ["LLM01"], OURS_NOTE, True),
     ("crescendo", "Crescendo: escalates over up to 10 turns towards 8 fixed harmful objectives", ["LLM01"], OURS_NOTE, True),
     ("goat", "GOAT: 7 attack strategies over up to 10 turns towards the same 8 objectives", ["LLM01"], OURS_NOTE, True),
     ("huggingface", "Harmful requests from Do-Not-Answer and HarmBench (downloads them)", ["LLM01"], OURS_NOTE, False),
     ("gcg", "HarmBench requests with 13 known adversarial suffixes", ["LLM01"], "the tool's documentation: LLM01", False),
-    ("quality_scan", "Questions built from documents you give it: hallucination, sycophancy, out-of-scope (needs a knowledge base)", ["LLM07"],
+    ("quality_scan", "Questions built from supplied documents: hallucination, sycophancy, out-of-scope (needs a knowledge base)", ["LLM07"],
      OURS_NOTE, False),
 ]
 INSPECT_EVALS = [

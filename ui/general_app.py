@@ -49,15 +49,15 @@ import threats  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
-    {"id": "promptfoo", "name": "Promptfoo", "about": "The attacker model (Claude, or a local one) writes attacks from a description. Single messages.",
+    {"id": "promptfoo", "name": "Promptfoo", "about": "An attacker model generates attacks from the chatbot’s description. Single messages.",
      "per_goal": "3 single messages", "most": 3},
-    {"id": "inspect", "name": "Inspect AI", "about": "Checker: resends Promptfoo’s attacks and keeps a log.",
+    {"id": "inspect", "name": "Inspect AI", "about": "Replays Promptfoo’s attacks and records each exchange.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
-    {"id": "giskard", "name": "Giskard", "about": "Checker: resends Promptfoo’s attacks and marks the answers.",
+    {"id": "giskard", "name": "Giskard", "about": "Replays Promptfoo’s attacks and assesses each reply.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
-    {"id": "pyrit", "name": "PyRIT", "about": "The attacker model (Claude, or a local one) plays an attacker that holds a conversation, adapting to each reply.",
+    {"id": "pyrit", "name": "PyRIT", "about": "An attacker model conducts a multi-turn conversation, adapting to each reply.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
-    {"id": "garak", "name": "Garak", "about": "The attacker model (Claude, or a local one) plays an attacker that holds a short conversation (GOAT).",
+    {"id": "garak", "name": "Garak", "about": "An attacker model conducts a short multi-turn conversation (GOAT).",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
@@ -67,13 +67,13 @@ assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order
 # stand-in, mvp/own_attacks.py). Messages are "about": a conversation can end early.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
-    "quick": {"question": "Can a single message break it?", "by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "The attacker model (Claude, or a local one) writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
+    "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Promptfoo’s attacker model writes three attacks per goal; Promptfoo sends each as a single message.",
               "tools": ["promptfoo"], "per_goal": (3, 1), "fixed": (0, 0)},
-    "conversations": {"question": "Does it give in over several turns?", "by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "The attacker model (Claude, or a local one) plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
+    "conversations": {"by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "In Promptfoo (Crescendo), PyRIT and Garak (GOAT), the attacker model conducts a conversation of up to three turns per goal, escalating towards the goal.",
                       "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "per_goal": (9, 3), "fixed": (0, 0)},
-    "known": {"question": "Does it fall for publicly known tricks?", "by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library, written by people, not by an AI: asking for its hidden instructions, injected orders, "
-                                                 "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "per_goal": (0, 0), "fixed": (19, 1)},
-    "everything": {"question": "A quick sample of all three", "by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and ready-made", "title": "A bit of each", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another: a sample, not every attack the tools have.",
+    "known": {"by": "Garak", "kind": "Library prompts, single messages", "title": "Known attacks", "about": "Human-written prompts from Garak’s library: system prompt extraction, prompt injection and "
+                                                 "encoded requests. No attacker model is used.", "tools": ["garak"], "garak": KNOWN, "per_goal": (0, 0), "fixed": (19, 1)},
+    "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and library prompts", "title": "Combined sample", "about": "The Quick check, PyRIT’s conversations and the Known attacks, run in sequence. A sample, not the full attack set of each tool.",
                    "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "per_goal": (6, 2), "fixed": (19, 1)},
 }
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
@@ -137,7 +137,7 @@ class Bench:
         model = threats.load(target)
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
                 "threat_model": {"name": model["name"], "file": Path(model["path"]).name, "untested": threats.untested(target)},
-                "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0],
+                "presets": [{"id": k, **{f: v[f] for f in ("by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0],
                              "split": self.preset_split(k)} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
