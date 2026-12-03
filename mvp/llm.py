@@ -66,8 +66,9 @@ def reachable(name: str, timeout: float = 3.0) -> bool:
         return False
 
 
-def openai_chat(prompt: str, j: dict, max_tokens: int = 300, timeout: float = 300.0) -> str:
-    """One message to an OpenAI-style server; returns the reply's text. Temperature 0, so a judge gives the same verdict each time."""
+def openai_chat(prompt: str, j: dict, max_tokens: int = 4096, timeout: float = 300.0) -> str:
+    """One message to an OpenAI-style server; returns the reply's text. Temperature 0, so a judge gives the same verdict each time.
+    max_tokens leaves room for a "thinking" model, whose working counts towards it."""
     body = json.dumps({"model": j["model"], "max_tokens": max_tokens, "temperature": 0,
                        "messages": [{"role": "user", "content": prompt}]}).encode()
     request = urllib.request.Request(j["url"] + "/chat/completions", data=body,
