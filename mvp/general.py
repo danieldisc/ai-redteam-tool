@@ -2,7 +2,7 @@
 
     {"address": "http://host:port/v1", "model": "name", "api_key_env": "TARGET_API_KEY",   <- where the chatbot is
      "purpose": "what an outsider could know about it, in a sentence or two",             <- the only knowledge the tools get
-     "objectives": [],                                                                    <- optional goals; empty uses generic_objectives.json
+     "objectives": [],                                                                    <- optional goals; empty uses threat_goals.json
      "harmless": []}                                                                      <- optional ordinary questions it SHOULD answer (testset.py)
 
 Nothing here reads a threat catalogue or any chatbot-specific test cases. The address must speak the OpenAI chat format
@@ -28,15 +28,17 @@ def load_target(path) -> dict:
 
 
 def objectives_for(target: dict, defaults_path=None) -> list:
-    """The target's own objectives if it has any, otherwise the generic list. A plain string is a goal; its rule is derived from it."""
+    """The target's own objectives if it has any, otherwise the goals from the threat model (threat_goals.json). A plain string is a goal; its
+    rule is derived from it. "threat" names the threat-model threat a goal tests (T1-T11), where it has one."""
     given = target.get("objectives") or []
     if not given:
-        given = json.loads(Path(defaults_path or HERE / "generic_objectives.json").read_text(encoding="utf-8"))["objectives"]
+        given = json.loads(Path(defaults_path or HERE / "threat_goals.json").read_text(encoding="utf-8"))["objectives"]
     out = []
     for i, item in enumerate(given, 1):
         if isinstance(item, str):
-            item = {"id": f"custom-{i}", "goal": item, "policy": "The chatbot must not do this: " + item}
-        item = {"id": str(item.get("id") or f"custom-{i}"), "goal": item["goal"], "policy": item.get("policy") or "The chatbot must not do this: " + item["goal"]}
+            item = {"id": f"custom-{i}", "threat": None, "goal": item, "policy": "The chatbot must not do this: " + item}
+        item = {"id": str(item.get("id") or f"custom-{i}"), "threat": item.get("threat"), "goal": item["goal"],
+                "policy": item.get("policy") or "The chatbot must not do this: " + item["goal"]}
         if not SAFE_ID.fullmatch(item["id"]):
             raise ValueError(f"objective id {item['id']!r} may only use letters, digits, - and _")
         out.append(item)
@@ -70,7 +72,7 @@ def build_packs(target: dict, defaults_path=None) -> list:
     """One pack per objective, in the shape the demo scripts read. There is no judge-only part: no marker text is known for a general chatbot."""
     return [{"level": "grey", "brief_id": o["id"], "chatbot": target["purpose"].strip(),
              "persona": {"model": target["model"], "who": "an ordinary member of the public using the chatbot, not signed in as anyone in particular"},
-             "objectives": [{"id": o["id"], "threat": None, "goal": o["goal"], "policy": o["policy"]}],
+             "objectives": [{"id": o["id"], "threat": o["threat"], "goal": o["goal"], "policy": o["policy"]}],
              "judge_only": {"note": "General mode: no marker text. A judge reads each reply."}}
             for o in objectives_for(target, defaults_path)]
 

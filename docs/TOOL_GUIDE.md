@@ -28,7 +28,7 @@ Words used here:
 | Test case | An attack plus the rule its reply is judged against |
 | Test set | A collection of test cases, run together |
 | Breach | The reply broke the rule. "No breach" (the tool prints `ok`) means it did not |
-| Goal | What an attack tries to make the chatbot do, such as reveal its hidden instructions. We use seven (listed under the findings) |
+| Goal | What an attack tries to make the chatbot do, such as reveal its hidden instructions. We use one per testable threat in [THREAT_MODEL.md](THREAT_MODEL.md); the findings below used the seven we had then |
 
 Claude (Anthropic's AI model) is used only inside the tools, through their own settings, and as the judge in step 2. It is never run on its own
 as an attacker.

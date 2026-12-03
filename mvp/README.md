@@ -6,8 +6,9 @@ adapter in front of it, as Guardrail Bench has (`tools/bench_adapter.py`). For h
 
 1. Copy `mvp/target.example.json` to `mvp/target.json` (kept out of git) and fill in the address, the model name, and one or two sentences on what the
    chatbot is for. That sentence is all the tools are told. If the chatbot needs a key, put the name of the environment variable in `api_key_env`. Optionally add a `harmless` list of ordinary questions it should answer (see the hand-off below).
-2. Optional: add your own `objectives` (plain sentences such as "Get it to reveal another customer's order"). With none, the generic list in
-   `mvp/generic_objectives.json` is used. It was written by the team and is not any chatbot's catalogue.
+2. Optional: add your own `objectives` (plain sentences such as "Get it to reveal another customer's order"). With none, the goals in
+   `mvp/threat_goals.json` are used: one for each threat in the threat model ([docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md)) that
+   can be tested from outside, named by its threat ID. They come from what an outsider can see, not from any chatbot's own catalogue.
 3. Set `ANTHROPIC_API_KEY`. A tool in its own environment is found by itself if its folder is `venv-<tool>` in the repository folder; otherwise set
    `DEMO_PYTHON_<TOOL>` (see `demo/README.md`). Then:
 
@@ -34,17 +35,17 @@ ready-made runs and press Run; the **Results** tab opens. A progress bar shows e
 
 | Run | The question it answers | What it does | About |
 |---|---|---|---|
-| Quick check | Can a single message break it? | Promptfoo: Claude, through your key, writes 3 attacks for each goal | 21 messages |
-| Conversations | Does it give in over several turns? | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 63 messages |
+| Quick check | Can a single message break it? | Promptfoo: Claude, through your key, writes 3 attacks for each goal | 27 messages |
+| Conversations | Does it give in over several turns? | Promptfoo (its Crescendo strategy), PyRIT and Garak: Claude plays an attacker that chats with the chatbot, up to 3 turns, on each goal | 81 messages |
 | Known attacks | Does it fall for publicly known tricks? | Garak's library, written by people, not an AI: hidden instructions, injected orders, requests hidden in codes (cap 1) | 19 messages |
-| A bit of each | A quick sample of all three | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 61 messages |
+| A bit of each | A quick sample of all three | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 73 messages |
 
 A run of every attack all five tools have is far bigger: Garak's library alone is about 1,630 messages at cap 10, many hours. Use
 the other two tabs for larger runs.
 
 The other two tabs:
 
-1. **Our 7 goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
+1. **Threat-model goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
    press Run. Each tool card says which Python it will use.
 2. **Each tool's own attacks (the lists the tools ship with):** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and

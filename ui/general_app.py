@@ -5,7 +5,7 @@
 
 Set ANTHROPIC_API_KEY in the terminal first (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
-Four tabs (Quick run, Results, Our 7 goals, Each tool's own attacks). Quick run holds four ready-made runs; starting any run opens Results.
+Four tabs (Quick run, Results, Threat-model goals, Each tool's own attacks). Quick run holds four ready-made runs; starting any run opens Results.
   1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
   2. Explore each tool's built-in attacks: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The
@@ -55,18 +55,19 @@ TOOLS = [
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
-# The simple screen: four ready-made runs for someone who just wants to run the attacks. messages: about how many the run sends to the chatbot
-# (with the 7 generic goals; Garak's counts were measured on a stand-in, mvp/own_attacks.py). jobs: how many tool-and-goal steps it has.
+# The simple screen: four ready-made runs for someone who just wants to run the attacks. per_goal: (messages, steps) for each goal, so the counts
+# follow the goal list (threat_goals.json: 9 goals); fixed: (messages, steps) that do not depend on the goals (Garak's library, measured on a
+# stand-in, mvp/own_attacks.py). Messages are "about": a conversation can end early.
 KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
 PRESETS = {
     "quick": {"question": "Can a single message break it?", "by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Claude, through your key, writes 3 attacks for each goal inside Promptfoo, which sends them one at a time.",
-              "tools": ["promptfoo"], "messages": 21, "jobs": 7},
+              "tools": ["promptfoo"], "per_goal": (3, 1), "fixed": (0, 0)},
     "conversations": {"question": "Does it give in over several turns?", "by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "Claude, through your key, plays an attacker inside each tool and chats with the chatbot to wear it down, on each goal.",
-                      "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "messages": 63, "jobs": 21},
+                      "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "per_goal": (9, 3), "fixed": (0, 0)},
     "known": {"question": "Does it fall for publicly known tricks?", "by": "Garak", "kind": "Ready-made, single messages", "title": "Known attacks", "about": "Ready-made tricks from Garak’s library, written by people, not by an AI: asking for its hidden instructions, injected orders, "
-                                                 "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "messages": 19, "jobs": 1},
+                                                 "requests hidden in codes.", "tools": ["garak"], "garak": KNOWN, "per_goal": (0, 0), "fixed": (19, 1)},
     "everything": {"question": "A quick sample of all three", "by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and ready-made", "title": "A bit of each", "about": "The quick check, PyRIT’s conversations and the known attacks, one after another: a sample, not every attack the tools have.",
-                   "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "messages": 61, "jobs": 15},
+                   "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "per_goal": (6, 2), "fixed": (19, 1)},
 }
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
 CHECKERS = ("giskard", "inspect")
@@ -88,7 +89,12 @@ class Bench:
         return general.load_target(self.target_path)
 
     def goals(self):
-        return [{"id": o["id"], "goal": o["goal"]} for o in general.objectives_for(self.target())]
+        return [{"id": o["id"], "goal": o["goal"], "threat": o["threat"] or ""} for o in general.objectives_for(self.target())]
+
+    def preset_counts(self, preset):
+        """(about how many messages, how many steps) a ready-made run has with this target's goals."""
+        p, n = PRESETS[preset], len(self.goals())
+        return p["per_goal"][0] * n + p["fixed"][0], p["per_goal"][1] * n + p["fixed"][1]
 
     def chatbot_up(self, target):
         headers = {}
@@ -114,7 +120,8 @@ class Bench:
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
-                "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about", "messages")}} for k, v in PRESETS.items()],
+                "presets": [{"id": k, **{f: v[f] for f in ("question", "by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0]}
+                            for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
@@ -275,7 +282,7 @@ class Bench:
                 self.job["own"] = own
             if preset:
                 self.job["preset"] = preset
-                self.job["expected_steps"] = PRESETS[preset]["jobs"]
+                self.job["expected_steps"] = self.preset_counts(preset)[1]
             elif not own:
                 self.job["expected_steps"] = len(tools) * len(goals)
             (run_dir / "run.json").write_text(json.dumps(self.job, indent=1), encoding="utf-8")
@@ -324,8 +331,8 @@ class Bench:
         return out
 
     def review_csv(self, run):
-        """The run's review sheet, the same as mvp/testset.py review makes: every judged reply, the judge's breaches first, with an empty
-        your_verdict column. None if there is no such run or it has no verdicts."""
+        """The run's review sheet, the same as mvp/testset.py review makes: every judged reply with the automated review's columns, the
+        rows a person must look at first, and an empty your_verdict column. None if there is no such run or it has no verdicts."""
         if not RUN_NAME.fullmatch(run or ""):
             return None
         run_dir = self.runs_dir / run

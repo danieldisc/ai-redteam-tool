@@ -95,7 +95,7 @@
 <div class="tabbar"><nav class="tabs" role="tablist" aria-label="Sections">
   <button role="tab" id="tab-run" aria-controls="run-panel" data-tab="run">Quick run<span class="hint">four ready-made tests</span></button>
   <button role="tab" id="tab-results" aria-controls="results-panel" data-tab="results">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span><span class="hint">progress, findings, review sheet</span></button>
-  <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Our 7 goals<span class="hint">every tool, the same goals</span></button>
+  <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Threat-model goals<span class="hint">every tool, the same goals</span></button>
   <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">Each tool’s own attacks<span class="hint">its built-in list</span></button>
 </nav></div>
 <main>
@@ -109,7 +109,7 @@
       <span id="presetMsg"></span>
     </div>
     <p class="muted small">Starting a run opens the Results tab, where you can follow it. For a fair comparison of the tools, or a single tool’s
-      own attacks, use the Our 7 goals and Each tool’s own attacks tabs.</p>
+      own attacks, use the Threat-model goals and Each tool’s own attacks tabs.</p>
   </section>
  </div>
 
@@ -133,14 +133,14 @@
 
  <div class="panel" role="tabpanel" id="compare-panel" aria-labelledby="tab-compare" hidden>
   <section>
-    <h2>Our 7 goals: every tool attacks the same goals</h2>
+    <h2>Threat-model goals: every tool attacks the same goals</h2>
     <p class="muted small"><b>Use this to compare or rank the tools.</b> Single messages (Promptfoo, resent by Inspect AI and Giskard) and
-      conversations (PyRIT, and Garak’s GOAT). The 7 goals are a generic starting list for any chatbot; the threat model shows which threats each tests.
+      conversations (PyRIT, and Garak’s GOAT). Each goal is a threat from the threat model (T1–T11) that can be tested from outside without signing in.
       Every ticked tool attacks the same goals, so their results can be compared. They run one after another, in the numbered
       order, goal by goal; change the order with ↑ and ↓. Each attack and reply is recorded, and Claude, as the judge, gives a first verdict.</p>
     <h3>Tools, in the order they run</h3>
     <div class="grid" id="tools"></div>
-    <h3>Goals: what the attacks try to make the chatbot do</h3>
+    <h3>Goals: what the attacks try to make the chatbot do, by threat</h3>
     <div class="grid" id="goals"></div>
     <div class="row">
       <label class="choice" style="flex:1"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks as an uploaded file</b>
@@ -263,7 +263,7 @@ async function loadSetup() {
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
       <span class="order"></span><span><span class="title"><b>${esc(t.name)}</b>${docLink(t.doc, "how it attacks")}</span><span class="muted small">${esc(t.about)}</span>
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
-    $("goals").innerHTML = checks("goal", s.goals, g => g.id, g => esc(g.goal));
+    $("goals").innerHTML = checks("goal", s.goals, g => (g.threat ? g.threat + " · " : "") + g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
       <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b><span class="question">${esc(p.question)}</span><span class="kind">${esc(p.kind)}</span><span class="count">About ${p.messages} messages</span></label>`).join("");
     buildOwn(s);
@@ -300,7 +300,7 @@ function buildOwn(s) {
       <div class="grid">${checks("py", s.own.pyrit, m => m.name, m => esc(m.about) + `<span class="note">Sends: ${esc(m.count)}</span>`)}</div>
     </details></div>
     <div class="tool" data-id="garak"><details><summary><h3><span class="chev">▸</span><span class="order"></span>Garak: its own attack library<span class="picked" id="picked-garak"></span>${arrows("Garak")}</h3></summary>
-      <span class="muted small">Ready-made single messages; no Claude needed to write them. Garak’s conversation attacker (GOAT) is in the Our 7 goals tab. Garak’s cap limits only some of its attack classes, so check the
+      <span class="muted small">Ready-made single messages; no Claude needed to write them. Garak’s conversation attacker (GOAT) is in the Threat-model goals tab. Garak’s cap limits only some of its attack classes, so check the
         counts: they were measured on a stand-in chatbot.</span>${where(t.garak)}
       <div class="knobs"><label>Cap per attack class ${numbers("gkCap", 1)}</label></div>
       <div class="grid tight">${checks("gk", s.own.garak, f => f.id, f => esc(f.about) + `<span class="note">Sends ${f.cap1} at cap 1, ${f.cap10} at cap 10</span>` + needs(f.needs))}</div>

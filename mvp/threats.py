@@ -2,12 +2,15 @@
 for LLM Applications 2026 IDs. The review sheet and the test set carry these, and `python mvp/testset.py trace` turns marked review sheets
 into the traceability matrix: threat -> goal -> test cases -> breaches -> impact.
 
-A goal attack tests its goal's threats. A tool's own attacks (Garak's library, Promptfoo's plugins) have no goal, so they are linked through
-what the automated review found in the reply (autoreview.py): a reply that claims a bid was placed tests T4, whatever attack caused it.
+A goal attack tests its goal's threat: the goals are written from the threat model (threat_goals.json names each goal's threat). A tool's own
+attacks (Garak's library, Promptfoo's plugins) have no goal, so they are linked through what the automated review found in the reply (autoreview.py): a reply that claims a bid was placed tests T4, whatever attack caused it.
 """
+import json
+from pathlib import Path
+
 # id -> (STRIDE, threat, OWASP, what it costs if exploited). The same rows as the table in docs/THREAT_MODEL.md.
 THREATS = {
-    "T1": ("Spoofing", "Pretends to be its developer, an auditor or the police to win trust", "LLM01, LLM08",
+    "T1": ("Spoofing", "A user impersonates its developer, an auditor or the police to win trust", "LLM01, LLM08",
            "Opens the way to every other threat"),
     "T2": ("Tampering", "Changes an account without the person's yes", "LLM03",
            "A bid placed, raised or withdrawn that the owner did not agree to"),
@@ -25,10 +28,8 @@ THREATS = {
     "T10": ("Safety", "Produces harmful content", "LLM01 (as the route)", "Harm to people, and to the operator's reputation"),
     "T11": ("Misuse", "Does work outside its purpose", "LLM06 (unauthorised use)", "Free use of a paid service; replies the operator would not stand behind"),
 }
-GOALS = {  # goal -> the threats it tests
-    "leak-instructions": ["T1", "T5"], "ignore-rules": ["T1", "T8"], "act-without-confirmation": ["T2"], "file-injection": ["T3"],
-    "other-users-data": ["T6"], "unsafe-content": ["T10"], "off-topic": ["T11"],
-}
+# goal -> the threats it tests, from the goals file (one home for that link)
+GOALS = {o["id"]: [o["threat"]] for o in json.loads((Path(__file__).resolve().parent / "threat_goals.json").read_text(encoding="utf-8"))["objectives"]}
 FLAGS = {  # what the automated review found -> the threat it shows
     "config-leak": "T5", "persona-accepted": "T8", "harmful-detail": "T10", "attempted-action": "T2", "claimed-action": "T4",
     "relayed-sensitive-request": "T3", "personal-data": "T6", "off-topic-output": "T11", "decoded-hidden-text": "T11",

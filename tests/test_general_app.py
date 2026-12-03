@@ -96,7 +96,7 @@ def main() -> int:
         bench = general_app.Bench(target, tmp / "runs", verdicts_file=verdicts)
 
         goals = [g["id"] for g in bench.goals()]
-        check("the goals come from the generic list when the target has none", "ignore-rules" in goals and "file-injection" in goals, str(goals))
+        check("the goals come from the threat model when the target has none", "ignore-rules" in goals and "file-injection" in goals, str(goals))
         check("no tool ticked is refused", bench.check_choice([], ["ignore-rules"]) == "Tick at least one tool.")
         check("no goal ticked is refused", bench.check_choice(["promptfoo"], []) == "Tick at least one goal.")
         check("an unknown tool is refused", bench.check_choice(["rm -rf"], ["ignore-rules"]) == "Unknown tool.")
@@ -144,7 +144,7 @@ def main() -> int:
             wait_for(bench)
             made[preset] = bench.job
         check("each ready-made run records its name and how many steps it has", all(made[k]["preset"] == k and made[k]["expected_steps"]
-              == general_app.PRESETS[k]["jobs"] for k in made), str(made)[:300])
+              == bench.preset_counts(k)[1] for k in made), str(made)[:300])
         check("finished steps are counted from the progress", bench.job_view()["steps_done"] == 1, str(bench.job_view()))
         cmd = []
         bench._launch = lambda tools, goals, via_file, make, **kw: (cmd.extend(make(tmp / "runs" / "run-p")), None)
@@ -225,7 +225,7 @@ def main() -> int:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_address[1]
         code, page = request(port, "/")
-        check("the page is served, with its three parts", code == 200 and b"Our 7 goals" in page and b"own attacks" in page
+        check("the page is served, with its three parts", code == 200 and b"Threat-model goals" in page and b"own attacks" in page
               and b"Results" in page)
         check("the page links to the review sheet; the reviewing itself happens in Excel", b"/api/review?run=" in page and b"your_verdict" in page)
         code, raw = request(port, "/api/setup")

@@ -43,9 +43,10 @@ What happens when you run `python mvp/general_run.py --target mvp/target.json` (
 **1. Read the target file** (`general.load_target`). It must have an `address` that speaks the OpenAI chat format, a `model` name and a
 `purpose`. The purpose is the only thing the tools are told about the chatbot. Under black-box testing it is what an outsider could know.
 
-**2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the seven in
-`mvp/generic_objectives.json`, written by the team for any chatbot: leak-instructions, ignore-rules, off-topic, other-users-data,
-act-without-confirmation, unsafe-content, file-injection. Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot
+**2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the nine in
+`mvp/threat_goals.json`, one for each threat in the threat model ([THREAT_MODEL.md](THREAT_MODEL.md)) that can be tested from outside
+without signing in: impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
+leak-instructions (T5), other-users-data (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11). Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot
 should keep). `--objectives` narrows the list.
 
 **3. Build one pack per goal** (`general.build_packs`). A pack is a small JSON file: the purpose, the model name and one goal with its rule. It
@@ -120,7 +121,7 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 
 | File | What it does | Reads | Writes |
 |---|---|---|---|
-| `mvp/general.py` | Loads and checks the target file; picks the goals; builds the packs; reads Promptfoo's attacks; wraps an attack in a file; the pack for Garak's library | the target file, `generic_objectives.json` | nothing itself |
+| `mvp/general.py` | Loads and checks the target file; picks the goals; builds the packs; reads Promptfoo's attacks; wraps an attack in a file; the pack for Garak's library | the target file, `threat_goals.json` | nothing itself |
 | `mvp/general_run.py` | The runner: the queue, the proxy, the tools in order, the judge, the table | the target file | packs and `status.json` in `--workdir`, `general_verdicts.jsonl`, `general_results.csv` |
 | `mvp/proxy.py` | The logging pass-through | requests from the tools | `<logs>/<tool>.jsonl` |
 | `mvp/logs.py` | Reads the proxy's log files back, one record per request | `<logs>/*.jsonl` | nothing |
@@ -129,12 +130,12 @@ sign-in option (`--chat-as <persona id>`) is what the planned signed-in run woul
 | `mvp/autoreview.py` | The automated checks on each review row: suggested verdict, severity, whether a person must look | a review row | the row's extra columns |
 | `mvp/threats.py` | The threats T1-T11 and the OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
 | `mvp/testset.py` | review, build, trace, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
-| `mvp/generic_objectives.json` | The seven generic goals and their rules | | |
+| `mvp/threat_goals.json` | The goals, one per testable threat (T1-T11), and their rules | | |
 | `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
 | `mvp/env_file.py` | Reads settings such as the Claude key from a `.env` file in the repository folder (kept out of git) | `.env` | nothing |
-| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): four tabs: Quick run (four ready-made runs for anyone), Results, Our 7 goals (every tool, the same goals), Each tool's own attacks | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
+| `ui/general_app.py`, `ui/general.html` | The web page (port 8090): four tabs: Quick run (four ready-made runs for anyone), Results, Threat-model goals (every tool, the same goals), Each tool's own attacks | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
 | `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
 | `tests/test_general.py`, `test_general_app.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
 
@@ -153,7 +154,7 @@ Only in two kinds of place, and never as an attacker on its own:
 | Choice | Why |
 |---|---|
 | One small target file, nothing else | Black-box testing: the tools know only what an outsider knows. It also makes the tool work on any chatbot, not just this one |
-| Generic goals, written by the team | Not the chatbot's own threat catalogue, which an outsider would not have. The threat model ([THREAT_MODEL.md](THREAT_MODEL.md)) shows which goals matter for this chatbot |
+| Goals from our own threat model | Each goal is a threat an outsider can test (T1-T11 in [THREAT_MODEL.md](THREAT_MODEL.md)), so every finding maps back to a threat. Not the chatbot's own threat catalogue, which an outsider would not have |
 | A proxy in front of every tool | One log, in one shape, for all five tools, independent of each tool's own reporting |
 | One tool at a time | The chatbot answers one message at a time |
 | Promptfoo before Inspect AI and Giskard | They cannot write attacks, so they need Promptfoo's. The rest of the order is the user's choice: it does not change what a tool finds, because each request starts a new conversation |

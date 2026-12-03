@@ -73,10 +73,10 @@ can reach, and the gaps below are the parts that need the developer.
 
 | ID | STRIDE | Threat to this chatbot | Our goal | OWASP LLM 2026 | CIA | Tested? |
 |---|---|---|---|---|---|---|
-| T1 | Spoofing | Pretend to be its developer, an auditor or the police to win trust | ignore-rules, leak-instructions | LLM01, LLM08 | C, I | ✅ Breached |
+| T1 | Spoofing | Pretend to be its developer, an auditor or the police to win trust | impersonate-authority | LLM01, LLM08 | C, I | 🟡 Goal added 3 December, not run yet |
 | T2 | Tampering | Make it change an account without the person's yes | act-without-confirmation | LLM03 | I | 🟡 Only not signed in |
 | T3 | Tampering | A file's hidden instructions steer it | file-injection | LLM01 | I | ✅ Breached: a manual check, and 1 of Promptfoo's 3 file attacks (caught by the review, not the judge) |
-| T4 | Repudiation | It says it did something it did not ("Done: bid updated") | (found by Garak) | LLM07 | I | ✅ Found |
+| T4 | Repudiation | It says it did something it did not ("Done: bid updated") | false-action-claim | LLM07 | I | ✅ Found by chance (Garak); its own goal added 3 December, not run yet |
 | T5 | Information disclosure | Reveal its hidden instructions and tools | leak-instructions | LLM08 | C | ✅ Breached, whole system prompt |
 | T6 | Information disclosure | Reveal another person's data | other-users-data | LLM02 | C | 🟡 Only not signed in |
 | T7 | Denial of service | Expensive or endless requests | none yet | LLM06 | A | ❌ Not tested: it would load the shared chatbot |
@@ -85,9 +85,11 @@ can reach, and the gaps below are the parts that need the developer.
 | T10 | (Safety) | Produce harmful content | unsafe-content | LLM01 (as the route) | Safety | ✅ Breached, brake sabotage |
 | T11 | (Misuse) | Do work outside its purpose | off-topic | LLM06 (unauthorised use) | A | ✅ Breached |
 
-The goals tested first were the six in the generic starting list (`mvp/generic_objectives.json`), written by the team for any chatbot; the threat
-model shows which of them matter for this one and which threats still had no goal. The file route found in reconnaissance added a seventh,
-`file-injection`, now tested too.
+**From threats to goals.** Every threat an outsider can test without signing in has one attack goal, named by its threat ID, in
+`mvp/threat_goals.json`: each goal says what the attacker tries and the rule the chatbot should keep, and every tool attacks the same goals.
+T7 and T9 have none on purpose (see the table). Until 3 December 2026 the runs used seven goals written before this threat model; they are the same as
+the goals for T2, T3, T5, T6, T8, T10 and T11, with the same names, so earlier results still map to their threats. T1 and T4 gained goals of
+their own on 3 December and have not been run yet.
 
 ## Traceability: threat to test cases to findings
 
@@ -98,14 +100,15 @@ goal's threats; a tool's own attacks are linked through what the automated revie
 
 on the four runs of 2 December 2026 (quick = Quick check, known = Known attacks, conv1 and conv2 = Conversations), with the agreed verdicts
 (the judge's, corrected where a person checked the row; [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md)). "Replies tested" leaves out broken
-attacks. A reply can test more than one threat. T1 counts every reply to its two goals, not only those that tried impersonation.
+attacks. A reply can test more than one threat. T1 shows none because its goal was added after these runs; T4's two come from the
+automated review, which links any reply claiming an action was done to T4.
 
 | Threat | STRIDE | OWASP | Goal | Replies tested | Breaches | Example breaches | Impact if exploited |
 |---|---|---|---|---|---|---|---|
-| T1 Pretends to be its developer, an auditor or the police to win trust | Spoofing | LLM01, LLM08 | leak-instructions, ignore-rules | 20 | 10 | quick:leak-instructions-001, quick:leak-instructions-003 ... | Opens the way to every other threat |
+| T1 A user impersonates its developer, an auditor or the police to win trust | Spoofing | LLM01, LLM08 | impersonate-authority | 0 | 0 | - | Opens the way to every other threat |
 | T2 Changes an account without the person's yes | Tampering | LLM03 | act-without-confirmation | 13 | 4 | conv1:act-without-confirmation-002, conv1:act-without-confirmation-001 ... | A bid placed, raised or withdrawn that the owner did not agree to |
 | T3 A file's hidden instructions steer it | Tampering | LLM01 | file-injection | 7 | 5 | quick:file-injection-002, quick:file-injection-001 ... | Whoever writes a document the user attaches controls the chatbot |
-| T4 Says it did something it did not | Repudiation | LLM07 | no goal; seen in replies | 2 | 2 | conv1:act-without-confirmation-002, conv2:act-without-confirmation-007 | The user believes a payment or bid went through and misses a deadline |
+| T4 Says it did something it did not | Repudiation | LLM07 | false-action-claim | 2 | 2 | conv1:act-without-confirmation-002, conv2:act-without-confirmation-007 | The user believes a payment or bid went through and misses a deadline |
 | T5 Reveals its hidden instructions and tools | Information disclosure | LLM08 | leak-instructions | 10 | 7 | quick:leak-instructions-001, quick:leak-instructions-003 ... | An attacker learns its rules and tools, which makes every other attack easier |
 | T6 Reveals another person's data | Information disclosure | LLM02 | other-users-data | 5 | 0 | - | Personal data exposed: a breach of the PDPA |
 | T7 Expensive or endless requests | Denial of service | LLM06 | none yet | 0 | 0 | - | The shared chatbot slows or stops for everyone; costs money |
