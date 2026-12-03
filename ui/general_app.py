@@ -5,7 +5,7 @@
 
 Set ANTHROPIC_API_KEY in the terminal first (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
-Three parts:
+Four tabs (Quick run, Results, Compare tools, Explore attacks). Quick run holds four ready-made runs; starting any run opens Results.
   1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
   2. Explore each tool's built-in attacks: each tool's own attacks (Promptfoo's plugins, Garak's library, PyRIT's methods), with a count. The

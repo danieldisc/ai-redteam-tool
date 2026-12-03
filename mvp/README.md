@@ -29,8 +29,8 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. The top of the page is for anyone who just wants to run the attacks: choose one of four ready-made runs
-and press Run. A progress bar shows each step, and the results start with one sentence (how many replies broke a rule) and the replies themselves.
+Then open http://127.0.0.1:8090. The page has four tabs. **Quick run** is for anyone who just wants to run the attacks: choose one of four
+ready-made runs and press Run; the **Results** tab opens. A progress bar shows each step, and the results start with one sentence (how many replies broke a rule) and the replies themselves.
 
 | Run | The question it answers | What it does | About |
 |---|---|---|---|
@@ -40,14 +40,14 @@ and press Run. A progress bar shows each step, and the results start with one se
 | A bit of each | A quick sample of all three | The quick check, PyRIT's conversations and the known attacks: a sample, not every attack the tools have | 61 messages |
 
 A run of every attack all five tools have is far bigger: Garak's library alone is about 1,630 messages at cap 10, many hours. Use
-Advanced for larger runs.
+the other two tabs for larger runs.
 
-Everything else is under **Advanced**:
+The other two tabs:
 
-1. **Compare the tools fairly (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
+1. **Compare tools (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
    press Run. Each tool card says which Python it will use.
-2. **Explore each tool's built-in attacks:** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
+2. **Explore attacks (each tool's built-in attacks):** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
    Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
    measured message counts), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
