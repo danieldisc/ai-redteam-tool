@@ -36,6 +36,7 @@ start the adapter that turns the chatbot's own API into the OpenAI format (`pyth
 | See how we chose what to attack, the OWASP coverage, and which test cases test which threat | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | Know how a reply is marked breach, ok or not tested, and when a person must check | [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md) |
 | Run a test, review it, and hand a test set over | [mvp/README.md](mvp/README.md) |
+| Test a different chatbot (its own target file and threat model) | [mvp/README.md, "Test a new chatbot"](mvp/README.md#test-a-new-chatbot-step-by-step) |
 | Install each tool, with exact versions | [demo/README.md](demo/README.md) |
 | Know exactly what each tool is given and what it writes | [docs/TOOL_INPUTS_OUTPUTS.md](docs/TOOL_INPUTS_OUTPUTS.md) |
 

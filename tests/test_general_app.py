@@ -219,6 +219,12 @@ def main() -> int:
         wait_for(bench)
         check("a stopped run says so", bench.job["status"] == "stopped", str(bench.job))
         check("stop with nothing running does nothing", bench.stop() is False)
+        time.sleep(1.1)
+        seen = []
+        bench.command = lambda tools, goals, via_file, run_dir: (seen.append(via_file), [sys.executable, "-c", "pass"])[1]
+        job, _ = bench.start(["pyrit"], ["ignore-rules"], True)
+        wait_for(bench)
+        check("the attached-file option is dropped when Promptfoo is not ticked", seen == [False] and job["via_file"] is False, str((seen, job)))
         check("a run whose judge did not write verdicts is not judged", bench.results(job["run"])["judged"] is False)
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), general_app.make_handler(bench))

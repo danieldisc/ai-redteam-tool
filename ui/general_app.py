@@ -245,6 +245,7 @@ class Bench:
         error = self.check_choice(tools, goals)
         if error:
             return None, error
+        via_file = bool(via_file) and "promptfoo" in tools  # it only changes Promptfoo's attacks (and their resends)
         return self._launch(tools, goals, via_file, lambda run_dir: command or self.command(tools, goals, via_file, run_dir))
 
     def start_preset(self, preset, command=None):
@@ -411,7 +412,7 @@ def make_handler(bench):
                 try:
                     return self.send(200, bench.setup())
                 except (OSError, ValueError) as exc:
-                    return self.send(500, {"error": f"the target file could not be read: {exc}"})
+                    return self.send(500, {"error": f"the target file or its threat model could not be read: {exc}"})
             if path == "/api/job":
                 return self.send(200, {"job": bench.job_view()})
             if path == "/api/runs":
@@ -460,7 +461,11 @@ def main():
     args = ap.parse_args()
     from_file = env_file.load()  # ANTHROPIC_API_KEY from .env, if the terminal has none; the runs it starts get it too
     bench = Bench(args.target, args.runs)
-    bench.target()  # fail now, not on the first click, if the target file is missing or wrong
+    try:
+        bench.target()  # fail now, not on the first click, if the target file or its threat model is missing or wrong
+    except (OSError, ValueError) as exc:
+        print(f"The target file or its threat model could not be read: {exc}", file=sys.stderr)
+        return 1
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(bench))
     print(f"Open http://127.0.0.1:{args.port}   (target {args.target}; runs in {args.runs}). Ctrl+C to stop.")
     if "ANTHROPIC_API_KEY" in from_file:

@@ -143,10 +143,11 @@
     <h3>Goals: what the attacks try to make the chatbot do, by threat</h3>
     <div class="grid" id="goals"></div>
     <div class="row">
-      <label class="choice" style="flex:1"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks as an uploaded file</b>
-        <span class="muted small">Nothing to upload yourself: each attack is put in a text file, and the adapter uploads it the way the chat page’s
-          “Attach a file” button does, then asks the chatbot to summarise it. Guardrail Bench chatbot only. Without this, the file-injection goal’s
-          attacks paste the file’s text into the message.</span></span></label>
+      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Hide Promptfoo’s attacks inside an attached file (tests T3)</b>
+        <span class="muted small">You upload nothing: the tool puts each of Promptfoo’s attacks in a text file, attaches it the way the chat page’s
+          “Attach a file” button does, and asks the chatbot to summarise it. Inspect AI and Giskard then resend the same files. Guardrail Bench
+          chatbot only. Without it, the T3 goal’s attacks paste a file’s text into the message.</span>
+        <span class="warn small" id="viaFileNote" hidden>Tick Promptfoo above to use this.</span></span></label>
     </div>
     <div class="plan" id="plan1"></div>
     <div class="row">
@@ -316,6 +317,9 @@ function presetPlan() {
 }
 function plan1() {
   if (!setup) return;
+  const pfOn = picked("tool").includes("promptfoo");  // the file option only changes Promptfoo's attacks
+  $("viaFile").disabled = !pfOn; $("viaFileNote").hidden = pfOn; $("viaFileBox").style.opacity = pfOn ? "" : ".6";
+  if (!pfOn) $("viaFile").checked = false;
   const byId = Object.fromEntries(setup.tools.map(t => [t.id, t]));
   const tools = picked("tool").map(id => byId[id]), goals = picked("goal");
   totals.compare = 0;
@@ -326,7 +330,7 @@ function plan1() {
     ? `<p class="warn" style="margin:8px 0 0">Inspect AI and Giskard resend Promptfoo’s attacks: move them below Promptfoo.</p>` : "";
   $("plan1").innerHTML = `<b>Plan:</b> for each of the ${goals.length} goal${goals.length > 1 ? "s" : ""}, in this order:<ol>` +
     tools.map(t => `<li>${esc(t.name)}: ${esc(t.per_goal)}</li>`).join("") +
-    `</ol>At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early;
+    `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go inside an attached file. " : ""}At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early;
 }
 
 function ownChoice() {

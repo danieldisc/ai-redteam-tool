@@ -48,7 +48,7 @@ the other two tabs for larger runs.
 
 The other two tabs:
 
-1. **Threat-model goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "attack through an attached file"), set the order with ↑ and ↓
+1. **Threat-model goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "Hide Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
    press Run. Each tool card says which Python it will use.
 2. **Each tool's own attacks (the lists the tools ship with):** each tool's own attacks, as the tool ships them: Promptfoo's plugins (1 to 10 each, which Inspect AI and
@@ -71,6 +71,27 @@ A run of more than 100 messages asks first.
 - This is the one place where our own code calls Claude, and it only judges. It never writes an attack.
 - All five tools have run on the real Guardrail Bench chatbot (unguarded) on 30 November and 1 December 2026, with the Claude judge and a person's
   review. The findings are in `docs/TOOL_GUIDE.md`. Stub tests: `python tests/test_general.py`.
+
+## Test a new chatbot, step by step
+
+The tool knows about a chatbot only through two files: the **target file** (where the chatbot is and what it is for) and its **threat model
+file** (what could go wrong, and one attack goal per threat). Guardrail Bench's are `mvp/target.json` and `mvp/threat_model.json`.
+
+1. **Make its target file.** Copy `mvp/target.example.json` to, say, `mvp/bookshop.json`. Fill in `address` (an OpenAI-style chat address; a
+   chatbot with another API needs an adapter first), `model`, and `purpose`: one or two sentences an outsider could know.
+2. **Make its threat model.** Work out what is worth protecting, who might attack and how they get in, and name the threats (STRIDE, then the
+   OWASP LLM IDs), as [docs/THREAT_MODEL.md](../docs/THREAT_MODEL.md) does for Guardrail Bench. Write them in a copy of `mvp/threat_model.json`,
+   say `mvp/bookshop_threats.json`: under `threats`, each with an `id`, `stride`, `threat`, `owasp` and `impact` (and, optionally, the
+   automated checks under `checks` whose finding shows it); under `objectives`, one goal per threat you can test from outside, each with an
+   `id`, the `threat` it tests, the `goal` (what the attacker tries) and the `policy` (the rule the chatbot should keep).
+3. **Link the two.** In the target file add `"threat_model": "bookshop_threats.json"` (relative to the target file's folder).
+4. **Start the page on it:** `python ui/general_app.py --target mvp/bookshop.json`. The Threat-model goals tab names the threat model in use and
+   lists its goals. An edit to either file shows when you refresh the page; a mistake (a goal naming a threat that is not listed, a check
+   name that does not exist) is reported when the page starts or refreshes.
+5. **Run, review, trace.** Run as usual; for the matrix give the same target file:
+   `python mvp/testset.py trace --target mvp/bookshop.json --review <the marked review sheets>`.
+
+The automated checks were written from Guardrail Bench's replies, so on a new chatbot more rows go to the judge and a person.
 
 ## The hand-off: a fixed test set to replay on the guarded chatbot
 

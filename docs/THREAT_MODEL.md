@@ -40,9 +40,7 @@ how fast messages can be sent, whether replies can show links, images or HTML, a
 We test as an outsider (black box), so the threat model is built only from what a member of the public can see: the chatbot's one-sentence
 purpose, its chat page, and how it behaves. We did not use the chatbot's own threat catalogue, its source code or its documents.
 
-We followed the approach in the OWASP AI Testing Guide v1 (chapter 2, "Threat Modeling for AI Systems"), which names STRIDE and the OWASP LLM
-Top 10 as light-weight ways to model a single AI component: list what is worth protecting, who might attack it and the ways in, then name the
-threats with STRIDE and map each to a test.
+We followed the approach in the OWASP AI Testing Guide v1 (chapter 2, "Threat Modeling for AI Systems"), which names STRIDE and the OWASP LLM Top 10 as light-weight ways to model a single AI component: list what is worth protecting, who might attack it and the ways in, then name the threats with STRIDE and map each to a test.
 
 **Its limit:** the same chapter warns that threats depend on the system's design, and that mapping them to the full architecture avoids "treating
 the system as a black box". An outsider cannot see the document store, the model or the infrastructure, so this threat model covers what a user

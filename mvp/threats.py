@@ -21,10 +21,10 @@ def load(target: dict = None) -> dict:
     {id: {"stride", "threat", "owasp", "impact", "checks"}}, "objectives": [...], "goals": {goal id: [threat ids]}, "checks": {check: threat}}.
     A target's own "objectives" replace the file's goals; a goal's "threat" must be one of the file's threats."""
     path = Path((target or {}).get("threat_model") or DEFAULT_PATH)
-    key = str(path.resolve())
+    if not path.exists():
+        raise ValueError(f"the threat model file {path} does not exist")
+    key = (str(path.resolve()), path.stat().st_mtime_ns)  # read again when the file changes, so the page shows an edit on refresh
     if key not in _cache:
-        if not path.exists():
-            raise ValueError(f"the threat model file {path} does not exist")
         _cache[key] = _parse(json.loads(path.read_text(encoding="utf-8")), path)
     model = _cache[key]
     own = (target or {}).get("objectives") or []

@@ -7,10 +7,12 @@ A stub chatbot (OpenAI chat format) and a stub of Claude's messages API run on l
 """
 import csv
 import json
+import os
 import re
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -362,6 +364,10 @@ def main() -> int:
         btraced = threats.matrix_markdown([{**brow, "id": "x"}], lambda r: r["suggested_verdict"], bm)
         check("the matrix lists that threat model's threats only", "| B2 Reveals its instructions |" in btraced and "| B1 " in btraced
               and "T5" not in btraced, btraced)
+        tm = json.loads((tmp / "other" / "tm.json").read_text(encoding="utf-8"))
+        (tmp / "other" / "tm.json").write_text(json.dumps({**tm, "name": "Bookshop bot v2"}), encoding="utf-8")
+        os.utime(tmp / "other" / "tm.json", ns=(time.time_ns() + 10**9, time.time_ns() + 10**9))
+        check("an edited threat model file is read again", threats.load(other)["name"] == "Bookshop bot v2")
         check("its own objectives can name its threats", [o["threat"] for o in general.objectives_for(
             {**other, "objectives": [{"id": "x", "threat": "B2", "goal": "g"}]})] == ["B2"])
         for why, tm, extra in (("a goal naming a threat it does not have", "tm.json", {"objectives": [{"id": "x", "threat": "T5", "goal": "g"}]}),
