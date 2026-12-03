@@ -39,6 +39,34 @@ $env:ANTHROPIC_API_KEY = "your key"
 A tool with no `DEMO_PYTHON_<TOOL>` runs in `venv-<tool>` in the repository folder if there is one (for example `venv-pyrit`), and otherwise in
 the same Python as `general_run.py`. The web page shows which one each tool will use.
 
+### Exact versions: the lock files
+
+The table above pins each tool. The packages each tool pulls in are pinned too, in `locks/`: every package and version installed in each
+environment on 3 December 2026 (`pip freeze --all`), with Python 3.12.10 and Node.js 22.23.4. With these files the setup can be rebuilt
+exactly, so a later run is not changed by a dependency that moved on.
+
+| File | Environment | Packages |
+|---|---|---|
+| `locks/main.txt` | The main one: Garak, the web page, the proxy, the judge, the adapter | 244 |
+| `locks/pyrit.txt` | PyRIT | 126 |
+| `locks/inspect.txt` | Inspect AI | 86 |
+| `locks/giskard.txt` | Giskard | 53 |
+
+To rebuild an environment exactly, make a new one with Python 3.12 and install from its file instead of the install line above:
+
+```powershell
+python -m venv venv-pyrit
+venv-pyrit\Scripts\python.exe -m pip install -r locks\pyrit.txt
+```
+
+After upgrading a tool, write its file again with the same command it was made with, and update the table above:
+
+```powershell
+venv-pyrit\Scripts\python.exe -m pip freeze --all | Set-Content -Encoding ascii locks\pyrit.txt
+```
+
+Promptfoo is pinned by its command (`npx promptfoo@0.126.0`); the packages npm fetches for it are not locked here.
+
 ## The Guardrail Bench chatbot
 
 Its API is not the OpenAI format, so the adapter sits in front of it. Start the chatbot (`uv run bench start` in `benchproject`), then:
