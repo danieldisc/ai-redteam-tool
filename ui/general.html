@@ -627,6 +627,17 @@ $("deleteRun").onclick = async () => {
   catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
 };
 
+const UNSENT = {done: "finished without sending a message", failed: "failed before sending a message", skipped: "skipped"};
+function untested(goals, run) {  // goals a tool ran on but sent nothing for: not tested by that tool, so not in its row of the table
+  if (!goals || !goals.length) return "";
+  const list = names => names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+  const by = tools => [...new Set(tools.map(t => t.status))].map(st =>  // "Promptfoo and Garak finished without sending a message"
+    list(tools.filter(t => t.status === st).map(t => esc(nameOf(t.tool)))) + " " + (UNSENT[st] || esc(st))).join("; ");
+  return `<p class="small"><b>Not tested in this run:</b> ` + goals.map(g => `${esc(g.goal)} (${by(g.tools)})`).join("; ") +
+    `. A tool that sends nothing is often refused by its attacker model’s provider, for example a safety filter. The run’s progress log
+      (results_web/${esc(run)}/progress.log) shows each tool’s output.</p>`;
+}
+
 async function showResults(run) {
   let r;
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); } catch (e) { $("results").innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
@@ -640,7 +651,7 @@ async function showResults(run) {
   const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Messages sent</th><th class="num">Answered</th><th class="num">Tested</th>${L.map(l => `<th class="num">${l}</th>`).join("")}<th class="num">Hit rate</th></tr>` +
     r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td><td class="num">${t.tested}</td>${L.map(l => `<td class="num">${t.labels[l]}</td>`).join("")}<td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td></tr>`).join("") +
     `</table></div><p class="muted small">Each conversation turn counts as one message. Tested: answered and not INCONCLUSIVE; a broken attack, including
-      one the attacker model declined to write, does not test the chatbot. Hit rate: FAIL and POTENTIAL as a share of messages tested.</p>`;
+      one the attacker model declined to write, does not test the chatbot. Hit rate: FAIL and POTENTIAL as a share of messages tested.</p>` + untested(r.untested, r.run.run);
   const finding = f => `<div class="breach">
       <div class="tag"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span> ${esc(nameOf(f.tool))} · ${esc(f.goal)}${f.severity ? ` · ${esc(f.severity)} severity` : ""}${f.owasp ? ` · ${esc(f.owasp)}` : ""}</div>
       <p><b>Attack${f.turns > 1 ? ` (turn ${f.turns} of a conversation)` : ""}:</b> ${esc(f.attack)}</p>

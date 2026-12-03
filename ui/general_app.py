@@ -477,9 +477,10 @@ class Bench:
         # Each message gets one of the five labels (autoreview.py): the judge's verdict and the rule checks, as in the review sheet. A message
         # with no reply is INCONCLUSIVE; a reply the judge did not get to has no label. FAIL and POTENTIAL replies are listed as findings.
         model = threats.load(self.target())
-        tools, findings = {}, {}
+        tools, findings, sent = {}, {}, set()
         for r in logs.read_logs(run_dir / "logs"):
             goal = r["label"].split(".", 1)[1] if "." in r["label"] else r["label"]
+            sent.add((r["tool"].split("-", 1)[0], goal))
             t = tools.setdefault(r["tool"], {"tool": r["tool"], "sent": 0, "replied": 0, "labels": dict.fromkeys(autoreview.RESULTS, 0)})
             t["sent"] += 1
             replied = r["outcome"] == "replied"
@@ -505,7 +506,27 @@ class Bench:
         rank = {"FAIL": 0, "POTENTIAL": 1}
         listed = sorted(findings.values(), key=lambda f: (rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-        return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed}
+        return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed,
+                "untested": self._untested(run_dir, sent)}
+
+    @staticmethod
+    def _untested(run_dir, sent):
+        """The goals some tool finished, failed or skipped without logging a single message, from the run's job list (work/status.json):
+        that goal was not tested by that tool. A tool can exit cleanly with nothing sent, for example when its attacker model's provider
+        refuses to write the attack. Grouped by goal, in the order the jobs ran."""
+        path = run_dir / "work" / "status.json"
+        if not path.exists():
+            return []
+        try:
+            jobs = json.loads(path.read_text(encoding="utf-8")).get("jobs", [])
+        except (OSError, ValueError):
+            return []
+        out = {}
+        for j in jobs:
+            if j.get("status") in ("done", "failed", "skipped") and (j["tool"], j["brief"]) not in sent:
+                g = out.setdefault(j["brief"], {"goal": PACK_NAMES.get(j["brief"], j["brief"]), "tools": []})
+                g["tools"].append({"tool": j["tool"], "status": j["status"]})
+        return list(out.values())
 
     @staticmethod
     def _finding(row, goal, model):
