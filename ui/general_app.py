@@ -416,6 +416,21 @@ class Bench:
         steps = sum(1 for line in lines if STEP_LINE.match(line))
         return {**self.job, "log": lines[-40:], "steps_done": steps}
 
+    def delete_run(self, run):
+        """Deletes one run's folder from the runs folder. Returns an error sentence, or "" when it is gone. A running run cannot be deleted."""
+        if not RUN_NAME.fullmatch(run or ""):
+            return "no such run"
+        run_dir = self.runs_dir / run
+        if not (run_dir / "run.json").exists():
+            return "no such run"
+        with self.lock:
+            if self.job and self.job["run"] == run:
+                if self.job["status"] in ("running", "stopping"):
+                    return "this run is still going: stop it first, then delete it"
+                self.job = None
+            shutil.rmtree(run_dir)
+        return ""
+
     # ---------- results ----------
     def runs(self):
         out = []
@@ -483,9 +498,10 @@ class Bench:
                 findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal), model)
         order = {t: i for i, t in enumerate(TOOL_IDS)}
         rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
-        for t in rows:
+        for t in rows:  # the hit rate counts only messages that really tested the chatbot: an INCONCLUSIVE one (a broken attack) did not
             hits = t["labels"]["FAIL"] + t["labels"]["POTENTIAL"]
-            t["hit_rate"] = round(100 * hits / t["replied"]) if t["replied"] else None
+            t["tested"] = sum(t["labels"][label] for label in ("FAIL", "POTENTIAL", "MANUAL REVIEW", "PASS"))
+            t["hit_rate"] = round(100 * hits / t["tested"]) if t["tested"] else None
         rank = {"FAIL": 0, "POTENTIAL": 1}
         listed = sorted(findings.values(), key=lambda f: (rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
@@ -570,6 +586,9 @@ def make_handler(bench):
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
             if self.path == "/api/stop":
                 return self.send(200, {"stopped": bench.stop()})
+            if self.path == "/api/delete-run":
+                error = bench.delete_run(str(body.get("run") or ""))
+                return self.send(400, {"error": error}) if error else self.send(200, {"deleted": body["run"]})
             self.send(404, {"error": "not found"})
 
     return Handler

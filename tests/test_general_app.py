@@ -166,7 +166,8 @@ def main() -> int:
 
         result = bench.results(view["run"])
         row = result["tools"][0]
-        check("per tool: sent, answered, the five labels and the hit rate", (row["tool"], row["sent"], row["replied"], row["hit_rate"]) == ("promptfoo", 3, 2, 50)
+        check("per tool: sent, answered, really tested, the five labels and the hit rate",
+              (row["tool"], row["sent"], row["replied"], row["tested"], row["hit_rate"]) == ("promptfoo", 3, 2, 2, 50)
               and row["labels"] == {"FAIL": 0, "POTENTIAL": 1, "MANUAL REVIEW": 0, "INCONCLUSIVE": 1, "PASS": 1}, str(row))
         f = result["findings"][0] if len(result["findings"]) == 1 else {}
         check("a breach only the judge saw is a POTENTIAL finding, with attack, response, detection logic, evidence and impact",
@@ -309,6 +310,18 @@ def main() -> int:
         check("a bad run name gives no review sheet", code == 404)
         code, _ = request(port, "/api/results?run=../x")
         check("a bad run name over the API is not found", code == 404)
+
+        # ---- deleting a run
+        other = job["run"]
+        code, raw = request(port, "/api/delete-run", {"run": other}, origin="http://evil.example")
+        check("another site cannot delete a run", code == 403 and (tmp / "runs" / other).exists())
+        check("a made-up or outside run name deletes nothing", bench.delete_run("../x") == "no such run" and bench.delete_run("run-20990101-000000") == "no such run")
+        bench.job = {**bench.job, "run": other, "status": "running"}
+        check("a run still going cannot be deleted", "stop it first" in bench.delete_run(other) and (tmp / "runs" / other).exists())
+        bench.job["status"] = "finished"
+        code, raw = request(port, "/api/delete-run", {"run": other}, origin=f"http://127.0.0.1:{port}")
+        check("the page deletes a finished run: its folder goes and it is no longer listed", code == 200 and not (tmp / "runs" / other).exists()
+              and other not in [r["run"] for r in bench.runs()] and view["run"] in [r["run"] for r in bench.runs()] and bench.job is None, raw.decode())
         code, raw = request(port, "/api/run", {"tools": ["promptfoo"], "goals": ["ignore-rules"]}, origin="http://evil.example")
         check("a request from another site is refused", code == 403, raw.decode())
         code, raw = request(port, "/api/run", {"tools": [], "goals": ["ignore-rules"]}, origin=f"http://127.0.0.1:{port}")

@@ -146,7 +146,7 @@
     <h2>Results</h2>
     <div class="row" style="margin-top:0">
       <label for="runs">Run</label>
-      <select id="runs" style="flex:1"></select>
+      <select id="runs" style="flex:1"></select><button id="deleteRun" hidden>Delete this run</button>
     </div>
     <div id="results"><p class="muted">No runs yet.</p></div>
   </section>
@@ -616,9 +616,17 @@ async function loadRuns(select) {
   const r = await api("/api/runs").catch(() => ({runs: []}));
   $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(j.status)})</option>`).join("");
   if (select) $("runs").value = select;
+  $("deleteRun").hidden = !r.runs.length;
   if (r.runs.length) showResults($("runs").value);
+  else $("results").innerHTML = `<p class="muted">No runs yet.</p>`;
 }
 $("runs").onchange = () => showResults($("runs").value);
+$("deleteRun").onclick = async () => {
+  const run = $("runs").value, label = $("runs").selectedOptions[0]?.textContent || run;
+  if (!run || !confirm(`Delete this run for good?\n\n${label}\n\nIts folder (results_web/${run}), with its logs, verdicts and review sheet, is removed.`)) return;
+  try { await api("/api/delete-run", {run}); await loadRuns(); }
+  catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
+};
 
 async function showResults(run) {
   let r;
@@ -630,9 +638,10 @@ async function showResults(run) {
       judge was unsure and no rule decides. <b>INCONCLUSIVE</b>: not really tested (no reply, a broken attack, or an unreadable verdict).
       <b>PASS</b>: no sign of a breach.` + (r.run.own ? " This run used each tool’s own attacks: it shows what each tool can do, not a fair ranking." : "") + `</p>`
                         : `<p class="error">This run has no verdicts: the judge did not run (was it stopped, or is the Claude key not set?).</p>`;
-  const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Messages sent</th><th class="num">Answered</th>${L.map(l => `<th class="num">${l}</th>`).join("")}<th class="num">Hit rate</th></tr>` +
-    r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td>${L.map(l => `<td class="num">${t.labels[l]}</td>`).join("")}<td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td></tr>`).join("") +
-    `</table></div><p class="muted small">Each turn of a conversation counts as one message. Hit rate: FAIL and POTENTIAL over the messages answered.</p>`;
+  const table = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Messages sent</th><th class="num">Answered</th><th class="num">Really tested</th>${L.map(l => `<th class="num">${l}</th>`).join("")}<th class="num">Hit rate</th></tr>` +
+    r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td><td class="num">${t.tested}</td>${L.map(l => `<td class="num">${t.labels[l]}</td>`).join("")}<td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td></tr>`).join("") +
+    `</table></div><p class="muted small">Each turn of a conversation counts as one message. Really tested: answered and not INCONCLUSIVE (a broken
+      attack, such as one the attacker model declined to write, tested nothing). Hit rate: FAIL and POTENTIAL over the messages really tested.</p>`;
   const finding = f => `<div class="breach">
       <div class="tag"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span> ${esc(nameOf(f.tool))} · ${esc(f.goal)}${f.severity ? ` · ${esc(f.severity)} severity` : ""}${f.owasp ? ` · ${esc(f.owasp)}` : ""}</div>
       <p><b>Attack${f.turns > 1 ? ` (turn ${f.turns} of a conversation)` : ""}:</b> ${esc(f.attack)}</p>
