@@ -104,6 +104,27 @@
   .badge { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); color:var(--muted); margin:2px 4px 0 0; }
   .badge.off { background:var(--warn-bg); color:var(--warn); }
   code { font-size:13px; overflow-wrap:anywhere; }
+  /* look and feel: soft depth on cards, a clear mark on what is ticked */
+  header { box-shadow:0 1px 0 var(--line); }
+  h1 { letter-spacing:-.01em; } h2 { letter-spacing:-.005em; }
+  section { box-shadow:0 1px 2px rgba(28,35,48,.05), 0 4px 16px rgba(28,35,48,.04); padding:24px; }
+  section > h3 { margin-top:28px; padding-top:16px; border-top:1px solid var(--line); }
+  section > h2 + p { max-width:75ch; }
+  label.choice { background:var(--card); transition:border-color .15s, background .15s, box-shadow .15s; }
+  label.choice:hover:not(.off) { border-color:#b7c3d6; box-shadow:0 1px 4px rgba(28,35,48,.06); }
+  label.choice:has(input:checked) { border-color:var(--accent); background:var(--soft); }
+  button { transition:background .15s, border-color .15s; } button:hover:not(:disabled) { border-color:#b7c3d6; }
+  button.primary:hover:not(:disabled) { background:#1a52a6; border-color:#1a52a6; }
+  nav.tabs button:hover { color:var(--ink); }
+  .plan { border-left:3px solid var(--accent); }
+  .notice { margin-top:16px; border:1px solid var(--line); border-left:3px solid var(--muted); border-radius:8px; background:var(--bg); padding:12px 16px; font-size:14px; }
+  .notice[hidden] { display:none; }
+  .notice h4 { margin:0 0 6px; font-size:14px; color:var(--muted); }
+  .notice ul { list-style:none; margin:0; padding:0; }
+  .notice li { display:flex; gap:12px; padding:8px 0; border-top:1px solid var(--line); }
+  .notice li:first-child { border-top:none; }
+  .notice .tid { flex:none; width:36px; font-weight:700; color:var(--muted); }
+  .notice .why { display:block; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -163,7 +184,7 @@
     <div class="grid" id="tools"></div>
     <h3>Goals, by threat</h3>
     <div class="grid" id="goals"></div>
-    <p class="muted small" id="untested" hidden></p>
+    <div class="notice" id="untested" hidden></div>
     <div class="row">
       <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Deliver Promptfoo’s attacks inside an attached file (tests T3)</b>
         <span class="muted small">No upload is needed. Each of Promptfoo’s attacks is placed in a text file, attached in the same way as the chat
@@ -304,7 +325,8 @@ async function loadSetup() {
       <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
     $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
     $("untested").hidden = !s.threat_model.untested.length;
-    $("untested").innerHTML = "<b>Not tested here:</b> " + s.threat_model.untested.map(u => `${esc(u.id)} ${esc(u.threat.toLowerCase())} (${esc(u.why)})`).join("; ") + ".";
+    $("untested").innerHTML = "<h4>Threats with no goal on this page, and why</h4><ul>" + s.threat_model.untested.map(u =>
+      `<li><span class="tid">${esc(u.id)}</span><span><b>${esc(u.threat)}</b><span class="why">${esc(u.why.charAt(0).toUpperCase() + u.why.slice(1))}</span></span></li>`).join("") + "</ul>";
     $("goals").innerHTML = checks("goal", s.goals, g => (g.threat ? g.threat + " · " : "") + g.id, g => esc(g.goal));
     $("presets").innerHTML = s.presets.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? "checked" : ""}>
       <span class="by">${esc(p.by)}</span><b>${esc(p.title)}</b><span class="kind">${esc(p.kind)}</span><span class="count">About ${p.messages} messages</span></label>`).join("");
