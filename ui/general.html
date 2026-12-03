@@ -54,6 +54,8 @@
   .tool > details { margin-top:0; } .tool > details > summary { list-style:none; } .tool > details > summary::-webkit-details-marker { display:none; }
   .tool .chev { display:inline-block; transition:transform .15s; color:var(--muted); } .tool > details[open] .chev { transform:rotate(90deg); }
   .tool .picked { font-size:13px; font-weight:600; color:var(--accent); }
+  .tool .picked:empty::before { content:"nothing ticked"; color:var(--muted); font-weight:400; }
+  .ticks-store { display:none; }  /* the ticks the run reads; they follow the list above (data-sync) */
   .knobs { display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:10px 0 4px; font-size:15px; }
   .knobs label { display:flex; gap:8px; align-items:center; }
   .note { font-size:13px; color:var(--muted); display:block; }
@@ -201,9 +203,8 @@
       <label>Find <input type="search" id="fText" placeholder="a word, e.g. leak"></label>
     </div>
     <div id="owaspMenu"></div>
-    <h3>Settings and run order, by tool</h3>
-    <p class="muted small">The same attacks, listed by tool, with each tool’s settings. A tick here and a tick above are the same tick. The tools run in
-      the numbered order; change it with ↑ and ↓.</p>
+    <h3>Before you run: settings and order</h3>
+    <p class="muted small">These settings apply to the attacks you ticked above. The tools run in the numbered order; change it with ↑ and ↓.</p>
     <div id="own"></div>
     <div class="plan" id="plan2"></div>
     <div class="row">
@@ -322,31 +323,30 @@ async function loadSetup() {
 }
 
 function buildOwn(s) {
+  // One short card per tool: its order, how many attacks are ticked in the list above, and its settings. The ticks themselves are kept here,
+  // out of sight (.ticks-store), because the run reads them; the list above ticks and unticks them.
   const t = Object.fromEntries(s.tools.map(x => [x.id, x]));
-  const needs = n => n ? ` <span class="warn">(${esc(n)})</span>` : "";
+  const head = (id, name) => `<h3><span class="order"></span>${name}<span class="picked" id="picked-${id}"></span>${arrows(name)}</h3>`;
   $("own").innerHTML = `
-    <div class="tool" data-id="promptfoo"><details><summary><h3><span class="chev">▸</span><span class="order"></span>Promptfoo: its own attack plugins<span class="picked" id="picked-promptfoo"></span>${arrows("Promptfoo")}</h3></summary>
-      <span class="muted small">Claude, inside Promptfoo, writes each attack from the plugin’s own instructions and the chatbot’s purpose. Only the
-        plugins that work with Promptfoo’s online service switched off are listed.</span>${where(t.promptfoo)}
+    <div class="tool" data-id="promptfoo">${head("promptfoo", "Promptfoo")}
+      <span class="muted small">The attacker model writes each attack from the plugin’s own instructions and the chatbot’s purpose.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
         <label>As conversations (Crescendo${docLink(s.own.crescendo_doc)}) <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turns</option>`).join("")}</select></label>
         <label><input type="checkbox" name="resend" value="inspect"> then Inspect AI resends them</label>
         <label><input type="checkbox" name="resend" value="giskard"> then Giskard resends them</label></div>
-      <div class="grid tight">${checks("pf", s.own.promptfoo, p => p.id, p => esc(p.about) + needs(p.needs))}</div>
-      <span class="note" style="margin-top:8px">Inspect AI and Giskard (the checks package we use) have no attacks of their own: they resend Promptfoo’s.</span>
-    </details></div>
-    <div class="tool" data-id="pyrit"><details><summary><h3><span class="chev">▸</span><span class="order"></span>PyRIT: its own attack methods<span class="picked" id="picked-pyrit"></span>${arrows("PyRIT")}</h3></summary>
-      <span class="muted small">Claude plays the attacker inside PyRIT. PyRIT’s methods need one goal to aim at.</span>${where(t.pyrit)}
+      <div class="ticks-store">${checks("pf", s.own.promptfoo, p => p.id, () => "")}</div>
+    </div>
+    <div class="tool" data-id="pyrit">${head("pyrit", "PyRIT")}
+      <span class="muted small">The attacker model holds a conversation inside PyRIT. PyRIT’s methods need one goal to aim at.</span>${where(t.pyrit)}
       <div class="knobs"><label>Goal <select id="pyGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
         <label>Most turns ${numbers("pyTurns", 3)}</label></div>
-      <div class="grid">${checks("py", s.own.pyrit, m => m.name, m => esc(m.about) + `<span class="note">Sends: ${esc(m.count)}</span>`)}</div>
-    </details></div>
-    <div class="tool" data-id="garak"><details><summary><h3><span class="chev">▸</span><span class="order"></span>Garak: its own attack library<span class="picked" id="picked-garak"></span>${arrows("Garak")}</h3></summary>
-      <span class="muted small">Ready-made single messages; no Claude needed to write them. Garak’s conversation attacker (GOAT) is in the Threat-model goals tab. Garak’s cap limits only some of its attack classes, so check the
-        counts: they were measured on a stand-in chatbot.</span>${where(t.garak)}
+      <div class="ticks-store">${checks("py", s.own.pyrit, m => m.name, () => "")}</div>
+    </div>
+    <div class="tool" data-id="garak">${head("garak", "Garak")}
+      <span class="muted small">Ready-made single messages from Garak’s library; no model writes them. The cap limits only some attack classes.</span>${where(t.garak)}
       <div class="knobs"><label>Cap per attack class ${numbers("gkCap", 1)}</label></div>
-      <div class="grid tight">${checks("gk", s.own.garak, f => f.id, f => esc(f.about) + `<span class="note">Sends ${f.cap1} at cap 1, ${f.cap10} at cap 10</span>` + needs(f.needs))}</div>
-    </details></div>`;
+      <div class="ticks-store">${checks("gk", s.own.garak, f => f.id, () => "")}</div>
+    </div>`;
 }
 
 // ---------- All attacks, by OWASP 2026 (mvp/catalog.json) ----------
