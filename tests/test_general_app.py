@@ -269,7 +269,7 @@ def main() -> int:
         cmd2 = bench.command_own(moved, tmp / "runs" / "run-z")
         check("part 2 follows the order chosen, with the resending tools right after Promptfoo",
               cmd2[cmd2.index("--only") + 1:cmd2.index("--only") + 4] == ["garak", "promptfoo", "inspect"], str(cmd2))
-        check("Promptfoo's conversations cannot be resent by Inspect AI or Giskard", "cannot follow" in
+        check("Promptfoo's conversations cannot be resent by Inspect AI", "cannot follow" in
               own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"], "crescendo": 3})[1])
         talk, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 2, "crescendo": 4})
         cmd3 = bench.command_own(talk, tmp / "runs" / "run-c")

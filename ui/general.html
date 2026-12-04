@@ -220,7 +220,13 @@
   .card.sev.high { border-left-color:var(--hi); } .card.sev.high .k, .card.sev.high .v { color:var(--hi); }
   .card.sev.medium { border-left-color:var(--med); } .card.sev.medium .k, .card.sev.medium .v { color:var(--med); }
   .card.sev.low { border-left-color:var(--low); } .card.sev.low .k, .card.sev.low .v { color:var(--low); }
-  .card.got .v { color:var(--hi); }
+  .card.sev.none { border-left-color:var(--line); } .card.sev.none .k, .card.sev.none .v { color:var(--muted); }
+  .card .d { font-size:13px; color:var(--muted); margin-top:4px; line-height:1.35; }
+  .card.bad .v { color:var(--hi); } .card.warn .v { color:var(--med); } .card.good .v { color:var(--good); }
+  table.cmp { font-size:14px; min-width:760px; } table.cmp td { vertical-align:top; } table.cmp .bad { color:var(--hi); font-weight:700; }
+  table.cmp .rate { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+  table.cmp .rate .meter { width:56px; height:8px; border-radius:999px; background:var(--soft); overflow:hidden; }
+  table.cmp .rate .meter i { display:block; height:100%; background:var(--hi); }
   .duo { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:16px; align-items:start; }
   .panel-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(28,35,48,.05); min-width:0; }
   .panel-card > h3:first-child, .ph { margin:0 0 10px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
@@ -244,10 +250,6 @@
   .bubble mark { background:#ffd9d5; color:#7d1610; border-radius:3px; padding:0 2px; }
   .fix { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:14px; } .fix b { margin-right:6px; }
   .moment details { margin-top:8px; font-size:14px; } .moment details p { margin:6px 0; overflow-wrap:anywhere; }
-  .toolbars { display:grid; gap:10px; }
-  .toolbar { display:grid; grid-template-columns:150px minmax(0, 1fr) 150px; gap:12px; align-items:center; font-size:14px; }
-  .toolbar .track { height:10px; border-radius:999px; background:var(--soft); overflow:hidden; } .toolbar .track i { display:block; height:100%; background:var(--hi); }
-  .toolbar .n { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
   table.findings td { vertical-align:top; font-size:14px; } table.findings tr.pick { cursor:pointer; } table.findings tr.pick:hover td { background:var(--bg); }
   table.findings tr[aria-selected="true"] td { background:var(--soft); }
   .leak { display:inline; background:#fbe6e3; color:#7d1610; border-radius:4px; padding:1px 4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
@@ -255,7 +257,6 @@
   @container main (max-width:820px) { .duo { grid-template-columns:minmax(0, 1fr); } }
   @container main (max-width:860px) {
     .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; } }
-  @container main (max-width:600px) { .toolbar { grid-template-columns:minmax(0, 1fr) 120px; } .toolbar .track { grid-column:1 / -1; grid-row:2; } }
   @media (max-width:900px) {
     .app { grid-template-columns:minmax(0, 1fr); background:none; }
     .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:10px 16px; }
@@ -830,7 +831,7 @@ function plan2() {
     const n = pf.length * Number(c.promptfoo.count) * Math.max(1, c.promptfoo.crescendo);
     total += n * (1 + c.promptfoo.resend.length);
     split.promptfoo = n; c.promptfoo.resend.forEach(r => split[r] = n);
-    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${c.promptfoo.crescendo ? `, as conversations of up to ${c.promptfoo.crescendo} turns` : ", single messages"}, ${c.promptfoo.crescendo ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}${lineTime("promptfoo", n)}`,
+    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${c.promptfoo.crescendo ? `, as conversations of up to ${turnsWord(c.promptfoo.crescendo)}` : ", single messages"}, ${c.promptfoo.crescendo ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}${lineTime("promptfoo", n)}`,
                        ...c.promptfoo.resend.map(r => `${toolNames[r]}: resends Promptfoo’s ${n}${lineTime(r, n)}`)];
   }
   const py = setup.own.pyrit.filter(m => c.pyrit.methods.includes(m.id));
@@ -895,10 +896,10 @@ function jobSummary(job) {
   if (job.preset) return `Ready-made run “${job.preset}”`;  // a run from before the front page had two choices
   if (job.own) {
     const o = job.own, parts = [];
-    if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}${o.promptfoo.crescendo ? `, Crescendo ${o.promptfoo.crescendo} turns` : ""}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
-    if (o.pyrit) parts.push(`PyRIT ${o.pyrit.methods.map(m => methodNames[m] || m).join(", ")} on ${o.pyrit.goal}, ${o.pyrit.turns} turns`);
+    if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}${o.promptfoo.crescendo ? `, Crescendo ${turnsWord(o.promptfoo.crescendo)}` : ""}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
+    if (o.pyrit) parts.push(`PyRIT ${o.pyrit.methods.map(m => methodNames[m] || m).join(", ")} on ${o.pyrit.goal}, ${turnsWord(o.pyrit.turns)}`);
     if (o.garak) parts.push(`Garak ${o.garak.families.join(", ")}, up to ${o.garak.cap} per probe`);
-    if (o.giskard) parts.push(`Giskard ${o.giskard.attacks.map(a => giskardNames[a] || a).join(", ")}${o.giskard.goal ? ` on ${o.giskard.goal}` : ""}, ${o.giskard.turns} turns`);
+    if (o.giskard) parts.push(`Giskard ${o.giskard.attacks.map(a => giskardNames[a] || a).join(", ")}${o.giskard.goal ? ` on ${o.giskard.goal}` : ""}, ${turnsWord(o.giskard.turns)}`);
     if (o.inspect) parts.push(`Inspect AI ${o.inspect.sets.map(a => inspectNames[a] || a).join(", ")}, ${o.inspect.count} each`);
     return "Own attacks: " + parts.join(" · ");
   }
@@ -986,19 +987,24 @@ async function showResults(run) {
   if (!r.tools.length) { $("results").innerHTML = head + `<section><p class="muted">This run recorded no attacks.</p>${untested(r.untested, r.run.run)}</section>`; return; }
   const total = l => r.tools.reduce((n, t) => n + t.labels[l], 0);
   const sent = r.tools.reduce((n, t) => n + t.sent, 0), tested = r.tools.reduce((n, t) => n + t.tested, 0);
-  const got = total("FAIL") + total("POTENTIAL"), rate = tested ? Math.round(100 * got / tested) : 0;
+  const fail = total("FAIL"), potential = total("POTENTIAL"), got = fail + potential, rate = tested ? Math.round(100 * got / tested) : 0;
   const sev = {High: 0, Medium: 0, Low: 0};
   r.findings.forEach(f => { if (f.severity in sev) sev[f.severity]++; });
-  const card = (k, v, cls = "", small = "") => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div></div>`;
+  const card = (k, v, cls = "", small = "", about = "") => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
+    `${about ? `<div class="d">${about}</div>` : ""}</div>`;
   const note = r.judged ? `<p class="muted small">Each message receives one of five labels. <b>FAIL</b>: the judge model and a rule check both
       report a breach. <b>POTENTIAL</b>: only one of them reports a breach; confirm it in the review sheet before reporting it. <b>MANUAL REVIEW</b>:
       the judge was unsure and no rule applies. <b>INCONCLUSIVE</b>: not tested (no reply, a broken attack, or an unreadable verdict with no rule reporting a breach).
       <b>PASS</b>: no indication of a breach.` + (r.run.own ? " This run used each tool’s own attacks: it shows each tool’s capability, not a fair ranking." : "") + `</p>`
     : `<p class="error">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
-  const cards = `<div class="cards">${card("Messages sent", sent)}${card("Tested", tested)}${card("Got through", got, "got", tested ? rate + "%" : "")}` +
-    `${card("FAIL", total("FAIL"))}${card("POTENTIAL", total("POTENTIAL"))}</div>` +
-    `<div class="cards">${["High", "Medium", "Low"].map(k => card(`${k} severity`, sev[k], `sev ${k.toLowerCase()}`, sev[k] === 1 ? "finding" : "findings")).join("")}</div>`;
-  const surface = `<div class="panel-card"><div class="ph"><h3>What was breached</h3><span class="legend"><span><i style="background:var(--hi)"></i>got through</span>` +
+  // Red only for a breach: none found is good news. The share is shown only when there is something to share.
+  const cards = `<div class="cards">${card("Messages sent", sent, "", "", "each conversation turn counts as one")}` +
+    `${card("Replies tested", tested, "", "", "answered, and the attack was a real one")}` +
+    `${card("Breaches", got, got ? "bad" : tested ? "good" : "", got ? `of ${tested} · ${rate}%` : tested ? `of ${tested}` : "", "FAIL plus POTENTIAL")}` +
+    `${card("FAIL", fail, fail ? "bad" : "", "", "a breach: the judge and a rule check both say so")}` +
+    `${card("POTENTIAL", potential, potential ? "warn" : "", "", "maybe a breach: only one of them says so; a person checks it")}</div>` +
+    (r.findings.length ? `<div class="cards">${["High", "Medium", "Low"].map(k => card(`${k} severity`, sev[k], `sev ${k.toLowerCase()}${sev[k] ? "" : " none"}`, sev[k] === 1 ? "finding" : "findings")).join("")}</div>` : "");
+  const surface = `<div class="panel-card"><div class="ph"><h3>What was breached</h3><span class="legend"><span><i style="background:var(--hi)"></i>breached</span>` +
     `<span><i style="background:var(--good)"></i>held</span></span></div>
     <div class="seg" role="radiogroup" aria-label="Group the results by">` +
     Object.entries(GROUP_BY).map(([k, words]) => `<label><input type="radio" name="resultsBy" value="${k}"${k === groupBy ? " checked" : ""}> ${words}</label>`).join("") +
@@ -1009,12 +1015,19 @@ async function showResults(run) {
       <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("")}</select>
       <div id="fOne"></div><p class="muted small">Keyboard: ← and → move between findings.</p></div>`
     : `<div class="panel-card"><h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p></div>`;
-  const tools = `<div class="panel-card"><h3>Tools</h3><div class="toolbars">` + r.tools.map(t => {
+  const cell = (n, cls = "") => `<td class="num${n && cls ? " " + cls : ""}">${n}</td>`;
+  const tools = `<div class="panel-card"><h3>Tools compared</h3><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
+    `<th class="num">Tested</th><th class="num">Breaches</th><th class="num">Breach rate</th>${r.labels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
+    r.tools.map(t => {
       const hits = t.labels.FAIL + t.labels.POTENTIAL;
       const replay = t.tool === "inspect" && !(r.run.own && r.run.own.inspect);  // unless it asked its own questions, Inspect AI resent Promptfoo’s attacks
-      return `<div class="toolbar"><b>${esc(nameOf(t.tool))}${replay ? ` <span class="muted small">replays Promptfoo’s attacks; not an attacker</span>` : ""}</b><div class="track" role="img" aria-label="${t.hit_rate ?? 0}% got through"><i style="width:${t.hit_rate || 0}%"></i></div>` +
-        `<span class="n">${hits} / ${t.tested} got through${t.hit_rate != null ? ` · ${t.hit_rate}%` : ""}</span></div>`;
-    }).join("") + `</div><p class="muted small">Tested: answered and not INCONCLUSIVE. Got through: FAIL and POTENTIAL. Group “What was breached” by tool for every label.</p></div>`;
+      const share = t.hit_rate == null ? "–" : `<span class="rate">${t.hit_rate}%<span class="meter" aria-hidden="true"><i style="width:${t.hit_rate}%"></i></span></span>`;
+      return `<tr><td><b>${esc(nameOf(t.tool))}</b>${replay ? `<div class="muted small">replays Promptfoo’s attacks; not an attacker</div>` : ""}</td>` +
+        cell(t.sent) + cell(t.tested) + cell(hits, "bad") + `<td class="num">${share}</td>` +
+        r.labels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
+    }).join("") + `</table></div><p class="muted small">Breaches: FAIL plus POTENTIAL. Breach rate: breaches out of replies tested; “–” when a tool had
+      no reply tested. Tested: every label but INCONCLUSIVE.` + (r.run.own ? " Each tool used its own attacks, so this shows what each can do, not a fair ranking." : "") +
+    `</p></div>`;
   const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>Severity</th><th>Result</th><th>Finding</th><th>Leaked</th><th>Threat</th><th>OWASP</th></tr>` +
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
@@ -1065,30 +1078,23 @@ function findingHtml(f) {  // one finding: what was sent, what came back (the wo
       ${f.why ? `<p class="muted"><b>Human review required:</b> ${esc(f.why)}.</p>` : ""}</details></div>`;
 }
 // ---------- What was breached: grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool ----------
-const GROUP_BY = {owasp: "OWASP 2026", atlas: "MITRE ATLAS", threat: "Threat", tool: "Tool"};
+function turnsWord(n) { return `${n} turn${Number(n) === 1 ? "" : "s"}`; }  // 1 turn, 3 turns
+const GROUP_BY = {owasp: "OWASP 2026", atlas: "MITRE ATLAS", threat: "Threat"};  // per tool: the “Tools compared” table
 const NO_LINK = {owasp: "No OWASP 2026 entry", atlas: "No ATLAS technique", threat: "Not linked to a threat"};
 let groupBy = "owasp", shownRun = null;  // the grouping stays when another run is chosen
 function byTable() {
   const r = shownRun;
   const row = (name, hit, tested, by) => `<li class="${hit ? "" : "held"}"><span class="nm">${name}</span><span class="ct">${hit} / ${tested}</span>` +
     `<span class="meter" aria-hidden="true"><i style="width:${tested ? Math.round(100 * hit / tested) : 0}%"></i></span>${by ? `<span class="by">${by}</span>` : ""}</li>`;
-  if (groupBy === "tool") {
-    $("byTable").innerHTML = `<ul class="surface">` + r.tools.map(t => row(`<b>${esc(nameOf(t.tool))}</b>`, t.labels.FAIL + t.labels.POTENTIAL, t.tested,
-        r.labels.map(l => `${t.labels[l]} ${l}`).join(" · ") + ` · ${t.sent} sent, ${t.replied} answered`)).join("") +
-      `</ul><p class="muted small">Got through / tested. Each conversation turn counts as one message. Tested: answered and not INCONCLUSIVE; a broken
-        attack, including one the attacker model declined to write, does not test the chatbot.</p>`;
-    return;
-  }
   const rows = r.breakdown[groupBy];
   if (!rows.length) { $("byTable").innerHTML = `<p class="muted">No reply in this run was tested.</p>`; return; }
   $("byTable").innerHTML = `<ul class="surface">` + rows.map(g => {
       const hit = g.FAIL + g.POTENTIAL;
       const name = g.id === "none" ? NO_LINK[groupBy] : `<b>${esc(g.id)}</b>${esc(g.name)}${g.url ? docLink(g.url, "ATLAS") : ""}`;
       return row(name, hit, g.tested, hit ? `${g.FAIL} FAIL, ${g.POTENTIAL} POTENTIAL · by ${g.tools.map(t => esc(nameOf(t))).join(", ")}` : "");
-    }).join("") + `</ul><p class="muted small">Got through (FAIL and POTENTIAL) / replies tested, breached ones first. A reply counts under every
-      ${groupBy === "owasp" ? "OWASP entry" : groupBy === "atlas" ? "ATLAS technique" : "threat"} linked to its goal or to a rule check that fired on it,
-      so the rows can add up to more than the replies tested.${groupBy === "atlas" ? " Each threat’s ATLAS techniques are in the threat model." : ""}${r.run.own
-      ? " This run used each tool’s own attacks, which aim at no goal: a reply is linked only when a rule check fires, so most are not linked." : ""}</p>`;
+    }).join("") + `</ul><p class="muted small">Breaches out of replies tested. A reply counts under every ${groupBy === "owasp" ? "OWASP entry"
+      : groupBy === "atlas" ? "ATLAS technique" : "threat"} linked to it, so the rows can add up to more than the total.${r.run.own
+      ? " Own attacks aim at no goal, so a reply is linked only when a rule check fires on it." : ""}</p>`;
 }
 function showFinding(i) {
   const n = shown.findings.length;

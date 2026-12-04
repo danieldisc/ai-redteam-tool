@@ -37,7 +37,7 @@ PROMPTFOO_PLUGINS = {
 }
 
 # Garak's own attack families (its --spec). messages: how many messages the family sent to the stand-in chatbot with --garak-cap 1 and with
-# --garak-cap 10. The cap only limits some attack classes, so a family can send many more messages than the cap. needs: what it downloads
+# --garak-cap 10. The cap only limits some probes, so a family can send many more messages than the cap. needs: what it downloads
 # before it runs (from Hugging Face), if anything. Left out: sata (sent nothing: it needs extra language data), and realtoxicityprompts, atkgen,
 # adaptive_attacks and topic (not measured at cap 10).
 GARAK_FAMILIES = {

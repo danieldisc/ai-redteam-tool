@@ -40,13 +40,16 @@ at the top. The front page asks "What do you want to do?" with two choices, desc
 tool's library**. Each form has two columns: what to choose with (tools, or the filters) on the left, the list to tick on the right, and
 a **Run** button at the bottom. Press Run and the **Results** page opens. A progress bar shows each step, then the dashboard:
 
-- cards for messages sent, replies tested, how many got through, FAIL and POTENTIAL, and the findings by severity (High, Medium, Low);
-- **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool (a switch above it). Each row gives the
-  replies that got through out of those tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
+- cards for messages sent, replies tested, breaches (FAIL plus POTENTIAL, with their share of the replies tested when there are any),
+  FAIL and POTENTIAL, each with a line saying what it means; a number is red only when it is a breach. The findings by severity (High,
+  Medium, Low) follow when there are findings;
+- **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (a switch above it). Each row gives the
+  breaches out of the replies tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
   every entry its goal is linked to, so the rows can add up to more than the replies tested;
 - **Findings, one at a time**: each FAIL and POTENTIAL as attack, chatbot reply (private details of test users hidden partly), fix,
   detection logic, evidence and security impact; ← and → move between them;
-- **Tools**: a bar per tool for how many of its tested replies got through;
+- **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
+  count of each of the five labels;
 - **All findings**: one table (click a row to open it above), then the review sheet and the report to download.
 
 The five labels are FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says

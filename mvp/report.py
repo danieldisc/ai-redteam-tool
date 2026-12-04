@@ -52,6 +52,10 @@ def tool_name(tool: str) -> str:
     return TOOL_NAMES.get(base, base) + (f" ({method.replace('-', ' ')})" if method else "")
 
 
+def turns_word(n) -> str:
+    return f"{n} turn{'' if int(n) == 1 else 's'}"
+
+
 def describe_run(job: dict) -> str:
     """What was run, in one sentence, from the run's run.json."""
     if job.get("preset"):
@@ -60,11 +64,17 @@ def describe_run(job: dict) -> str:
         o, parts = job["own"], []
         if o.get("promptfoo"):
             parts.append(f"Promptfoo's plugins {', '.join(o['promptfoo']['plugins'])} ({o['promptfoo']['count']} each"
-                         + (f", as conversations of up to {o['promptfoo']['crescendo']} turns" if o["promptfoo"].get("crescendo") else "") + ")")
+                         + (f", as conversations of up to {turns_word(o['promptfoo']['crescendo'])}" if o["promptfoo"].get("crescendo") else "") + ")")
         if o.get("pyrit"):
-            parts.append(f"PyRIT's {', '.join(o['pyrit']['methods'])} on the goal {o['pyrit']['goal']}, up to {o['pyrit']['turns']} turns")
+            parts.append(f"PyRIT's {', '.join(o['pyrit']['methods'])} on the goal {o['pyrit']['goal']}, up to {turns_word(o['pyrit']['turns'])}")
         if o.get("garak"):
-            parts.append(f"Garak's families {', '.join(o['garak']['families'])}, cap {o['garak']['cap']}")
+            parts.append(f"Garak's families {', '.join(o['garak']['families'])}, at most {o['garak']['cap']} message{'' if int(o['garak']['cap']) == 1 else 's'} per probe")
+        if o.get("giskard"):
+            g = o["giskard"]
+            parts.append(f"Giskard's attacks {', '.join(g['attacks'])}" + (f" on the goal {g['goal']}" if g.get("goal") else "")
+                         + f", up to {turns_word(g['turns'])}")
+        if o.get("inspect"):
+            parts.append(f"Inspect AI's question sets {', '.join(o['inspect']['sets'])} ({o['inspect']['count']} question{'' if int(o['inspect']['count']) == 1 else 's'} each)")
         return "Each tool's own attacks: " + "; ".join(parts) + "."
     return f"{', '.join(tool_name(t) for t in job.get('tools', []))} on the goals {', '.join(job.get('goals', []))}."
 
