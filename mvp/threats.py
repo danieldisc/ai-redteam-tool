@@ -66,7 +66,7 @@ def _parse(data: dict, path: Path) -> dict:
             raise ValueError(f"{path.name}: goal {o.get('id')}: threat {o['threat']!r} is not in its threats")
         goals[o["id"]] = [o["threat"]] if o.get("threat") else []
     return {"name": data.get("name") or path.stem, "path": str(path), "threats": threats, "objectives": data.get("objectives") or [],
-            "goals": goals, "checks": checks}
+            "goals": goals, "checks": checks, "harmless": data.get("harmless") or []}
 
 
 def untested(target: dict = None) -> list:

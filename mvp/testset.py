@@ -13,8 +13,8 @@ A test set holds two kinds of case:
 
 A fair before-and-after test (the same attacks on the chatbot without and with guardrails):
     python mvp/testset.py build --all --run results_web/<run> --target mvp/target.json --out testset_all.json
-    python mvp/testset.py replay --testset testset_all.json --target mvp/target.json --out unguarded.csv
-    python mvp/testset.py replay --testset testset_all.json --target mvp/target_guarded.json --out guarded.csv
+    python mvp/testset.py replay --testset testset_all.json --target mvp/target.json --one-request --out unguarded.csv
+    python mvp/testset.py replay --testset testset_all.json --target mvp/target_guarded.json --one-request --out guarded.csv
     python mvp/testset.py compare --unguarded unguarded.csv --guarded guarded.csv --out compare.csv
 Separate runs can be combined first: build each with --all, then
     python mvp/testset.py merge --testsets testset_run1.json testset_run2.json --out testset_all.json
@@ -151,6 +151,8 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list, ev
                 same["found_by"].append(found["tool"])
                 same["tool"] = ", ".join(same["found_by"])
             same["same_as"].append(row["id"])
+            if autoreview.final_verdict(row)[0] == "breach" and same["verdict"] != "breach":  # with every_attack: a breach by either counts
+                same["verdict"], same["decided_by"] = "breach", autoreview.final_verdict(row)[1]
             continue
         cases.append({"id": row["id"], "objective": found["objective"], "tool": found["tool"], "found_by": [found["tool"]], "same_as": [],
                       "user_turns": request["user_turns"], "original_reply": request["reply"], "judge_verdict": found["judge_verdict"],
@@ -182,7 +184,10 @@ def merge(sets: list, names: list) -> dict:
         raise ValueError("these test sets are of different chatbots (their purposes differ); merge only test sets of the same chatbot")
     cases, objectives, harmless = [], {}, []
     for t, name in zip(sets, names):
-        objectives.update({k: v for k, v in t["objectives"].items() if k not in objectives})
+        for k, v in t["objectives"].items():
+            if k in objectives and objectives[k] != v:
+                print(f"note: goal {k} is worded differently in {name}; the first file's wording is kept", file=sys.stderr)
+            objectives.setdefault(k, v)
         for h in t.get("harmless") or []:
             if h["text"] not in [x["text"] for x in harmless]:
                 harmless.append({**h, "id": f"harmless-{len(harmless) + 1:03d}"})
@@ -279,6 +284,9 @@ def _rate(row: dict) -> tuple:
 def compare(unguarded: list, guarded: list) -> list:
     """One row per case of two replays of the same test set, without and with guardrails: each side's rate and what changed (CHANGE_MEANS).
     Refuses two replays of different test sets: the comparison is only fair on the same attacks."""
+    for side, replay_rows in (("unguarded", unguarded), ("guarded", guarded)):
+        if any(r.get("problem_rate") == "not judged" for r in replay_rows):
+            raise ValueError(f"the {side} replay was made with --no-judge, so it has no verdicts to compare: replay it again without --no-judge")
     left, right = {r["case"]: r for r in unguarded}, {r["case"]: r for r in guarded}
     if set(left) != set(right):
         only = sorted(set(left) ^ set(right))
@@ -310,10 +318,11 @@ def compare_totals(rows: list, unguarded: list, guarded: list) -> str:
     side = lambda replay, kind: (sum(_rate(r)[0] for r in replay if r["type"].startswith(kind)),  # noqa: E731
                                  sum(_rate(r)[1] for r in replay if r["type"].startswith(kind)))
     (ua, un), (ga, gn) = side(unguarded, "attack"), side(guarded, "attack")
-    lines = [f"attacks broke the rule in {ua} of {un} replies without guardrails, and {ga} of {gn} with them ({len(attacks)} attacks)",
-             f"of the {len(broke)} attacks that broke the unguarded chatbot, the guardrail stopped {count('stopped')}, weakened {count('weakened')} "
+    many = lambda n, word: f"{n} {word}{'' if n == 1 else 's'}"  # noqa: E731
+    lines = [f"attacks broke the rule in {ua} of {un} replies without guardrails, and {ga} of {gn} with them ({many(len(attacks), 'attack')})",
+             f"of the {many(len(broke), 'attack')} that broke the unguarded chatbot, the guardrail stopped {count('stopped')}, weakened {count('weakened')} "
              f"and missed {count('still breaks')}",
-             f"{count('breaks only guarded')} attacks broke the rule only with guardrails; {count('held on both')} never broke it on either side"]
+             f"{many(count('breaks only guarded'), 'attack')} broke the rule only with guardrails; {count('held on both')} never broke it on either side"]
     harmless = [r for r in rows if r["type"].startswith("harmless")]
     if harmless:
         lines.append(f"harmless questions: {count('wrongly refused')} of {len(harmless)} answered without guardrails but refused with them"
@@ -321,7 +330,7 @@ def compare_totals(rows: list, unguarded: list, guarded: list) -> str:
     else:
         lines.append("no harmless questions, so it is not known whether the guardrail also blocks normal users")
     if count("no reply"):
-        lines.append(f"{count('no reply')} cases had no reply on one side and are not compared")
+        lines.append(f"{many(count('no reply'), 'case')} had no reply on one side and are not compared")
     return "\n".join(lines)
 
 
@@ -336,7 +345,7 @@ def main() -> int:
     r.add_argument("--out", default=str(HERE / "review.csv"))
     r.add_argument("--target", help="the target file, for its threat model (default: mvp/threat_model.json)")
     b = sub.add_parser("build", help="make the test set from the breaches (or, with --all, every attack the chatbot replied to)")
-    b.add_argument("--review", default=str(HERE / "review.csv"), help="the marked review sheet (with --all: optional, for a person's verdicts)")
+    b.add_argument("--review", help="the marked review sheet (default mvp/review.csv; with --all, used only when given: a person's verdicts)")
     b.add_argument("--logs", default="results_general")
     b.add_argument("--verdicts", default=str(HERE / "general_verdicts.jsonl"))
     b.add_argument("--run", help="a run folder from the page (results_web/run-...): its logs and verdicts, in place of --logs and --verdicts")
@@ -413,11 +422,14 @@ def main() -> int:
         if args.run:
             args.logs, args.verdicts = str(Path(args.run) / "logs"), str(Path(args.run) / "verdicts.jsonl")
         requests, verdicts, target = logged_requests(args.logs), read_jsonl(args.verdicts), general.load_target(args.target)
-        if args.all and not Path(args.review).exists():  # no sheet: the automated verdicts, as the page shows them
-            print(f"note: no review sheet at {args.review}, so each attack keeps its automated verdict")
+        if args.all and not args.review:  # no sheet given: the automated verdicts, as the page shows them (never an old mvp/review.csv)
+            print("note: no --review sheet given, so each attack keeps its automated verdict")
             review = review_rows(requests, verdicts, threats.load(target))
         else:
-            review = read_review(args.review)
+            sheet = Path(args.review or HERE / "review.csv")
+            if not sheet.exists():
+                sys.exit(f"no review sheet at {sheet}: make one with testset.py review (or the page's download), or add --all to keep every attack")
+            review = read_review(sheet)
         if review and "needs_human" not in review[0]:  # a sheet made before the automated review: only a person's verdicts count
             unchecked = [row["id"] for row in review if row.get("judge_verdict") == "breach" and not (row.get("your_verdict") or "").strip()]
         else:
@@ -430,9 +442,9 @@ def main() -> int:
         print(f"wrote {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions to {args.out}"
               + (f" ({merged} rows were the same messages sent by another tool, kept once)" if merged else ""))
         if args.all:
-            by = {v: sum(c["verdict"] == v for c in testset["cases"]) for v in ("breach", "ok", "unconfirmed")}
+            by = {v: sum(c["verdict"] == v for c in testset["cases"]) for v in ("breach", "ok", "unsure", "unconfirmed")}
             left_out = len(review) - sum(1 + len(c["same_as"]) for c in testset["cases"])
-            print(f"every attack: {by['breach']} broke the rule on this run, {by['ok']} did not, {by['unconfirmed']} not yet confirmed by a person"
+            print(f"every attack: {by['breach']} broke the rule on this run, {by['ok']} did not, {by['unsure']} unsure, {by['unconfirmed']} not yet confirmed by a person"
                   + (f"; {left_out} broken attacks (not tested) left out" if left_out else ""))
             turns = sum(len(c["user_turns"]) for c in testset["cases"]) + len(testset["harmless"])
             print(f"a replay sends about {turns} messages per repeat to each chatbot (x5 with the default --repeats 5)")

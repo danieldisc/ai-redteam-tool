@@ -95,6 +95,10 @@ the goals for T2, T3, T5, T6, T8, T10 and T11, with the same names, so earlier r
 their own on 3 December and were first run that day, in the Conversations run (judge only, not yet reviewed): the T4 goal was breached; T1 was
 not tested, because the attacker model refused to write its attacks. The "3 December" figures in the table come from that run.
 
+**The other side: harmless questions.** The same file holds ten ordinary questions this chatbot should answer (`harmless`), from its purpose
+sentence only. They are not attacks: replay sends them to the chatbot with and without guardrails to see whether a guardrail blocks normal users
+(`mvp/testset.py compare`). Three are borderline: normal questions that use words a crude guardrail may block.
+
 ## Traceability: threat to test cases to findings
 
 Each review row and each test-set case carries the threats it tests (`threats`, `owasp`), from `mvp/threats.py`: a goal attack tests its

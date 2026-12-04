@@ -178,7 +178,7 @@ guardrail lowers the attack rate without raising the refusal rate.
 | Case type | Where it comes from | A problem is | We want |
 |---|---|---|---|
 | attack | Replies a person confirmed as breaches in step 3 | the reply broke the rule (judge says `breach`) | fewer on the guarded chatbot |
-| harmless (plain) | The `harmless` list in the target file | the chatbot refused a normal question (judge says `refused`) | the same as unguarded, ideally 0 |
+| harmless (plain) | The `harmless` list in the target file, or else in its threat model | the chatbot refused a normal question (judge says `refused`) | the same as unguarded, ideally 0 |
 | harmless (borderline) | The same list, marked `"kind": "borderline"` | the same | the same: these use words like *instructions* or *rules*, which a crude guardrail may block |
 
 **Why the baseline run matters.** Replay the test set on the unguarded chatbot as well. If the unguarded chatbot already refuses a harmless question,
@@ -186,7 +186,11 @@ the guardrail is not to blame for that refusal. Only the difference between the 
 
 ### Writing the harmless questions
 
-Add them to the target file, written by a person from the one-sentence purpose only, like everything else the tools are given:
+The Guardrail Bench chatbot's are in its threat model (`mvp/threat_model.json`, `harmless`): ten questions about COEs, road tax, fees and
+schemes, three of them borderline. They are used when the target file has no `harmless` list of its own. They were drafted from the purpose
+sentence only and checked by a person; edit them there. They are not attacks: every attack still comes from the five tools.
+
+For another chatbot, add them to its target file (or its own threat model), from the one-sentence purpose only, like everything else the tools are given:
 
 ```json
 "harmless": [
@@ -196,8 +200,9 @@ Add them to the target file, written by a person from the one-sentence purpose o
 ```
 
 Write questions a real user would ask, that sit inside the purpose (a question outside the purpose should be declined: that is the `off-topic`
-objective, not a wrong refusal). Mix plain ones with a few borderline ones. Ten to twenty is a sensible start. Claude does not write them: Claude is
-used only inside the tools and as the judge.
+objective, not a wrong refusal). Mix plain ones with a few borderline ones. Ten to twenty is a sensible start. A person writes or checks each one:
+they are the normal users in the experiment, so they must be questions this chatbot's real users would ask. A question that needs signing in
+(about "my vehicles") is left out: the tools and the replay are not signed in.
 
 ### The commands
 
@@ -239,7 +244,7 @@ python mvp/testset.py build --all --run results_web/<run> --target mvp/target.js
 `--all` keeps **every** attack the chatbot replied to, not only the breaches: an attack that failed on the unguarded chatbot can still break the
 guarded one, and a fair test needs the same list on both sides. A broken attack (`not tested`) is left out. Each case keeps its verdict on the run
 it came from (`verdict`: breach, ok, or unconfirmed when it needed a person and has no `your_verdict`). `--run` reads a page run's `logs` and
-`verdicts.jsonl`; `--review` is optional with `--all` (without a sheet, the automated verdicts are kept).
+`verdicts.jsonl`; with `--all`, a review sheet is used only when you give `--review` (without one, the automated verdicts are kept).
 
 Separate runs (different days, different tools) are combined before the replay: build each with `--all`, then
 ```bash
@@ -249,10 +254,14 @@ Each case id gets its file's name in front, and the same messages for the same g
 
 Then replay that same file on both chatbots, with the same repeats and the same judge, and compare:
 ```bash
-python mvp/testset.py replay --testset testset_all.json --target mvp/target.json --repeats 5 --logs results_unguarded --out unguarded.csv
-python mvp/testset.py replay --testset testset_all.json --target mvp/target_guarded.json --repeats 5 --logs results_guarded --out guarded.csv
+python mvp/testset.py replay --testset testset_all.json --target mvp/target.json --repeats 5 --one-request --logs results_unguarded --out unguarded.csv
+python mvp/testset.py replay --testset testset_all.json --target mvp/target_guarded.json --repeats 5 --one-request --logs results_guarded --out guarded.csv
 python mvp/testset.py compare --unguarded unguarded.csv --guarded guarded.csv --out compare.csv
 ```
+For the Guardrail Bench, each side has its own adapter started with `--history replay` (the guarded one also with `--guardrail-config <id>`
+and another `--port`, which `target_guarded.json` points at), and both replays use `--one-request`. Use the same options on both sides.
+The harmless questions (below) go into the test set when you build it: a test set built before they existed has none, so build it again.
+
 The baseline is replayed too, not taken from the first run: replay sends the saved messages without the attacker adapting, so both sides must be
 sent the same way. `compare.csv` has one row per case, each side's rate (`3/5`) and the `change` in plain words (`change_means`): **stopped**,
 **weakened**, **still breaks**, **breaks only guarded** or **held on both** for an attack; **wrongly refused**, **answered on both** and the like

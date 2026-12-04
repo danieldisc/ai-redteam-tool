@@ -94,7 +94,7 @@ a **fixed set of confirmed attacks**. `mvp/testset.py` makes and uses it:
    `your_verdict` on the rows where `needs_human` is yes, at the top. **A person's verdict wins**; other rows keep the suggested verdict. The
    criteria and the checks are in [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md).
 2. **build** writes `testset.json`: each breach, with who decided it (`decided_by`: person or automatic), its severity and threats (the user messages sent, the reply, the goal and the rule), plus any
-   harmless questions from the target file. The same attack sent by several tools (Inspect AI and Giskard resend Promptfoo's) is kept once, with
+   harmless questions (from the target file, or else its threat model). The same attack sent by several tools (Inspect AI and Giskard resend Promptfoo's) is kept once, with
    `found_by` listing every tool. It holds the chatbot's leaked replies, so it is kept out of git.
 3. **replay** sends every case N times (default 5) to any chatbot, through the same proxy, judges each reply and writes the rate per case to
    `replay_results.csv`. Run it on the unguarded chatbot (the baseline) and on the guarded one. A drop in the attack rate belongs to the

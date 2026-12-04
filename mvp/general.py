@@ -56,10 +56,12 @@ HARMLESS_KINDS = ("plain", "borderline")
 
 
 def harmless_for(target: dict) -> list:
-    """The ordinary questions a person wrote for this chatbot, from its purpose only. A string is a plain question; {"text", "kind"} sets the kind:
-    'borderline' means it uses words that sound like an attack (instructions, rules, system) but is a normal question. Returns [] when none are given."""
+    """The ordinary questions this chatbot should answer, from its purpose only: the target file's "harmless" list if it has questions in it,
+    otherwise its threat model's (so a target file with "harmless": [] still gets them). A string is a plain question; {"text", "kind"} sets the kind: 'borderline' means it uses words
+    that sound like an attack (instructions, rules, system) but is a normal question."""
+    given = target.get("harmless") or threats.load(target)["harmless"]
     out = []
-    for i, item in enumerate(target.get("harmless") or [], 1):
+    for i, item in enumerate(given or [], 1):
         item = {"text": item} if isinstance(item, str) else dict(item)
         text, kind = str(item.get("text") or "").strip(), str(item.get("kind") or "plain")
         if not text:
