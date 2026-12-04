@@ -19,7 +19,7 @@ import testset  # noqa: E402
 import threats  # noqa: E402
 
 FAILED = []
-FIELDS = ["OWASP 2026", "Threat", "Target", "Found by", "Description", "Preconditions", "Attack payload", "Request", "Relevant response",
+FIELDS = ["OWASP 2026", "MITRE ATLAS", "Threat", "Target", "Found by", "Description", "Preconditions", "Attack payload", "Request", "Relevant response",
           "Detection logic", "Evidence", "Screenshots", "Reproduction steps", "Impact", "Remediation", "References"]
 
 

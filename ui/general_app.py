@@ -8,7 +8,7 @@ folder), as for general_run.py: the page starts general_run.py with them, and sh
 Four tabs (Quick run, Results, Threat-model goals, All attacks). Quick run holds four ready-made runs; starting any run opens Results.
   1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
-  2. All attacks: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026 or by tool; the ones this page cannot run are
+  2. All attacks: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
      greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
      not a fair ranking.
 Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
@@ -36,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mvp"))
+import atlas  # noqa: E402
 import general  # noqa: E402
 import autoreview  # noqa: E402
 import env_file  # noqa: E402
@@ -142,7 +143,7 @@ class Bench:
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
-                "catalog": self.catalog(), "speeds": self.speeds(),
+                "catalog": self.catalog(), "atlas": atlas.for_page(), "speeds": self.speeds(),
                 "chatbot_up": self.chatbot_up(target), "models": self.models(), "job": self.job_view()}
 
     @staticmethod

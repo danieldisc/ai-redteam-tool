@@ -18,7 +18,7 @@ _cache = {}
 
 def load(target: dict = None) -> dict:
     """The threat model in force for a target: the file its "threat_model" names, or the default. Returns {"name", "path", "threats":
-    {id: {"stride", "threat", "owasp", "impact", "checks", "no_goal_because"}}, "objectives": [...], "goals": {goal id: [threat ids]}, "checks": {check: threat}}.
+    {id: {"stride", "threat", "owasp", "atlas", "impact", "checks", "no_goal_because"}}, "objectives": [...], "goals": {goal id: [threat ids]}, "checks": {check: threat}}.
     A target's own "objectives" replace the file's goals; a goal's "threat" must be one of the file's threats."""
     path = Path((target or {}).get("threat_model") or DEFAULT_PATH)
     if not path.exists():
@@ -40,6 +40,7 @@ def load(target: dict = None) -> dict:
 
 
 def _parse(data: dict, path: Path) -> dict:
+    import atlas
     import autoreview  # here, not at the top: autoreview imports this module
     threats, checks = {}, {}
     for i, th in enumerate(data.get("threats") or [], 1):
@@ -55,7 +56,11 @@ def _parse(data: dict, path: Path) -> dict:
             if c in checks:
                 raise ValueError(f"{path.name}: the check {c!r} is listed under two threats")
             checks[c] = tid
+        for t in th.get("atlas") or []:
+            if t not in atlas.TECHNIQUES:
+                raise ValueError(f"{path.name}: threat {tid}: {t!r} is not one of the MITRE ATLAS techniques this tool knows (mvp/atlas.py)")
         threats[tid] = {k: th[k] for k in ("stride", "threat", "owasp", "impact")} | {"checks": list(th.get("checks") or []),
+                                                                                       "atlas": list(th.get("atlas") or []),
                                                                                        "no_goal_because": str(th.get("no_goal_because") or ""),
                                                                                        "remediation": str(th.get("remediation") or "")}
     if not threats:
@@ -101,6 +106,15 @@ def owasp_for(ids: list, model: dict = None) -> str:
             if o not in out:
                 out.append(o)
     return ", ".join(sorted(out))
+
+
+def atlas_for(ids: list, model: dict = None) -> list:
+    """The MITRE ATLAS techniques of some threats (each threat's "atlas" in the threat model), in order, without repeats."""
+    model = model or load()
+    out = []
+    for t in ids:
+        out += [a for a in model["threats"][t].get("atlas", []) if a not in out]
+    return out
 
 
 def matrix_markdown(rows: list, verdict, model: dict = None) -> str:

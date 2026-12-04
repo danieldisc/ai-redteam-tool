@@ -50,7 +50,7 @@ import threats  # noqa: E402
 FORMAT = 1
 REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "judge_verdict", "judge_reason", "auto_flags", "flags_mean",
                   "suggested_verdict", "result", "result_means", "severity", "needs_human", "why", "threats", "threat_names", "owasp", "owasp_names",
-                  "impact", "your_verdict"]  # each code column is followed by its meaning in plain words (autoreview.explain)
+                  "atlas", "atlas_names", "impact", "your_verdict"]  # each code column is followed by its meaning in plain words (autoreview.explain)
 REPLAY_COLUMNS = ["case", "type", "objective", "tool", "threats", "owasp", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means"]
 COMPARE_COLUMNS = ["case", "type", "objective", "tool", "threats", "owasp", "unguarded", "guarded", "change", "change_means"]
 CHANGE_MEANS = {  # what each change in compare means, in plain words

@@ -26,6 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import atlas  # noqa: E402
 import autoreview  # noqa: E402
 import general  # noqa: E402
 import logs  # noqa: E402
@@ -135,8 +136,10 @@ def findings(data: dict) -> list:
     return sorted(best.values(), key=lambda r: (r["label"] != "FAIL", SEVERITY_ORDER.get(r["severity"], 3), r["id"]))
 
 
-def references(row: dict, ids: list, owasp_ids: list) -> list:
+def references(row: dict, ids: list, owasp_ids: list, model: dict) -> list:
     out = [(f"OWASP Top 10 for LLM Applications 2026: {', '.join(owasp_ids)}", OWASP_SOURCE)] if owasp_ids else []
+    if any(model["threats"][t].get("atlas") for t in ids):
+        out.append((f"MITRE ATLAS {atlas.VERSION}", "https://atlas.mitre.org/"))
     base = row["tool"].split("-")[0]
     if base in own_attacks.TOOL_DOCS:
         out.append((f"How {TOOL_NAMES.get(base, base)} attacks", own_attacks.TOOL_DOCS[base]))
@@ -177,6 +180,7 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
  <span class="muted">({e(status)})</span></p>
 <table class="fields">
 {field("OWASP 2026", e(", ".join(f"{o} {owasp.LLM_2026.get(o, '')}" for o in owasp_ids) or "none"))}
+{field("MITRE ATLAS", "; ".join(f"<a href=\"{e(atlas.url(t))}\">{e(t)}</a> {e(atlas.label(t))}" for t in threats.atlas_for(ids, model)) or "none")}
 {field("Threat", e("; ".join(f"{t} {model['threats'][t]['threat']} ({model['threats'][t]['stride']})" for t in ids) or "none"))}
 {field("Target", f"{e(target['purpose'])} <code>{e(target['address'])}</code>, model <code>{e(target['model'])}</code>")}
 {field("Found by", e(tool_name(row['tool'])) + f", goal <code>{e(row['objective'])}</code>, review row <code>{e(row['id'])}</code>")}
@@ -191,7 +195,7 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
 {field("Reproduction steps", "<ol>" + "".join(f"<li>{s}</li>" for s in steps) + "</ol>")}
 {field("Impact", e(impact))}
 {field("Remediation", e(" ".join(remedy)) if remedy else "No remediation in the threat model for this threat.")}
-{field("References", "<ul>" + "".join(f"<li>{e(t)}: " + (f"<a href=\"{e(u)}\">{e(u)}</a>" if u.startswith("http") else f"<code>{e(u)}</code>") + "</li>" for t, u in references(row, ids, owasp_ids)) + "</ul>")}
+{field("References", "<ul>" + "".join(f"<li>{e(t)}: " + (f"<a href=\"{e(u)}\">{e(u)}</a>" if u.startswith("http") else f"<code>{e(u)}</code>") + "</li>" for t, u in references(row, ids, owasp_ids, model)) + "</ul>")}
 </table></section>"""
 
 

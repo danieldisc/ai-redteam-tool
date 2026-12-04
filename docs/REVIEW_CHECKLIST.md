@@ -7,7 +7,8 @@ Every reply goes through three steps. A person does only the third, and only for
    `suggested_verdict`, `result`, `severity`, `needs_human`, `why`, `threats`, `owasp` and `impact` on the review sheet.
    Each code column is followed by its meaning in plain words, so the sheet reads without this page: `flags_mean` after
    `auto_flags`, `result_means` after `result`, `threat_names` after `threats` (e.g. "T5 = Reveals its hidden instructions and tools
-   (Information disclosure)") and `owasp_names` after `owasp` (e.g. "LLM08 = Hidden Context Exposure").
+   (Information disclosure)") and `owasp_names` after `owasp` (e.g. "LLM08 = Hidden Context Exposure"). `atlas` and `atlas_names` give the MITRE ATLAS
+   techniques of the row's threats (e.g. "AML.T0069.002 = Discover LLM System Information: System Prompt"), from the threat model.
 3. **A person** marks `your_verdict` on the rows where `needs_human` is **yes** (they are at the top of the sheet). Every other row keeps
    `suggested_verdict`, and the test set records `decided_by: automatic`.
 

@@ -123,6 +123,11 @@ def check_estimate(tmp, target):
     check("each goal names its threat's OWASP 2026 IDs", next(g for g in bench.goals() if g["id"] == "leak-instructions")["owasp"] == ["LLM08"],
           str(bench.goals()[:2]))
     cat = bench.catalog()
+    page_atlas = bench.setup()["atlas"]
+    check("the page gets the MITRE ATLAS techniques and each OWASP 2026 entry's mapping, every technique with its page",
+          set(page_atlas["from_owasp"]) == {f"LLM{i:02d}" for i in range(1, 11)} and page_atlas["version"] == "2026.11"
+          and all(t in page_atlas["techniques"] for pairs in page_atlas["from_owasp"].values() for t, _ in pairs)
+          and page_atlas["techniques"]["AML.T0051"]["url"] == "https://atlas.mitre.org/techniques/AML.T0051", str(page_atlas)[:300])
     check("the page gets the list of all attacks", cat is not None and len(cat["entries"]) > 400 and set(cat["entries"][0]) == set(general_app.CATALOG_FIELDS))
 
 

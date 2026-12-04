@@ -136,7 +136,7 @@
 <div class="tabbar"><nav class="tabs" role="tablist" aria-label="Sections">
   <button role="tab" id="tab-run" aria-controls="run-panel" data-tab="run">Quick run<span class="hint">four ready-made tests</span></button>
   <button role="tab" id="tab-compare" aria-controls="compare-panel" data-tab="compare">Threat-model goals<span class="hint">every tool, the same goals</span></button>
-  <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">All attacks<span class="hint">five tools, by OWASP 2026</span></button>
+  <button role="tab" id="tab-explore" aria-controls="explore-panel" data-tab="explore">All attacks<span class="hint">five tools, by OWASP or ATLAS</span></button>
   <button role="tab" id="tab-results" aria-controls="results-panel" data-tab="results">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span><span class="hint">progress, findings, review sheet</span></button>
 </nav></div>
 <main>
@@ -202,10 +202,11 @@
 
  <div class="panel" role="tabpanel" id="explore-panel" aria-labelledby="tab-explore" hidden>
   <section>
-    <h2>All attacks: every tool’s own list, by OWASP 2026</h2>
+    <h2>All attacks: every tool’s own list, by OWASP 2026 or MITRE ATLAS</h2>
     <p class="muted small"><b>Use this to see and run what the tools ship with, not to rank the tools.</b> Every attack the five tools have, grouped
-      by the risk it tests in the OWASP Top 10 for LLM Applications 2026. The tools tag their attacks with older OWASP lists (or not at all), so each
-      group is a translation: “approximate” marks one where the nearest 2026 entry was used. Greyed-out attacks cannot run from this page; the
+      by the risk it tests in the OWASP Top 10 for LLM Applications 2026, by the attacker technique it uses in MITRE ATLAS, or by tool. The tools
+      tag their attacks with older OWASP lists (or not at all), so each group is a translation: “approximate” marks one where the nearest entry
+      was used. ATLAS groups are found from the OWASP entries, with this project’s own mapping (not an official one). Greyed-out attacks cannot run from this page; the
       badge says why. Click “docs” beside an attack to read about it on the tool’s own site. The attacks are not aimed at the same goals: the judge
       checks each reply against all of the chatbot’s rules.</p>
     <details><summary><b>Tool capabilities</b> <span class="muted small">(comparison table)</span></summary>
@@ -214,7 +215,7 @@
     <h3>Choose attacks</h3>
     <p class="muted small" id="catalogNote"></p>
     <div class="row filters">
-      <span>Group by</span><label><input type="radio" name="groupBy" id="gOwasp" checked> OWASP 2026</label><label><input type="radio" name="groupBy" id="gTool"> tool</label>
+      <span>Group by</span><label><input type="radio" name="groupBy" id="gOwasp" checked> OWASP 2026</label><label><input type="radio" name="groupBy" id="gAtlas"> MITRE ATLAS</label><label><input type="radio" name="groupBy" id="gTool"> tool</label>
     </div>
     <div class="row filters" style="margin-top:8px">
       <label>Tool <select id="fTool"><option value="">All five</option><option value="promptfoo">Promptfoo</option><option value="garak">Garak</option>
@@ -388,16 +389,22 @@ function baseInput(key) {
 }
 const TOOL_ORDER = ["promptfoo", "garak", "pyrit", "giskard", "inspect"];
 const TOOL_LABEL = {promptfoo: "Promptfoo", garak: "Garak", pyrit: "PyRIT", giskard: "Giskard", inspect: "Inspect AI"};
-function buildMenu() {  // the list of all attacks, grouped by OWASP 2026 or by tool
+function atlasOf(owaspIds) {  // the main MITRE ATLAS technique of each OWASP 2026 ID (mvp/atlas.py: the first one it maps to)
+  return [...new Set(owaspIds.map(o => (setup.atlas.from_owasp[o] || [])[0]).filter(Boolean).map(p => p[0]))];
+}
+function buildMenu() {  // the list of all attacks, grouped by OWASP 2026, by MITRE ATLAS technique or by tool
   const s = setup, c = s.catalog;
   if (!c) { $("catalogNote").innerHTML = `<span class="warn">The list of all attacks has not been built: run <code>python mvp/catalog.py build</code>, then reload.</span>`; return; }
   $("catalogNote").textContent = "The attacks that can run here come first in each group. Listed from the tools themselves: " +
     Object.entries(c.versions).map(([t, v]) => `${t} ${v}`).join(", ") + ".";
-  const byTool = $("gTool").checked, gkAbout = Object.fromEntries(s.own.garak.map(f => [f.id, f.about]));
-  const groups = byTool ? TOOL_ORDER : [...Object.keys(c.owasp), "none"];
+  const byTool = $("gTool").checked, byAtlas = $("gAtlas").checked, gkAbout = Object.fromEntries(s.own.garak.map(f => [f.id, f.about]));
+  // by ATLAS: one group per OWASP entry's main technique (its other technique is named in the group's note), as the attacks are the same
+  const groups = byTool ? TOOL_ORDER : byAtlas ? [...Object.keys(s.atlas.techniques).filter(t => atlasOf(Object.keys(s.atlas.from_owasp)).includes(t)), "none"]
+               : [...Object.keys(c.owasp), "none"];
+  const inGroup = (e, g) => byTool ? e.tool === g : byAtlas ? (g === "none" ? !atlasOf(e.owasp).length : atlasOf(e.owasp).includes(g)) : e.owasp.includes(g);
   $("owaspMenu").innerHTML = groups.map(g => {
     const rows = [], families = {};
-    for (const e of c.entries.filter(e => byTool ? e.tool === g : e.owasp.includes(g))) {
+    for (const e of c.entries.filter(e => inGroup(e, g))) {
       if (e.tool === "garak") {  // Garak runs a family of probes at a time: one row per family, naming each probe
         const f = e.id.split(".")[0];
         if (!families[f]) rows.push(families[f] = {tool: "garak", kind: "probe", family: f, items: []});
@@ -405,12 +412,17 @@ function buildMenu() {  // the list of all attacks, grouped by OWASP 2026 or by 
       } else rows.push({...e, items: [e]});
     }
     if (!rows.length) return "";
-    const goals = byTool ? [] : s.goals.filter(x => (x.owasp || []).includes(g));
-    const title = byTool ? TOOL_LABEL[g] : g === "none" ? "No OWASP 2026 entry" : `${g} ${esc(c.owasp[g])}`;
+    const goals = byTool ? [] : s.goals.filter(x => byAtlas ? atlasOf(x.owasp || []).includes(g) : (x.owasp || []).includes(g));
+    const title = byTool ? TOOL_LABEL[g] : byAtlas ? (g === "none" ? "No ATLAS technique" : `${g} ${esc(s.atlas.techniques[g].name)}`)
+                : g === "none" ? "No OWASP 2026 entry" : `${g} ${esc(c.owasp[g])}`;
+    const from = byAtlas && g !== "none" ? Object.entries(s.atlas.from_owasp).filter(([, pairs]) => pairs[0][0] === g) : [];
+    const also = from.flatMap(([, pairs]) => pairs.slice(1)).map(([t, exact]) => `${t} ${s.atlas.techniques[t].name}${exact ? "" : " (approximate)"}`);
+    const via = from.length ? `<span class="note">From OWASP ${from.map(([o, pairs]) => o + (pairs[0][1] ? "" : " (approximate)")).join(", ")}
+      ${also.length ? `· also ${esc(also.join(", "))} ` : ""}· ${docLink(s.atlas.techniques[g].url, "ATLAS page")}</span>` : "";
     return `<details class="og" data-group="${g}"><summary><b>${title}</b>
-      <span class="muted small" data-count></span><span class="picked" data-picked></span></summary>
+      <span class="muted small" data-count></span><span class="picked" data-picked></span></summary>${via}
       ${goals.length ? `<span class="note">Related goals (Threat-model goals tab): ${goals.map(x => esc((x.threat ? x.threat + " · " : "") + x.id)).join(", ")}</span>` : ""}
-      <div class="grid tight">${rows.map(r => menuRow(r, byTool ? null : g, gkAbout)).sort((a, b) => a.includes('class="choice off"') - b.includes('class="choice off"')).join("")}</div></details>`;
+      <div class="grid tight">${rows.map(r => menuRow(r, byTool || byAtlas ? null : g, gkAbout)).sort((a, b) => a.includes('class="choice off"') - b.includes('class="choice off"')).join("")}</div></details>`;
   }).join("");
   document.querySelectorAll("input[data-sync]").forEach(m => {  // a rebuilt list keeps the ticks
     m.checked = m.dataset.sync === "cres" ? $("pfCrescendo").value !== "0" : !!(baseInput(m.dataset.sync) || {}).checked;
@@ -475,7 +487,7 @@ function rowTimes() {  // each attack that can run: its messages and time, with 
 }
 ["fTool", "fRuns", "fConv"].forEach(id => $(id).addEventListener("change", menuFilter));
 $("fText").addEventListener("input", menuFilter);
-["gOwasp", "gTool"].forEach(id => $(id).addEventListener("change", buildMenu));
+["gOwasp", "gAtlas", "gTool"].forEach(id => $(id).addEventListener("change", buildMenu));
 document.addEventListener("change", e => {  // keeps a tick in the OWASP menu and the same tick under its tool the same
   const el = e.target;
   let key = el.dataset.sync, on;
