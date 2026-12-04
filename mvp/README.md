@@ -150,14 +150,28 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
 
 **The report** (`mvp/report.py`, or "Download the report" on the Results tab) lists every FAIL and POTENTIAL as a finding with title,
 severity, OWASP 2026 mapping, target, description, preconditions, attack payload, the request as sent, the relevant response, detection
-logic, evidence, reproduction steps, impact, remediation and references; screenshots do not apply to a text chatbot. It also says what was
-run and how, the labels per tool, OWASP 2026 coverage, the threats no goal tests, and the replies a person still needs to read.
+logic, evidence, screenshots, reproduction steps, impact, remediation and references. In the relevant response, the words that set off a
+rule check are highlighted. It also says what was run and how, the labels per tool, OWASP 2026 coverage, the threats no goal tests, and the replies a person still needs to read.
 Descriptions, impact and remediation come from the threat model. The page's report uses the automated labels and is marked as a draft
 while any reply is POTENTIAL or MANUAL REVIEW. To include your verdicts from the review sheet:
 
 ```powershell
 python mvp/report.py --run results_web/run-20261203-101500 --review review_run-20261203-101500.csv
 ```
+
+**Screenshots** are real ones of the chatbot's own page. The Guardrail Bench adapter keeps every attack as a conversation in the chatbot,
+so each finding's exchange can be opened there as it happened, without sending anything again:
+
+```powershell
+python mvp/screenshots.py --run results_web/<run>
+```
+It opens the chatbot's page (`--page`, default http://127.0.0.1:8766/) in a browser window and, for each finding, says which conversation to
+open: its message, the time it was sent and its conversation id, from the adapter's log (`--adapter-logs`, default `results_adapter`). Open
+it, press Enter, and the page is saved as `results_web/<run>/screenshots/<review row id>.png` (Enter again saves `-2.png`; `s` goes to the
+next finding). Make the report again and the screenshots are inside it. It needs Playwright in the main environment, once:
+`pip install playwright`, then `python -m playwright install chromium`. Without it, it prints the same list and you take each screenshot
+yourself (Win+Shift+S) and save it under the name it gives. A conversation the chatbot no longer has (the adapter's `--delete-after`) cannot
+be shown; with the adapter's default `--history last` the chatbot was sent only an attack's last message, so that is all its page shows.
 
 It writes `report.html` in the run's folder. Open it in a browser and press "Print, or save as PDF".
 

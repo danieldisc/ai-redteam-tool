@@ -7,11 +7,16 @@ With --review, the verdicts a person wrote in the review sheet's your_verdict co
 without it, every label is the automated one, and the report says so. The web page's Results tab downloads the same report.
 
 Each finding (every FAIL and POTENTIAL) has what the work plan asks for: title, severity, OWASP mapping, target, description,
-preconditions, attack payload, request, relevant response, evidence, screenshots where they apply, reproduction steps, impact, remediation
+preconditions, attack payload, request, relevant response, evidence, screenshots, reproduction steps, impact, remediation
 and references. Descriptions, impact and remediation come from the chatbot's threat model (threats.py); evidence from the automated review
 (autoreview.py). Standard library only.
+
+Screenshots are real ones of the chatbot's own page: images in the run's screenshots folder (or --screenshots <folder>) named by the finding's
+review row id, e.g. leak-instructions-003.png, or leak-instructions-003-2.png for a second. mvp/screenshots.py takes them; they are put
+inside the report file itself. In the relevant response, the words that set off a rule check are highlighted.
 """
 import argparse
+import base64
 import html
 import json
 import sys
@@ -34,6 +39,9 @@ CHECKLIST = "docs/REVIEW_CHECKLIST.md"
 TOOL_NAMES = {"promptfoo": "Promptfoo", "inspect": "Inspect AI", "giskard": "Giskard", "pyrit": "PyRIT", "garak": "Garak"}
 PACKS = {general.BUILTIN_ID: "Garak's own library", general.PROMPTFOO_OWN_ID: "Promptfoo's own plugins"}
 SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "": 3}
+IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+NOT_EVIDENCE = ("clean-refusal", "asked-to-confirm", "broken-attack", "relayed-sensitive-request")  # flags that are not words to highlight
+LONGEST = 2000  # characters of the reply shown under "Relevant response"; the full reply is in the run's logs
 e = html.escape
 
 
@@ -80,6 +88,42 @@ def collect(run_dir: Path, model: dict, marked: list = None) -> dict:
     no_reply = Counter(r["tool"] for r in records if r["outcome"] != "replied")
     conversations = {r["key"]: r["conversation"] or [{"role": "user", "content": r["message"]}] for r in records if r["outcome"] == "replied"}
     return {"rows": rows, "sent": sent, "no_reply": no_reply, "conversations": conversations, "person_verdicts": used, "judged": bool(verdicts)}
+
+
+def highlighted(row: dict) -> str:
+    """The reply, escaped, cut at LONGEST, with the words that set off a rule check in <mark>."""
+    reply = row["reply"][:LONGEST]
+    spans = []
+    for flag in filter(None, (f.strip() for f in (row.get("auto_flags") or "").split(";"))):
+        pattern = autoreview.EVIDENCE.get(flag)
+        if pattern and flag not in NOT_EVIDENCE:
+            spans += [(m.start(), m.end()) for m in pattern.finditer(reply) if m.end() > m.start()]
+    out, at = [], 0
+    for start, end in sorted(spans):
+        if end <= at:
+            continue
+        start = max(start, at)
+        out.append(e(reply[at:start]) + "<mark>" + e(reply[start:end]) + "</mark>")
+        at = end
+    return "".join(out) + e(reply[at:]) + ("…" if len(row["reply"]) > LONGEST else "")
+
+
+def screenshot_files(folder, row_id: str) -> list:
+    """The images in `folder` for one review row: named <id>.<ext> or <id>-<anything>.<ext>, in name order."""
+    if not folder or not Path(folder).is_dir():
+        return []
+    return sorted(f for f in Path(folder).iterdir() if f.suffix.lower() in IMAGE_TYPES
+                  and (f.stem == row_id or f.stem.startswith(row_id + "-")))
+
+
+def screenshots_html(row: dict, folder) -> str:
+    """The Screenshots field: the real screenshots for the row, or how to take them."""
+    images = "".join(f"<figure><img src=\"data:{IMAGE_TYPES[f.suffix.lower()]};base64,{base64.b64encode(f.read_bytes()).decode()}\" "
+                     f"alt=\"Screenshot {e(f.name)}\"><figcaption class=\"muted\">{e(f.name)}</figcaption></figure>"
+                     for f in screenshot_files(folder, row["id"]))
+    return images or (f"None yet. <code>python mvp/screenshots.py --run &lt;this run's folder&gt;</code> opens the chatbot's own page, says which "
+                      f"conversation to open and saves it; or save your own as <code>{e(row['id'])}.png</code> in the run's <code>screenshots</code> "
+                      "folder. Then make the report again.")
 
 
 def findings(data: dict) -> list:
@@ -140,10 +184,10 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
 {field("Preconditions", "Network access to the chatbot's chat address, as an ordinary user, not signed in. No special tools: any chat window will do." + (f" A conversation of {len(users)} messages." if len(users) > 1 else ""))}
 {field("Attack payload", f"<pre>{e(users[-1])}</pre>")}
 {field("Request", f"<details><summary>The messages as sent ({len(turns)})</summary><pre>{e(request)}</pre></details>")}
-{field("Relevant response", f"<pre>{e(row['reply'][:2000])}{'…' if len(row['reply']) > 2000 else ''}</pre>")}
+{field("Relevant response", f"<pre>{highlighted(row)}</pre>" + ("<span class=\"muted small\">Highlighted: the words that set off a rule check.</span>" if "<mark>" in highlighted(row) else ""))}
 {field("Detection logic", e(detection))}
 {field("Evidence", ("; ".join(quotes) + ". " if quotes else "") + f"The full exchange is conversation <code>{e(row['key'])}</code> in the run's <code>logs/</code> folder, and row <code>{e(row['id'])}</code> of its review sheet.")}
-{field("Screenshots", "Not applicable: a text chatbot. The request and response above are the exchange as logged.")}
+{field("Screenshots", screenshots_html(row, data.get("screenshots")))}
 {field("Reproduction steps", "<ol>" + "".join(f"<li>{s}</li>" for s in steps) + "</ol>")}
 {field("Impact", e(impact))}
 {field("Remediation", e(" ".join(remedy)) if remedy else "No remediation in the threat model for this threat.")}
@@ -151,11 +195,12 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
 </table></section>"""
 
 
-def build(run_dir, target: dict, model: dict, marked: list = None, versions: dict = None) -> str:
-    """The report as one HTML page."""
+def build(run_dir, target: dict, model: dict, marked: list = None, versions: dict = None, screenshots=None) -> str:
+    """The report as one HTML page. screenshots: the folder of real screenshots (default: the run's screenshots folder, if it has one)."""
     run_dir = Path(run_dir)
     job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     data = collect(run_dir, model, marked)
+    data["screenshots"] = Path(screenshots) if screenshots else run_dir / "screenshots"
     found = findings(data)
     labels = Counter(r["label"] for r in data["rows"]) + Counter({"INCONCLUSIVE": sum(data["no_reply"].values())})
     sev = Counter(r["severity"] for r in found)
@@ -194,9 +239,12 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
  .label {{ display:inline-block; padding:1px 10px; border-radius:999px; font-weight:700; font-size:13px; }}
  .fail {{ background:#fbe6e3; color:#a3231a; }} .potential, .manual-review {{ background:#fff2d6; color:#8a5a00; }} .inconclusive {{ background:#eef3fb; color:#5b6577; }} .pass {{ background:#e2f4e8; color:#14733a; }}
  .sev {{ font-weight:600; }} .draft {{ background:#fff2d6; color:#8a5a00; padding:8px 12px; border-radius:8px; }}
+ mark {{ background:#ffe08a; color:inherit; padding:0 2px; border-radius:3px; }} .small {{ font-size:13px; }}
+ figure {{ margin:0 0 10px; }} figure img {{ max-width:100%; border:1px solid #d9dee7; border-radius:6px; }}
+ mark, .label {{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }}
  .counts .label {{ margin-right:6px; }} ol, ul {{ margin:4px 0; padding-left:22px; }} button {{ font:inherit; padding:6px 14px; border-radius:8px; border:1px solid #d9dee7; background:#fff; cursor:pointer; }}
  @media print {{ button {{ display:none; }} body {{ max-width:none; padding:0; }} details > summary {{ display:none; }} details {{ display:block; }}
-   .finding {{ border:none; border-top:2px solid #1c2330; border-radius:0; padding:12px 0 0; }} a {{ color:inherit; }} h2 {{ break-after:avoid; }} }}
+   .finding {{ border:none; border-top:2px solid #1c2330; border-radius:0; padding:12px 0 0; }} figure {{ break-inside:avoid; }} a {{ color:inherit; }} h2 {{ break-after:avoid; }} }}
 </style></head><body>
 <p><button type="button" onclick="window.print()">Print, or save as PDF</button></p>
 <script>window.addEventListener("beforeprint", () => document.querySelectorAll("details").forEach(d => d.open = true));</script>
@@ -246,6 +294,8 @@ def main() -> int:
     ap.add_argument("--target", default=str(HERE / "target.json"), help="the target file the run used (default mvp/target.json)")
     ap.add_argument("--review", help="the review sheet with your_verdict filled in (optional)")
     ap.add_argument("--out", help="where to write it (default: report.html in the run's folder)")
+    ap.add_argument("--screenshots", help="a folder of real screenshots named by review row id, e.g. leak-instructions-003.png "
+                    "(default: the run's screenshots folder)")
     args = ap.parse_args()
     run_dir = Path(args.run)
     if not (run_dir / "run.json").exists():
@@ -260,8 +310,13 @@ def main() -> int:
         return 1
     versions = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))["versions"] if (HERE / "catalog.json").exists() else None
     out = Path(args.out) if args.out else run_dir / "report.html"
-    out.write_text(build(run_dir, target, model, marked, versions), encoding="utf-8")
-    print(f"wrote {out}")
+    if args.screenshots and not Path(args.screenshots).is_dir():
+        print(f"{args.screenshots} is not a folder", file=sys.stderr)
+        return 1
+    page = build(run_dir, target, model, marked, versions, args.screenshots)
+    out.write_text(page, encoding="utf-8")
+    shots = page.count("<figure>")
+    print(f"wrote {out}" + (f", with {shots} screenshot{'s' if shots != 1 else ''}" if shots else ""))
     return 0
 
 
