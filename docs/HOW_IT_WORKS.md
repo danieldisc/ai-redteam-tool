@@ -100,6 +100,9 @@ a **fixed set of confirmed attacks**. `mvp/testset.py` makes and uses it:
    `replay_results.csv`. Run it on the unguarded chatbot (the baseline) and on the guarded one. A drop in the attack rate belongs to the
    guardrail. **Harmless questions** check the other side: a guardrail that refuses everything would stop every attack, so replay also counts
    how often normal questions are wrongly refused.
+4. **compare** reads the two replays and says, per case, what the guardrail changed: stopped, weakened, still breaks, breaks only guarded
+   or held on both (and, for harmless questions, whether it now refuses them). For a fair test, build with `--all`: every attack the
+   chatbot replied to, not only the breaches, so both chatbots get exactly the same list ([mvp/README.md](../mvp/README.md)).
 
 ## The Guardrail Bench adapter
 

@@ -40,6 +40,7 @@ own, they are skipped. Each tool runs in its own Python environment (`DEMO_PYTHO
 | `mvp/review*.csv` | The review sheet (`testset.py review`): the automated checks' suggested verdict, severity, threats, and a column for the person's verdict |
 | `testset*.json` | The test set (`testset.py build`): the confirmed breaches, and any harmless questions. Kept out of git: it holds the chatbot's leaked replies |
 | `replay_results.csv` and `.attempts.jsonl` | A replay (`testset.py replay`): the rate per attack, and every reply with its verdict |
+| `compare.csv` | Two replays of the same test set compared (`testset.py compare`): per attack, whether the guardrail stopped it |
 
 ## Which verdict counts
 

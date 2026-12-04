@@ -19,8 +19,15 @@ mvp/general_results.csv
 mvp/general_verdicts.jsonl
 mvp/verdicts.jsonl
 mvp/target.json
+mvp/target_*.json
 mvp/review.csv
 replay_results*
+# A fair guardrail test: the two replays (their .attempts.jsonl hold the replies) and the comparison
+unguarded*.csv
+unguarded*.jsonl
+guarded*.csv
+guarded*.jsonl
+compare*.csv
 
 # The hand-off test set: it holds the attacks and the chatbot's leaked replies. Send it to the guardrail tester directly.
 testset*.json

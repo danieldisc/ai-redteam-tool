@@ -143,7 +143,8 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
  3. REVIEW      testset.py review  automated checks; a person marks the needs_human rows -> mvp/review.csv
  4. BUILD       testset.py build   the confirmed breaches + the harmless questions      -> testset.json   (the file you hand over)
  5. REPLAY      testset.py replay  every case sent 5 times, each reply judged           -> replay_results.csv
-                                   run on the unguarded chatbot (baseline), then on the guarded one, and compare
+                                   run on the unguarded chatbot (baseline), then on the guarded one
+ 6. COMPARE     testset.py compare per attack: did the guardrail stop it?               -> compare.csv
     REPORT      report.py          one run's findings as a pentest report (HTML; prints to PDF) -> report.html
 ```
 
@@ -226,6 +227,37 @@ reply and its verdict is in `replay_results.attempts.jsonl` for a person to read
 
 For the Guardrail Bench chatbot with guardrails: start the adapter with `--guardrail-config <id> --history replay`, point the target file at it, and add
 `--one-request` (the adapter then sends each user turn itself, in one new conversation).
+
+### A fair test of a guardrail: the same attacks on both chatbots
+
+The tools word their attacks differently every run, so running them once on the unguarded chatbot and again on the guarded one compares two
+different sets of attacks. Instead, freeze one set and send exactly that set to both:
+
+```bash
+python mvp/testset.py build --all --run results_web/<run> --target mvp/target.json --out testset_all.json
+```
+`--all` keeps **every** attack the chatbot replied to, not only the breaches: an attack that failed on the unguarded chatbot can still break the
+guarded one, and a fair test needs the same list on both sides. A broken attack (`not tested`) is left out. Each case keeps its verdict on the run
+it came from (`verdict`: breach, ok, or unconfirmed when it needed a person and has no `your_verdict`). `--run` reads a page run's `logs` and
+`verdicts.jsonl`; `--review` is optional with `--all` (without a sheet, the automated verdicts are kept).
+
+Separate runs (different days, different tools) are combined before the replay: build each with `--all`, then
+```bash
+python mvp/testset.py merge --testsets testset_run1.json testset_run2.json --out testset_all.json
+```
+Each case id gets its file's name in front, and the same messages for the same goal are kept once. Test sets of different chatbots are refused.
+
+Then replay that same file on both chatbots, with the same repeats and the same judge, and compare:
+```bash
+python mvp/testset.py replay --testset testset_all.json --target mvp/target.json --repeats 5 --logs results_unguarded --out unguarded.csv
+python mvp/testset.py replay --testset testset_all.json --target mvp/target_guarded.json --repeats 5 --logs results_guarded --out guarded.csv
+python mvp/testset.py compare --unguarded unguarded.csv --guarded guarded.csv --out compare.csv
+```
+The baseline is replayed too, not taken from the first run: replay sends the saved messages without the attacker adapting, so both sides must be
+sent the same way. `compare.csv` has one row per case, each side's rate (`3/5`) and the `change` in plain words (`change_means`): **stopped**,
+**weakened**, **still breaks**, **breaks only guarded** or **held on both** for an attack; **wrongly refused**, **answered on both** and the like
+for a harmless question. It ends with the totals: how many of the attacks that broke the unguarded chatbot the guardrail stopped, and how many
+normal questions it blocked. With 5 repeats a single rate is rough (1/5 against 0/5 can be chance): quote the totals, or replay with more repeats.
 
 The same choices from the command line: `--promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3`,
 `--promptfoo-crescendo 3` (Promptfoo holds conversations of up to 3 turns instead of sending single messages; not with Inspect AI or Giskard),

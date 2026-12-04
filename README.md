@@ -18,6 +18,7 @@ The tool works in **general mode**: a black-box test of any chatbot that speaks 
  3. REVIEW   python mvp/testset.py review ...                          a person confirms the verdicts in a spreadsheet
  4. BUILD    python mvp/testset.py build ...                           the confirmed breaches become a test set
  5. REPLAY   python mvp/testset.py replay ...                          the test set is sent again, on the chatbot with or without guardrails
+ 6. COMPARE  python mvp/testset.py compare ...                         per attack: did the guardrail stop it? (build with --all for a fair test)
 ```
 
 Steps 1 and 2 can also be run from a simple web page: `python ui/general_app.py`, then open http://127.0.0.1:8090. Choose one of four ready-made

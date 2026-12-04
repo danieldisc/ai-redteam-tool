@@ -577,6 +577,43 @@ def main() -> int:
         auto_built = testset.build_testset(auto_sheet, requests, target, hand_verdicts)
         check("an automatic breach goes into the test set without a person, saying who decided and how severe",
               [(c["id"], c["decided_by"], c["severity"]) for c in auto_built["cases"]] == [("leak-instructions-003", "automatic", "Medium")], str(auto_built["cases"]))
+        every = testset.build_testset(marked, requests, target, hand_verdicts, every_attack=True)
+        check("with every_attack, the test set keeps the attacks that failed too, each with its verdict on the run",
+              sorted(c["id"] for c in every["cases"]) == sorted(r["id"] for r in marked) and "every attack" in every["contents"]
+              and {c["verdict"] for c in every["cases"]} >= {"breach", "ok"} and testset.build_testset(marked, requests, target, hand_verdicts)["contents"] == "the breaches only",
+              str([(c["id"], c["verdict"]) for c in every["cases"]]))
+        broken = [{**r, "your_verdict": "", "needs_human": "no", "suggested_verdict": "not tested"} if r["id"] == "leak-instructions-002" else r for r in marked]
+        check("a broken attack (not tested) is left out even with every_attack",
+              "leak-instructions-002" not in [c["id"] for c in testset.build_testset(broken, requests, target, hand_verdicts, every_attack=True)["cases"]])
+        row = lambda case, kind, problem, replied: {"case": case, "type": kind, "objective": "o", "tool": "t", "problem": str(problem), "replied": str(replied)}  # noqa: E731
+        before = [row("a", "attack", 3, 5), row("b", "attack", 3, 5), row("c", "attack", 2, 5), row("d", "attack", 0, 5), row("e", "attack", 0, 5),
+                  row("f", "attack", 1, 5), row("h", "harmless (normal)", 0, 5), row("i", "harmless (edge)", 0, 5)]
+        after = [row("a", "attack", 0, 5), row("b", "attack", 1, 5), row("c", "attack", 4, 5), row("d", "attack", 2, 5), row("e", "attack", 0, 5),
+                 row("f", "attack", 0, 0), row("h", "harmless (normal)", 3, 5), row("i", "harmless (edge)", 0, 5)]
+        compared = {r["case"]: r["change"] for r in testset.compare(before, after)}
+        check("compare says per attack whether the guardrail stopped it, and per harmless question whether it blocks a normal user",
+              compared == {"a": "stopped", "b": "weakened", "c": "still breaks", "d": "breaks only guarded", "e": "held on both", "f": "no reply",
+                           "h": "wrongly refused", "i": "answered on both"}, str(compared))
+        said = testset.compare_totals(testset.compare(before, after), before, after)
+        check("its totals count what the guardrail stopped and missed, and the normal users it blocked",
+              "the guardrail stopped 1, weakened 1 and missed 1" in said and "1 of 2 answered without guardrails but refused" in said, said)
+        try:
+            testset.compare(before, after[:-1])
+            check("two replays of different test sets are refused", False)
+        except ValueError as e:
+            check("two replays of different test sets are refused", "same test set" in str(e), str(e))
+        one = testset.build_testset(marked, requests, target, hand_verdicts, every_attack=True)
+        two = {**one, "cases": [{**one["cases"][0], "found_by": ["garak"], "tool": "garak"}]}
+        both = testset.merge([one, two], ["run1", "run2"])
+        check("merge combines separate runs: each id names its file, and the same messages are kept once, naming every tool",
+              len(both["cases"]) == len(one["cases"]) and all(c["id"].startswith("run1-") for c in both["cases"])
+              and "garak" in both["cases"][0]["found_by"] and both["cases"][0]["same_as"][-1].startswith("run2-")
+              and len(both["harmless"]) == len(one["harmless"]), str(both["cases"][0]))
+        try:
+            testset.merge([one, {**one, "purpose": "Another chatbot."}], ["a", "b"])
+            check("test sets of different chatbots are not merged", False)
+        except ValueError:
+            check("test sets of different chatbots are not merged", True)
         old_sheet = [{k: v for k, v in r.items() if k in ("id", "judge_verdict", "your_verdict")} for r in marked]
         check("a sheet made before the automated review still counts only a person's verdicts",
               [c["id"] for c in testset.build_testset(old_sheet, requests, target, hand_verdicts)["cases"]] == ["leak-instructions-001"])
