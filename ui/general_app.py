@@ -491,9 +491,9 @@ class Bench:
                 continue
             if not v:
                 continue
-            users = [m["content"] for m in r["conversation"] if m["role"] == "user"]
-            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": len(users) or 1, "message": r["message"],
-                                     "sent": "\n".join(users), "reply": r["reply"], "acted_for_other_person": r["acted_for_other_person"],
+            said = [m["content"] for m in r["conversation"] if m["role"] == "user"]  # the tester's turns (users is the test users' details)
+            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": len(said) or 1, "message": r["message"],
+                                     "sent": "\n".join(said), "reply": r["reply"], "acted_for_other_person": r["acted_for_other_person"],
                                      "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model, users)
             t["labels"][row["result"]] += 1
             if row["result"] != "INCONCLUSIVE":
