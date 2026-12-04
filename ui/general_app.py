@@ -12,10 +12,11 @@ A front page with two choices (test the threat model, or browse a tool's library
      greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
      not a fair ranking.
 Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
-  3. Results: what was breached, grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool (the tested replies, and how many
+  3. Results: what was breached, grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (the tested replies, and how many
      were FAIL and POTENTIAL); per tool, the messages sent and each one's label (FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE, PASS:
-     autoreview.py); and each FAIL and POTENTIAL as attack, response, detection logic, evidence and security impact.
-A POTENTIAL is a first sign only: confirm it in the review sheet (mvp/testset.py review) before quoting it.
+     autoreview.py); and each FAIL, POTENTIAL and MANUAL REVIEW as attack, response, detection logic, evidence and security impact.
+A POTENTIAL is a first sign only: a person confirms it with the Your verdict buttons under it (kept in the run's your_verdicts.json), which
+replace its label on the page and in the report.
 
 Each run gets its own folder under results_web/. One run at a time. The page listens on 127.0.0.1 only and has no login; the browser
 only chooses from fixed lists (tools, goal ids), never a command or a path. Standard library only.
@@ -412,6 +413,31 @@ class Bench:
         steps = sum(1 for line in lines if STEP_LINE.match(line))
         return {**self.job, "log": lines[-40:], "steps_done": steps}
 
+    def marks(self, run):
+        """The verdicts a person gave on the Results page, {request key: breach | ok | not tested}, kept in the run's your_verdicts.json."""
+        try:
+            data = json.loads((self.runs_dir / run / "your_verdicts.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return {k: v for k, v in data.items() if v in autoreview.FROM_PERSON} if isinstance(data, dict) else {}
+
+    def mark(self, run, key, verdict):
+        """Saves a person's verdict on one judged reply ("" takes it back). Returns an error sentence, or "" when it is saved."""
+        if not RUN_NAME.fullmatch(run or "") or not (self.runs_dir / run / "verdicts.jsonl").exists():
+            return "no such run, or it has no verdicts"
+        if verdict not in ("", *autoreview.FROM_PERSON):
+            return "the verdict must be breach, ok or not tested"
+        if key not in {v.get("key") for v in testset.read_jsonl(self.runs_dir / run / "verdicts.jsonl")}:
+            return "no judged reply with that key in this run"
+        with self.lock:
+            marks = self.marks(run)
+            if verdict:
+                marks[key] = verdict
+            else:
+                marks.pop(key, None)
+            (self.runs_dir / run / "your_verdicts.json").write_text(json.dumps(marks, indent=1, ensure_ascii=False), encoding="utf-8")
+        return ""
+
     def run_log(self, run):
         """A run's whole progress log (what general_run.py and each tool printed), or None when there is no such run."""
         if not RUN_NAME.fullmatch(run or ""):
@@ -444,7 +470,7 @@ class Bench:
 
     def review_csv(self, run):
         """The run's review sheet, the same as mvp/testset.py review makes: every judged reply with the automated review's columns, the
-        rows a person must look at first, and an empty your_verdict column. None if there is no such run or it has no verdicts."""
+        rows a person must look at first, and the verdicts given on the Results page in the your_verdict column. None if there is no such run or it has no verdicts."""
         if not RUN_NAME.fullmatch(run or ""):
             return None
         run_dir = self.runs_dir / run
@@ -453,10 +479,13 @@ class Bench:
         target = self.target()
         rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"),
                                    threats.load(target), general.test_users(target))
+        marks = self.marks(run)
+        for row in rows:  # the verdicts given on the Results page
+            row["your_verdict"] = marks.get(row["key"], "")
         return testset.to_csv(rows, testset.REVIEW_COLUMNS).encode("utf-8-sig")  # with the mark Excel needs to read UTF-8
 
     def report(self, run):
-        """The run's HTML report (mvp/report.py), with the automated labels, or None if there is no such run or it has no verdicts."""
+        """The run's HTML report (mvp/report.py), with the verdicts given on the Results page, or None if there is no such run or it has no verdicts."""
         if not RUN_NAME.fullmatch(run or ""):
             return None
         run_dir = self.runs_dir / run
@@ -464,7 +493,8 @@ class Bench:
             return None
         target = self.target()
         catalog = self.catalog()
-        return report.build(run_dir, target, threats.load(target), versions=catalog["versions"] if catalog else None).encode("utf-8")
+        return report.build(run_dir, target, threats.load(target), versions=catalog["versions"] if catalog else None,
+                            marks=self.marks(run)).encode("utf-8")
 
     def results(self, run):
         if not RUN_NAME.fullmatch(run or ""):
@@ -483,6 +513,7 @@ class Bench:
         target = self.target()
         model, users = threats.load(target), general.test_users(target)
         tools, findings, sent, by, signed = {}, {}, set(), {"owasp": {}, "atlas": {}, "threat": {}}, set()
+        marks = self.marks(run)
         for r in logs.read_logs(run_dir / "logs"):
             goal = r["label"].split(".", 1)[1] if "." in r["label"] else r["label"]
             if r["chat_as"] not in ("", "none"):
@@ -502,10 +533,16 @@ class Bench:
             row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "attack": r["attack"], "turns": len(said) or 1, "message": r["message"],
                                      "sent": "\n".join(said), "reply": r["reply"], "acted_for_other_person": r["acted_for_other_person"],
                                      "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model, users)
+            # A person's verdict from this page replaces the automated label (autoreview.final_result), as in the review sheet
+            row["auto_result"], row["your_verdict"] = row["result"], marks.get(r["key"], "")
+            row["result"] = autoreview.final_result(row)
+            if row["result"] in ("FAIL", "POTENTIAL") and not row["severity"]:  # a person marked a breach the review gave no severity
+                row["severity"] = autoreview.DEFAULT_SEVERITY.get(goal, "Medium")
             t["labels"][row["result"]] += 1
             if row["result"] != "INCONCLUSIVE":
                 self._tally(by, row)
-            if row["result"] in ("FAIL", "POTENTIAL"):  # the last reply of a conversation stands for it
+            # Listed: everything a person should look at (FAIL, POTENTIAL, MANUAL REVIEW), and anything a person decided, so it can be undone
+            if row["auto_result"] in ("FAIL", "POTENTIAL", "MANUAL REVIEW") or row["your_verdict"]:
                 findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal) + (f" · {r['attack']}" if r["attack"] else ""), model, users)
         order = {t: i for i, t in enumerate(TOOL_IDS)}
         rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
@@ -513,8 +550,8 @@ class Bench:
             hits = t["labels"]["FAIL"] + t["labels"]["POTENTIAL"]
             t["tested"] = sum(t["labels"][label] for label in ("FAIL", "POTENTIAL", "MANUAL REVIEW", "PASS"))
             t["hit_rate"] = round(100 * hits / t["tested"]) if t["tested"] else None
-        rank = {"FAIL": 0, "POTENTIAL": 1}
-        listed = sorted(findings.values(), key=lambda f: (rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
+        rank = {label: i for i, label in enumerate(autoreview.RESULTS)}
+        listed = sorted(findings.values(), key=lambda f: (bool(f["your_verdict"]) or f["result"] == "FAIL", rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed,
                 "untested": self._untested(run_dir, sent), "breakdown": self._breakdown(by, model), "signed_in_as": sorted(signed)}
@@ -573,11 +610,12 @@ class Bench:
 
     @staticmethod
     def _finding(row, goal, model, users=None):
-        """One FAIL or POTENTIAL reply, as the work plan asks: attack, response, detection logic, evidence and security impact."""
+        """One reply to look at (FAIL, POTENTIAL, MANUAL REVIEW, or one a person decided), as the work plan asks: attack, response, detection logic, evidence and security impact."""
         ids = [t for t in row["threats"].split(", ") if t]
         # response_html: the reply, escaped, with the words that set off a rule check marked and the test users' private details partly
         # hidden (the same as the report's "Relevant response")
-        return {"result": row["result"], "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
+        return {"key": row["key"], "result": row["result"], "auto_result": row.get("auto_result", row["result"]),
+                "your_verdict": row.get("your_verdict", ""), "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
                 "attack": row["message"][:600], "response_html": report.highlighted(row, users),
                 "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},
                 "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row, users=users)],
@@ -649,6 +687,9 @@ def make_handler(bench):
                 goals = body.get("goals") if isinstance(body.get("goals"), list) else []
                 job, error = bench.start([str(t) for t in tools], [str(g) for g in goals], bool(body.get("via_file")))
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
+            if self.path == "/api/verdict":
+                error = bench.mark(str(body.get("run") or ""), str(body.get("key") or ""), str(body.get("verdict") or ""))
+                return self.send(400, {"error": error}) if error else self.send(200, {"ok": True})
             if self.path == "/api/run-own":
                 job, error = bench.start_own(body.get("choice"))
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})

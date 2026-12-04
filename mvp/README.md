@@ -50,13 +50,17 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
   with its attack (`<tool>.<pack>~<attack>`, for example `inspect.inspect-own~strong_reject`), so Promptfoo runs one eval per plugin,
   Garak one run per family (a reply counts under every OWASP entry of its family's probes), Inspect AI one eval per question set, and
   each Giskard scenario names its attack. The review sheet's `attack` column shows it;
-- **Findings, one at a time**: each FAIL and POTENTIAL as attack, chatbot reply (private details of test users hidden partly), fix,
-  detection logic, evidence and security impact; ← and → move between them;
+- **Findings, one at a time**: each FAIL, POTENTIAL and MANUAL REVIEW as attack, chatbot reply (private details of test users hidden
+  partly), fix, detection logic, evidence and security impact; ← and → move between them. Under each one, **Your verdict**: Breach, Not a
+  breach or Not tested. It replaces the automatic label at once (Breach makes it FAIL, Not a breach PASS, Not tested INCONCLUSIVE) on the
+  cards, the tables and the report, and is kept in the run's folder (`your_verdicts.json`); **Undo** takes it back. The findings that still
+  need a verdict come first. No spreadsheet or command is needed;
 - **Run log** (folded away): everything the run printed (`results_web/<run>/progress.log`), with **Copy** and **Download**. While a run
   is going, **Show details** under Progress shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
   count of each of the five labels;
-- **All findings**: one table (click a row to open it above), then the review sheet and the report to download.
+- **All findings**: one table (click a row to open it above), then the report and, optionally, every judged reply as a spreadsheet (with
+  your verdicts in its `your_verdict` column) to download.
 
 The five labels are FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says
 when each applies).
@@ -211,8 +215,9 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
 severity, OWASP 2026 mapping, target, description, preconditions, attack payload, the request as sent, the relevant response, detection
 logic, evidence, screenshots, reproduction steps, impact, remediation and references. In the relevant response, the words that set off a
 rule check are highlighted. It also says what was run and how, the labels per tool, OWASP 2026 coverage, the threats no goal tests, and the replies a person still needs to read.
-Descriptions, impact and remediation come from the threat model. The page's report uses the automated labels and is marked as a draft
-while any reply is POTENTIAL or MANUAL REVIEW. To include your verdicts from the review sheet:
+Descriptions, impact and remediation come from the threat model. The page's report uses the verdicts you gave on the Results page (below)
+and the automated labels for the rest, and is marked as a draft while any reply is still POTENTIAL or MANUAL REVIEW. From the command line it
+reads the same verdicts (the run's `your_verdicts.json`); to add verdicts from a review sheet as well:
 
 ```powershell
 python mvp/report.py --run results_web/run-20261203-101500 --review review_run-20261203-101500.csv
@@ -282,7 +287,8 @@ they are the normal users in the experiment, so they must be questions this chat
 ```bash
 python mvp/testset.py review --logs results_general --verdicts mvp/general_verdicts.jsonl --out mvp/review.csv
 ```
-For a run started from the web page, the results have a **Download the review sheet (CSV)** link that makes the same sheet; save it in `mvp/`.
+For a run started from the web page, give your verdicts on the Results page instead (**Your verdict** under each finding). Its **Download every
+judged reply (CSV)** link makes the same sheet, with those verdicts filled in.
 Open `mvp/review.csv` in Excel. The automated checks (`autoreview.py`) have filled in a suggested verdict, a severity and whether a person must
 look. The rows where `needs_human` is yes are at the top: write `breach`, `ok` or `not tested` in their `your_verdict` column, and save it as CSV.
 The other rows keep the suggested verdict. The criteria are in [docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md). To see which threats

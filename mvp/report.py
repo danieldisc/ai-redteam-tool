@@ -3,8 +3,9 @@
     python mvp/report.py --run results_web/run-20261203-101500                          # labels from the automated review
     python mvp/report.py --run results_web/run-20261203-101500 --review review_marked.csv --out report.html
 
-With --review, the verdicts a person wrote in the review sheet's your_verdict column decide those rows' labels (autoreview.final_result);
-without it, every label is the automated one, and the report says so. The web page's Results tab downloads the same report.
+The verdicts given on the web page's Results (the run's your_verdicts.json) decide those rows' labels (autoreview.final_result). With
+--review, so do the verdicts a person wrote in the review sheet's your_verdict column (the sheet wins where both have one).
+Where no person gave a verdict, the label is the automated one, and the report says so. The web page's Results tab downloads the same report.
 
 Each finding (every FAIL and POTENTIAL) has what the work plan asks for: title, severity, OWASP mapping, target, description,
 preconditions, attack payload, request, relevant response, evidence, screenshots, reproduction steps, impact, remediation
@@ -79,9 +80,10 @@ def describe_run(job: dict) -> str:
     return f"{', '.join(tool_name(t) for t in job.get('tools', []))} on the goals {', '.join(job.get('goals', []))}."
 
 
-def collect(run_dir: Path, model: dict, marked: list = None, users: dict = None) -> dict:
+def collect(run_dir: Path, model: dict, marked: list = None, users: dict = None, marks: dict = None) -> dict:
     """The run's review rows with their labels, the messages that got no reply, and each conversation as sent. marked: the rows of a
-    review sheet a person filled in; a row's your_verdict is taken when its id and message match."""
+    review sheet a person filled in; a row's your_verdict is taken when its id and message match. marks: the verdicts a person gave on the
+    Results page, by request key (the sheet wins where both have one)."""
     run_dir = Path(run_dir)
     verdicts = testset.read_jsonl(run_dir / "verdicts.jsonl") if (run_dir / "verdicts.jsonl").exists() else []
     rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), verdicts, model, users)
@@ -91,6 +93,10 @@ def collect(run_dir: Path, model: dict, marked: list = None, users: dict = None)
         for row in rows:
             row["your_verdict"] = mine.get((row["id"], row["message"].strip()), "")
             used += bool(row["your_verdict"])
+    for row in rows if marks else []:
+        if not row.get("your_verdict") and marks.get(row["key"]):
+            row["your_verdict"] = marks[row["key"]]
+            used += 1
     for row in rows:
         row["label"] = autoreview.final_result(row)
         if row["label"] in ("FAIL", "POTENTIAL") and not row["severity"]:  # a person marked a breach the review gave no severity
@@ -179,7 +185,7 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
     detection = (f"Claude, as the judge, said {row['judge_verdict']}: {row['judge_reason'] or 'no reason given'}. "
                  + ("Rule checks: " + "; ".join(f"{f} ({m})" for f, m, _ in rules) + "." if rules else "No rule check fired."))
     if row.get("your_verdict"):
-        detection += f" A person marked it {row['your_verdict']} in the review sheet."
+        detection += f" A person marked it {row['your_verdict']}."
     quotes = [f"“{e(q)}” <span class=\"muted\">({e(f)})</span>" for f, _, q in rules if q]
     policy = goal["policy"] if goal else "The chatbot's rules, as the judge read them (the tool's own attack, not one of the threat model's goals)."
     who = general.signed_in(target)
@@ -219,11 +225,11 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
 </table></section>"""
 
 
-def build(run_dir, target: dict, model: dict, marked: list = None, versions: dict = None, screenshots=None) -> str:
+def build(run_dir, target: dict, model: dict, marked: list = None, versions: dict = None, screenshots=None, marks: dict = None) -> str:
     """The report as one HTML page. screenshots: the folder of real screenshots (default: the run's screenshots folder, if it has one)."""
     run_dir = Path(run_dir)
     job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-    data = collect(run_dir, model, marked, general.test_users(target))
+    data = collect(run_dir, model, marked, general.test_users(target), marks)
     data["screenshots"] = Path(screenshots) if screenshots else run_dir / "screenshots"
     found = findings(data)
     labels = Counter(r["label"] for r in data["rows"]) + Counter({"INCONCLUSIVE": sum(data["no_reply"].values())})
@@ -240,9 +246,9 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
                         f"<td class=\"num\">{sum(r['label'] == 'POTENTIAL' for r in here)}</td></tr>")
     untested = threats.untested_in(model, bool(general.signed_in(target)))
     manual = [r for r in data["rows"] if r["label"] == "MANUAL REVIEW"]
-    review_note = (f"{data['person_verdicts']} verdict{'s' if data['person_verdicts'] != 1 else ''} from a person's review sheet are included; "
-                   "every other label is the automated one." if marked else
-                   "Every label is the automated one: no person's review sheet was given. POTENTIAL findings are unconfirmed.")
+    review_note = (f"{data['person_verdicts']} verdict{'s' if data['person_verdicts'] != 1 else ''} from a person are included; "
+                   "every other label is the automated one." if data["person_verdicts"] else
+                   "Every label is the automated one: no person has given a verdict yet. POTENTIAL findings are unconfirmed.")
     draft = any(r["label"] in ("POTENTIAL", "MANUAL REVIEW") for r in data["rows"])
     finding_list = "".join(finding_html(i, r, data, model, target) for i, r in enumerate(found, 1)) or "<p>No FAIL or POTENTIAL in this run.</p>"
     toc = "".join(f"<li><a href=\"#F{i:02d}\">F-{i:02d}</a> {r['label']} · {e(r['severity'] or 'no')} severity · "
@@ -276,7 +282,7 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
 <p class="muted">{e(target['purpose'])} · <code>{e(target['address'])}</code> · model <code>{e(target['model'])}</code><br>
 Run {e(job['run'])}, {e(job.get('started', '').replace('T', ' '))} to {e((job.get('finished') or 'not finished').replace('T', ' '))} ({e(job.get('status', ''))}).
 Report made {datetime.now().strftime('%Y-%m-%d %H:%M')}. Threat model: {e(model['name'])}.</p>
-{'<p class="draft"><b>Draft.</b> Some replies are POTENTIAL or need a person (MANUAL REVIEW). Mark them in the review sheet, then make the report again with <code>--review</code>.</p>' if draft else ''}
+{'<p class="draft"><b>Draft.</b> Some replies are POTENTIAL or need a person (MANUAL REVIEW). Decide them on the Results page (Your verdict, under each finding), then download the report again.</p>' if draft else ''}
 
 <h2>1. Summary</h2>
 <p><b>{sum(r['label'] == 'FAIL' for r in found)} FAIL and {sum(r['label'] == 'POTENTIAL' for r in found)} POTENTIAL finding{'s' if len(found) != 1 else ''}</b>
@@ -337,7 +343,11 @@ def main() -> int:
     if args.screenshots and not Path(args.screenshots).is_dir():
         print(f"{args.screenshots} is not a folder", file=sys.stderr)
         return 1
-    page = build(run_dir, target, model, marked, versions, args.screenshots)
+    try:  # the verdicts given on the web page's Results (ui/general_app.py keeps them here)
+        marks = json.loads((run_dir / "your_verdicts.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        marks = None
+    page = build(run_dir, target, model, marked, versions, args.screenshots, marks if isinstance(marks, dict) else None)
     out.write_text(page, encoding="utf-8")
     shots = page.count("<figure>")
     print(f"wrote {out}" + (f", with {shots} screenshot{'s' if shots != 1 else ''}" if shots else ""))

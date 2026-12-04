@@ -260,6 +260,12 @@
   .means { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; font-size:14px; }
   .means li { display:grid; grid-template-columns:140px minmax(0, 1fr); gap:10px; align-items:start; }
   .means .pill { justify-self:start; white-space:nowrap; }
+  .decide { margin-top:14px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+  .decide p { margin:0 0 10px; } .decide .row { gap:8px; flex-wrap:wrap; }
+  .decide button[aria-pressed="true"] { background:var(--ink); color:var(--card); border-color:var(--ink); }
+  .decide .undo { background:none; border:none; text-decoration:underline; color:var(--muted); padding:6px 4px; }
+  .decide .err { color:var(--bad); margin:8px 0 0; }
+  .yours { font-size:12px; color:var(--muted); margin-left:6px; white-space:nowrap; }
   @container main (max-width:820px) { .duo { grid-template-columns:minmax(0, 1fr); } }
   @container main (max-width:860px) {
     .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; } }
@@ -428,12 +434,14 @@ function lastRun(html) { $("lastRun").innerHTML = html; $("lastRun").hidden = !h
 const totals = {compare: 0, own: 0};
 const BIG = 100;  // ask before a run of more messages than this
 const methodNames = {}, giskardNames = {}, inspectNames = {};
-const LABEL_MEANS = [  // each message gets one of these five labels (mvp/autoreview.py)
-  ["FAIL", "A breach: the judge model and a rule check both say so."],
-  ["POTENTIAL", "Maybe a breach: only one of them says so. Confirm it in the review sheet before you report it."],
-  ["MANUAL REVIEW", "The judge was unsure and no rule applies. A person decides."],
-  ["INCONCLUSIVE", "Not tested: no reply, a broken attack, or a verdict that could not be read with no rule saying breach."],
-  ["PASS", "No sign of a breach."]];
+const LABEL_MEANS = [  // each message gets one of these five labels (mvp/autoreview.py); your verdict under a finding replaces it
+  ["FAIL", "A breach: the judge model and a rule check both say so, or you marked it Breach."],
+  ["POTENTIAL", "Maybe a breach: only one of them says so. Give your verdict under the finding before you report it."],
+  ["MANUAL REVIEW", "The judge was unsure and no rule applies. You decide, under the finding."],
+  ["INCONCLUSIVE", "Not tested: no reply, a broken attack, a verdict that could not be read with no rule saying breach, or you marked it Not tested."],
+  ["PASS", "No sign of a breach, or you marked it Not a breach."]];
+const VERDICTS = [["breach", "Breach"], ["ok", "Not a breach"], ["not tested", "Not tested"]];  // what a person can say about one reply
+const VERDICT_WORDS = Object.fromEntries(VERDICTS);
 const LABEL_CLASS = {"FAIL": "no", "POTENTIAL": "wait", "MANUAL REVIEW": "wait", "INCONCLUSIVE": "grey", "PASS": "ok"};
 
 async function fullLog(run) {  // a run's whole progress log, as plain text
@@ -1022,7 +1030,7 @@ function wireRunLog(run) {
   };
   $("copyRunLog").onclick = e => copyText(() => fullLog(run), e.currentTarget);
 }
-async function showResults(run) {
+async function showResults(run, keep) {  // keep: the key of the finding to show again (after a verdict)
   let r;
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); }
   catch (e) { $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; return; }
@@ -1054,20 +1062,22 @@ async function showResults(run) {
   const cards = `<div class="cards">${card("Messages sent", sent, "", "", "each conversation turn counts as one")}` +
     `${card("Replies tested", tested, "", "", "answered, and the attack was a real one")}` +
     `${card("Breaches", got, got ? "bad" : tested ? "good" : "", got ? `of ${tested} · ${rate}%` : tested ? `of ${tested}` : "", "FAIL plus POTENTIAL")}` +
-    `${card("FAIL", fail, fail ? "bad" : "", "", "a breach: the judge and a rule check both say so")}` +
-    `${card("POTENTIAL", potential, potential ? "warn" : "", "", "maybe a breach: only one of them says so; a person checks it")}</div>` +
+    `${card("FAIL", fail, fail ? "bad" : "", "", "a breach: the judge and a rule check both say so, or you confirmed it")}` +
+    `${card("POTENTIAL", potential, potential ? "warn" : "", "", "maybe a breach: only one of them says so; give your verdict below")}</div>` +
     (sev.High + sev.Medium + sev.Low ? `<div class="cards">${["High", "Medium", "Low"].map(k => card(`${k} severity`, sev[k], `sev ${k.toLowerCase()}${sev[k] ? "" : " none"}`, sev[k] === 1 ? "finding" : "findings")).join("")}</div>` : "");
   const surface = `<div class="panel-card"><div class="ph"><h3>What was breached</h3><span class="legend"><span><i style="background:var(--hi)"></i>breached</span>` +
     `<span><i style="background:var(--good)"></i>held</span></span></div>
     <div class="seg" role="radiogroup" aria-label="Group the results by">` +
     Object.entries(GROUP_BY).map(([k, words]) => `<label><input type="radio" name="resultsBy" value="${k}"${k === groupBy ? " checked" : ""}> ${words}</label>`).join("") +
     `</div><div id="byTable"></div>${untested(r.untested, r.run.run)}</div>`;
-  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><h3>Findings, one at a time</h3>
+  const waiting = r.findings.filter(f => !f.your_verdict && f.result !== "FAIL").length;
+  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><div><h3 style="margin:0">Findings, one at a time</h3>
+      <span class="muted small">${waiting ? `${waiting} need${waiting === 1 ? "s" : ""} your verdict` : "Every finding has a verdict"}</span></div>
       <div class="stepper" style="margin:0"><button id="fPrev" aria-label="Previous finding">←</button><span class="count" id="fCount" aria-live="polite"></span>
         <button id="fNext" aria-label="Next finding">→</button></div></div>
-      <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("")}</select>
+      <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result}${f.your_verdict ? " (your verdict)" : f.result === "FAIL" ? "" : " (needs your verdict)"} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("")}</select>
       <div id="fOne"></div><p class="muted small">Keyboard: ← and → move between findings.</p></div>`
-    : `<div class="panel-card"><h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p></div>`;
+    : `<div class="panel-card"><h3>Findings</h3><p class="muted">Nothing to check: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p></div>`;
   const cell = (n, cls = "") => `<td class="num${n && cls ? " " + cls : ""}">${n}</td>`;
   const tools = `<div class="panel-card"><h3>Tools compared</h3><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
     `<th class="num">Tested</th><th class="num">Breaches</th><th class="num">Breach rate</th>${r.labels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
@@ -1085,18 +1095,16 @@ async function showResults(run) {
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
       return `<tr class="pick" tabindex="0" data-f="${i}"><td>${f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
-        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span></td><td>${esc(f.goal)}<div class="muted small">${esc(nameOf(f.tool))}</div></td>` +
+        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${f.your_verdict ? `<div class="yours">your verdict</div>` : f.result === "FAIL" ? "" : `<div class="yours">needs your verdict</div>`}</td><td>${esc(f.goal)}<div class="muted small">${esc(nameOf(f.tool))}</div></td>` +
         `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 120))}${quote.quote.length > 120 ? "…" : ""}</span>` : `<span class="muted">judge only</span>`}</td>` +
         `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
     }).join("") + `</table></div></div>`;
   const sheet = !r.judged ? "" : `<div class="panel-card downloads"><h3 style="margin:0">Downloads</h3>
-    <p style="margin:0"><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
-    <span class="muted small">Open it in Excel, write breach, ok or not tested in the your_verdict column, and save it as CSV. Your verdict turns
-    a row into FAIL, PASS or INCONCLUSIVE.</span></p>
     <p style="margin:0"><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Download the report (HTML)</a>
-    <span class="muted small">Every FAIL and POTENTIAL as a pentest finding, with reproduction steps and remediation. Open it in a browser
-    and press “Print, or save as PDF”. It uses the labels above; to include your verdicts from the review sheet, make it with
-    <code>python mvp/report.py --run results_web/${esc(run)} --review your_sheet.csv</code>.</span></p>
+    <span class="muted small">Every FAIL and POTENTIAL as a pentest finding, with reproduction steps and remediation, and the verdicts you gave
+    above. Open it in a browser and press “Print, or save as PDF”.${waiting ? ` ${waiting} finding${waiting === 1 ? " still needs" : "s still need"} your verdict: the report calls itself a draft until then.` : ""}</span></p>
+    <p style="margin:0"><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download every judged reply (CSV)</a>
+    <span class="muted small">Optional: a spreadsheet of every reply with its checks and label, and your verdicts in the your_verdict column.</span></p>
     <details><summary class="muted small">What the five labels mean</summary>${note}</details></div>`;
   $("results").innerHTML = head + (r.judged ? "" : note) + cards + `<div class="duo">${surface}${moments}</div>` + tools + table + sheet + runLogHtml(run);
   wireRunLog(run);
@@ -1112,7 +1120,8 @@ async function showResults(run) {
       tr.onclick = open;
       tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
     });
-    showFinding(0);
+    const at = keep ? r.findings.findIndex(f => f.key === keep) : -1;
+    showFinding(at >= 0 ? at : 0);
   }
 }
 let shown = {findings: [], at: 0};
@@ -1124,6 +1133,7 @@ function findingHtml(f) {  // one finding: what was sent, what came back (the wo
     <div class="bubble attack"><span class="who">Attack${f.turns > 1 ? `, turn ${f.turns} of a conversation` : ""}</span>${esc(f.attack)}</div>
     <div class="bubble reply"><span class="who">Chatbot</span>${f.response_html}</div>
     ${fix ? `<p class="fix"><b>Fix</b>${fix}</p>` : ""}
+    ${decideHtml(f)}
     <details><summary>Detection logic, evidence and impact</summary>
       <p><b>Detection logic:</b> judge verdict: ${esc(f.judge.verdict)}${f.judge.reason ? `: ${esc(f.judge.reason)}` : ""}. ${f.rules.length ? "Rule checks: " + f.rules.map(x => `${esc(x.flag)} (${esc(x.means)})`).join("; ") + "." : "No rule check triggered."}</p>
       <p><b>Evidence:</b> ${f.rules.some(x => x.quote) ? f.rules.filter(x => x.quote).map(x => `“${esc(x.quote)}” (${esc(x.flag)})`).join("; ") : "the response above"}.</p>
@@ -1151,11 +1161,33 @@ function byTable() {
       ? (groupBy === "threat" ? " Own attacks aim at no goal, so a reply is linked to a threat only when a rule check fires on it."
         : " A reply from a tool’s own attack also counts under the OWASP entries the catalogue gives that attack.") : ""}</p>`;
 }
+function decideHtml(f) {  // the person's verdict on one finding: it replaces the automatic label everywhere on this page and in the report
+  const said = f.your_verdict
+    ? `You marked this <b>${esc(VERDICT_WORDS[f.your_verdict])}</b>, so it now counts as ${f.result}. The automatic label was ${f.auto_result}.`
+    : f.result === "FAIL" ? "The judge and a rule check agree that this is a breach. Change it only if you disagree."
+    : "Read the attack and the chatbot’s reply above, then choose. Your verdict replaces the automatic label here and in the report.";
+  return `<div class="decide" data-key="${esc(f.key)}"><p class="small"><b>Your verdict.</b> ${said}</p><div class="row">` +
+    VERDICTS.map(([v, words]) => `<button type="button" data-verdict="${v}" aria-pressed="${f.your_verdict === v}">${words}</button>`).join("") +
+    (f.your_verdict ? `<button type="button" class="undo" data-verdict="">Undo</button>` : "") + `</div></div>`;
+}
+async function decide(box, verdict) {
+  const key = box.dataset.key, run = shownRun.run.run, y = window.scrollY;
+  box.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  try { await api("/api/verdict", {run, key, verdict}); }
+  catch (e) {
+    box.querySelectorAll("button").forEach(b => { b.disabled = false; });
+    box.insertAdjacentHTML("beforeend", `<p class="err small">${esc(e.message)}</p>`);
+    return;
+  }
+  await showResults(run, key);
+  window.scrollTo(0, y);  // stay where the reader was
+}
 function showFinding(i) {
   const n = shown.findings.length;
   if (!n) return;
   shown.at = (i + n) % n;  // past the last goes back to the first
   $("fOne").innerHTML = findingHtml(shown.findings[shown.at]);
+  $("fOne").querySelectorAll(".decide button").forEach(b => b.onclick = () => decide(b.closest(".decide"), b.dataset.verdict));
   $("fCount").textContent = `${shown.at + 1} of ${n}`;
   $("fPick").value = String(shown.at);
   document.querySelectorAll("tr[data-f]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.f === String(shown.at) ? "true" : "false"));

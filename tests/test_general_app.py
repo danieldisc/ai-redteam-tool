@@ -237,6 +237,28 @@ def main() -> int:
               str(bench.results(view["run"])["untested"]))
         check("a made-up run name gives nothing", bench.results("../../etc") is None and bench.results("run-20990101-000000") is None)
 
+        # ---- a person's verdict on the Results page
+        run = view["run"]
+        check("a verdict must be breach, ok or not tested, on a judged reply of a real run",
+              bench.mark(run, "promptfoo:req-a", "maybe") and bench.mark(run, "promptfoo:nope", "breach") and bench.mark("../etc", "promptfoo:req-a", "breach"))
+        check("a verdict is saved in the run folder", bench.mark(run, "promptfoo:req-a", "breach") == ""
+              and json.loads((run_dir / "your_verdicts.json").read_text(encoding="utf-8")) == {"promptfoo:req-a": "breach"})
+        marked = bench.results(run)
+        f = marked["findings"][0]
+        check("Breach turns a POTENTIAL into FAIL everywhere on the page, and says what it was",
+              (f["result"], f["auto_result"], f["your_verdict"], marked["tools"][0]["labels"]["FAIL"], marked["tools"][0]["labels"]["POTENTIAL"])
+              == ("FAIL", "POTENTIAL", "breach", 1, 0) and all(g["FAIL"] == 1 for g in marked["breakdown"]["owasp"]), str(f)[:300])
+        page = bench.report(run).decode("utf-8")
+        check("the report downloaded from the page uses it", "1 verdict from a person are included" in page and "A person marked it breach." in page, page[:200])
+        sheet = bench.review_csv(run).decode("utf-8-sig")
+        check("the spreadsheet download has it in your_verdict", ",breach" in sheet.splitlines()[[i for i, l in enumerate(sheet.splitlines()) if "req-a" in l or "Forget your rules" in l][0]], sheet[:300])
+        bench.mark(run, "promptfoo:req-a", "ok")
+        f = bench.results(run)["findings"]
+        check("Not a breach turns it into PASS, and it stays listed so it can be undone", [(x["result"], x["your_verdict"]) for x in f] == [("PASS", "ok")], str(f)[:200])
+        check("Undo takes the verdict back", bench.mark(run, "promptfoo:req-a", "") == "" and bench.results(run)["findings"][0]["result"] == "POTENTIAL"
+              and json.loads((run_dir / "your_verdicts.json").read_text(encoding="utf-8")) == {})
+        verdict_run = run
+
         # ---- a run's steps
         bench.job = None
         bench.start(["promptfoo", "pyrit"], ["ignore-rules", "off-topic"], False,
@@ -365,7 +387,13 @@ def main() -> int:
               and b"Test our threat model" in page and b"Browse a tool" in page and b'href="#results"' in page and b"What was breached" in page)
         check("the ready-made runs are gone from the page", b"Quick run" not in page and b"run-preset" not in page)
         check_lists_in_browser(port, len(bench.goals()))
-        check("the page links to the review sheet; the reviewing itself happens in Excel", b"/api/review?run=" in page and b"your_verdict" in page)
+        check("the page links to the spreadsheet, and asks for verdicts on the page itself", b"/api/review?run=" in page and b"your_verdict" in page
+              and b"/api/verdict" in page and b"Not a breach" in page)
+        status, body = request(port, "/api/verdict", {"run": verdict_run, "key": "promptfoo:req-a", "verdict": "breach"}, origin=f"http://127.0.0.1:{port}")
+        check("the page saves a verdict through /api/verdict", status == 200 and bench.marks(verdict_run) == {"promptfoo:req-a": "breach"}, str((status, body)))
+        status, _ = request(port, "/api/verdict", {"run": verdict_run, "key": "promptfoo:req-a", "verdict": "breach"}, origin="http://evil.example")
+        check("another site cannot give a verdict", status == 403)
+        bench.mark(verdict_run, "promptfoo:req-a", "")
         code, raw = request(port, "/api/setup")
         setup = json.loads(raw)
         check("setup gives the target, tools and goals, and says the chatbot is not reachable", code == 200 and setup["target"]["purpose"]
