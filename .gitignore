@@ -1,5 +1,7 @@
 venv/
 venv-pyrit/
+venv-giskard/
+venv-inspect/
 __pycache__/
 *.pyc
 .env
