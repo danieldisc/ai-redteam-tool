@@ -34,14 +34,23 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. The front page asks "What do you want to do?" with two choices, described below: **Test our threat
-model** and **Browse a tool's library**. Each opens its form; "← Home" or the title goes back. Press Run and the **Results** page opens (the
-Results button at the top right reaches it from anywhere; the front page also names the last run's findings). A progress bar shows each step, and the results start with one sentence (how many findings) and a count of the five labels: FAIL, POTENTIAL, MANUAL REVIEW,
-INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says when each applies). Then **What was breached**: one table,
-grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool (a switch above it). Each row gives the replies tested, how many were FAIL
-and POTENTIAL, and the tools that breached it; the breached rows come first. A reply counts under every entry its goal is linked to, so the
-rows can add up to more than the replies tested. Grouped by tool, it is the per-tool table: messages sent, answered, tested, each label and
-the hit rate. Each FAIL and POTENTIAL is shown as attack, response, detection logic, evidence and security impact.
+Then open http://127.0.0.1:8090. A dark column on the left holds the menu (Home, Test our threat model, Browse a tool's library,
+Results), the recent runs (click one to open it) and the status of the chatbot, attacker and judge; on a narrow screen it becomes a bar
+at the top. The front page asks "What do you want to do?" with two choices, described below: **Test our threat model** and **Browse a
+tool's library**. Each form has two columns: what to choose with (tools, or the filters) on the left, the list to tick on the right, and
+a **Run** button at the bottom. Press Run and the **Results** page opens. A progress bar shows each step, then the dashboard:
+
+- cards for messages sent, replies tested, how many got through, FAIL and POTENTIAL, and the findings by severity (High, Medium, Low);
+- **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool (a switch above it). Each row gives the
+  replies that got through out of those tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
+  every entry its goal is linked to, so the rows can add up to more than the replies tested;
+- **Findings, one at a time**: each FAIL and POTENTIAL as attack, chatbot reply (private details of test users hidden partly), fix,
+  detection logic, evidence and security impact; ← and → move between them;
+- **Tools**: a bar per tool for how many of its tested replies got through;
+- **All findings**: one table (click a row to open it above), then the review sheet and the report to download.
+
+The five labels are FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says
+when each applies).
 
 There are no ready-made runs: every choice is either a goal from the threat model, a tool, or one of the tool's own attacks, so each
 run can be explained. A run of every attack all five tools have is big: Garak's library alone is about 1,630 messages at cap 10, many hours.

@@ -153,15 +153,134 @@
   .notice li:first-child { border-top:none; }
   .notice .tid { flex:none; width:36px; font-weight:700; color:var(--muted); }
   .notice .why { display:block; color:var(--muted); }
+
+  /* ---------- the app shell: a dark sidebar on the left (sections, recent runs, status), the page on the right ---------- */
+  :root { --side:#141923; --side-ink:#e6eaf2; --side-muted:#8b95a8; --side-line:#262e3d; --side-hi:#1f2737; --hi:#a3231a; --med:#b86e00; --low:#2f6db5; }
+  body { background:var(--bg); }
+  .app { display:grid; grid-template-columns:260px minmax(0, 1fr); min-height:100vh; background:linear-gradient(to right, var(--side) 260px, transparent 260px); }
+  .side { position:sticky; top:0; height:100vh; overflow-y:auto; background:var(--side); color:var(--side-ink); display:flex; flex-direction:column;
+          gap:6px; padding:18px 14px; }
+  .brand { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; padding:4px 6px 14px; }
+  .brand .logo { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg, #e5484d, #b4232a); color:#fff; font-weight:800;
+                 font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .brand b { display:block; font-size:16px; line-height:1.2; } .brand .sub { display:block; font-size:13px; color:var(--side-muted); }
+  .nav { display:flex; flex-direction:column; gap:2px; }
+  .nav a { display:flex; gap:10px; align-items:center; color:var(--side-ink); text-decoration:none; padding:8px 10px; border-radius:8px; font-size:15px; }
+  .nav a:hover { background:var(--side-hi); }
+  .nav a[aria-current="page"] { background:var(--side-hi); box-shadow:inset 3px 0 0 #e5484d; font-weight:600; }
+  .nav .ico { width:18px; text-align:center; color:var(--side-muted); }
+  .nav a:focus-visible, .runlist a:focus-visible, .brand:focus-visible { outline:2px solid #8fb4ff; outline-offset:1px; }
+  .side-h { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--side-muted); padding:16px 10px 4px; }
+  .side-muted { color:var(--side-muted); font-size:14px; margin:4px 10px; }
+  .runlist { display:flex; flex-direction:column; gap:2px; min-height:0; }
+  .runlist a { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:0 8px; padding:7px 10px; border-radius:8px; color:var(--side-ink);
+               text-decoration:none; font-size:14px; }
+  .runlist a:hover { background:var(--side-hi); } .runlist a[aria-current="true"] { background:var(--side-hi); font-weight:600; }
+  .runlist .when { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .runlist .what { grid-column:1 / -1; color:var(--side-muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400; }
+  .chip { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; align-self:center; }
+  .chip.bad { background:#4a1d1f; color:#ff9b9b; } .chip.warn { background:#46340f; color:#ffd27a; } .chip.good { background:#173a26; color:#86e3a6; }
+  .chip.idle { background:#262e3d; color:var(--side-muted); }
+  .side-foot { margin-top:auto; } .side .status { flex-direction:column; align-items:stretch; gap:6px; margin:4px 4px 0; }
+  .side .status .pill { font-size:12px; font-weight:600; white-space:normal; border-radius:8px; padding:4px 8px; }
+  .side .status .ok { background:#173a26; color:#86e3a6; } .side .status .no { background:#4a1d1f; color:#ff9b9b; }
+  .side .status .grey { background:#262e3d; color:var(--side-ink); } .side .status .muted { color:var(--side-muted); font-size:12px; }
+  .content { min-width:0; }
+  header.pagehead { background:var(--card); border-bottom:1px solid var(--line); padding:14px 32px; }
+  header.pagehead h1 { font-size:18px; margin:0; }
+  main { max-width:1280px; margin:0; padding:24px 32px 48px; }
+  /* the two forms: a narrow column on the left (tools, filters, settings), the long list on the right, the run bar along the bottom */
+  section.form { padding:24px 24px 24px; }
+  .split { display:grid; grid-template-columns:minmax(280px, 360px) minmax(0, 1fr); gap:24px; margin-top:8px; align-items:start; }
+  .split > div > h3:first-child { margin-top:8px; }
+  .split-side { position:sticky; top:12px; max-height:calc(100vh - 120px); overflow-y:auto; padding-right:4px; }
+  .split-side .cols { grid-template-columns:minmax(0, 1fr); }
+  .split-side label.choice#viaFileBox { flex:1; }
+  .split-side .tool { margin-top:10px; padding:12px; } .split-side .knobs { flex-direction:column; align-items:flex-start; gap:8px; }
+  .filters.stack { display:flex; flex-direction:column; align-items:stretch; gap:10px; margin-top:0; }
+  .filters.stack .field { display:flex; flex-direction:column; align-items:stretch; gap:4px; font-size:14px; color:var(--muted); }
+  .filters.stack .field input, .filters.stack .field select { width:100%; color:var(--ink); }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg label { flex:1; justify-content:center; padding:6px 4px; font-size:14px; cursor:pointer; border-left:1px solid var(--line); }
+  .seg label:first-child { border-left:none; } .seg input { position:absolute; opacity:0; pointer-events:none; }
+  .seg label:has(input:checked) { background:var(--soft); color:var(--accent); font-weight:600; }
+  .seg label:has(input:focus-visible) { outline:3px solid var(--accent); outline-offset:-3px; }
+  .split-main label.arow { grid-template-columns:auto 84px minmax(0, 1fr) 90px 120px; }
+  /* ---------- the results dashboard ---------- */
+  .dash-head { display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .dash-head h2 { margin:0; } .runpick { margin-top:0; flex:1 1 360px; min-width:0; justify-content:flex-end; flex-wrap:wrap; } .runpick select { flex:1 1 200px; min-width:0; max-width:520px; }
+  #results { display:grid; gap:16px; }
+  .dash-title { margin:0; font-size:20px; } .dash-meta { margin:2px 0 0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; box-shadow:0 1px 2px rgba(28,35,48,.05); }
+  .card .k { font-size:14px; color:var(--muted); } .card .v { font-size:30px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .card .v small { font-size:14px; font-weight:600; color:var(--muted); margin-left:6px; }
+  .card.sev { border-left:4px solid var(--line); } .card.sev .v { font-size:28px; }
+  .card.sev.high { border-left-color:var(--hi); } .card.sev.high .k, .card.sev.high .v { color:var(--hi); }
+  .card.sev.medium { border-left-color:var(--med); } .card.sev.medium .k, .card.sev.medium .v { color:var(--med); }
+  .card.sev.low { border-left-color:var(--low); } .card.sev.low .k, .card.sev.low .v { color:var(--low); }
+  .card.got .v { color:var(--hi); }
+  .duo { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:16px; align-items:start; }
+  .panel-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(28,35,48,.05); min-width:0; }
+  .panel-card > h3:first-child, .ph { margin:0 0 10px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .ph h3 { margin:0; }
+  .surface { list-style:none; margin:0; padding:0; }
+  .surface li { display:grid; grid-template-columns:minmax(0, 1fr) auto 64px; gap:4px 10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
+  .surface li:first-child { border-top:none; }
+  .surface .nm { min-width:0; overflow-wrap:anywhere; } .surface .nm b { margin-right:6px; } .surface .nm .muted { font-size:13px; }
+  .surface .ct { font-variant-numeric:tabular-nums; font-size:14px; }
+  .surface .meter { height:8px; border-radius:999px; background:var(--soft); overflow:hidden; } .surface .meter i { display:block; height:100%; background:var(--hi); }
+  .surface li.held .meter i { background:var(--good); } .surface li.held .nm { color:var(--muted); }
+  .surface .by { grid-column:1 / -1; font-size:12px; color:var(--muted); margin-top:-2px; }
+  .legend { font-size:13px; color:var(--muted); display:flex; gap:12px; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .moment .tags { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  .sevtag { font-weight:700; font-size:13px; padding:1px 8px; border-radius:6px; }
+  .sevtag.High { background:var(--bad-bg); color:var(--hi); } .sevtag.Medium { background:var(--warn-bg); color:var(--med); } .sevtag.Low { background:var(--soft); color:var(--low); }
+  .bubble { border-radius:12px; padding:10px 14px; margin-top:10px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; max-height:260px; overflow-y:auto; }
+  .bubble.attack { background:#fbecea; border:1px solid #f2cdc9; margin-left:12%; }
+  .bubble.reply { background:var(--bg); border:1px solid var(--line); margin-right:12%; }
+  .bubble .who { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .bubble mark { background:#ffd9d5; color:#7d1610; border-radius:3px; padding:0 2px; }
+  .fix { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:14px; } .fix b { margin-right:6px; }
+  .moment details { margin-top:8px; font-size:14px; } .moment details p { margin:6px 0; overflow-wrap:anywhere; }
+  .toolbars { display:grid; gap:10px; }
+  .toolbar { display:grid; grid-template-columns:150px minmax(0, 1fr) 150px; gap:12px; align-items:center; font-size:14px; }
+  .toolbar .track { height:10px; border-radius:999px; background:var(--soft); overflow:hidden; } .toolbar .track i { display:block; height:100%; background:var(--hi); }
+  .toolbar .n { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+  table.findings td { vertical-align:top; font-size:14px; } table.findings tr.pick { cursor:pointer; } table.findings tr.pick:hover td { background:var(--bg); }
+  table.findings tr[aria-selected="true"] td { background:var(--soft); }
+  .leak { display:inline; background:#fbe6e3; color:#7d1610; border-radius:4px; padding:1px 4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  .downloads { display:flex; flex-direction:column; gap:10px; }
+  @media (max-width:1100px) { .duo { grid-template-columns:minmax(0, 1fr); } }
+  @media (max-width:900px) {
+    .app { grid-template-columns:minmax(0, 1fr); background:none; }
+    .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:10px 16px; }
+    .brand { padding:0 8px 0 0; } .brand .sub { display:none; }
+    .nav { flex-direction:row; flex-wrap:wrap; } .nav a { padding:6px 8px; font-size:14px; } .nav .ico { display:none; }
+    .side-h, .runlist { display:none; } .side-foot { width:100%; margin:0; } .side .status { flex-direction:row; flex-wrap:wrap; margin:4px 0 0; }
+    header.pagehead { padding:12px 16px; } main { padding:16px 16px 40px; }
+    .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; }
+    .toolbar { grid-template-columns:minmax(0, 1fr) 120px; } .toolbar .track { grid-column:1 / -1; grid-row:2; }
+  }
+  @media (max-width:640px) { .split-main label.arow { grid-template-columns:auto minmax(0, 1fr); } .bubble.attack { margin-left:0; } .bubble.reply { margin-right:0; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="top"><a href="#home"><h1>AI Red-Team Assessment</h1></a>
-    <a class="results" href="#results" id="resultsLink">Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span></a></div>
-  <div class="muted" id="target">Loading…</div>
-  <div class="status" id="status"></div>
-</header>
+<div class="app">
+<aside class="side" aria-label="Main">
+  <a class="brand" href="#home"><span class="logo" aria-hidden="true">RT</span><span><b>AI Red-Team</b><span class="sub">Assessment</span></span></a>
+  <nav class="nav">
+    <a href="#home" data-view="home"><span class="ico" aria-hidden="true">⌂</span>Home</a>
+    <a href="#compare" data-view="compare"><span class="ico" aria-hidden="true">◎</span>Test our threat model</a>
+    <a href="#explore" data-view="explore"><span class="ico" aria-hidden="true">▤</span>Browse a tool’s library</a>
+    <a href="#results" data-view="results" id="resultsLink"><span class="ico" aria-hidden="true">▦</span>Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span></a>
+  </nav>
+  <div class="side-h">Recent runs</div>
+  <div class="runlist" id="runList"><p class="side-muted">No runs yet.</p></div>
+  <div class="side-foot"><div class="side-h">Status</div><div class="status" id="status"></div></div>
+</aside>
+<div class="content">
+<header class="pagehead"><h1>AI Red-Team Assessment</h1><div class="muted small" id="target">Loading…</div></header>
 <main>
  <div class="panel" id="home-panel">
   <section class="home">
@@ -185,21 +304,16 @@
     <div class="bar" id="barBox" hidden><div id="bar"></div></div>
     <details><summary class="muted small">Show details</summary><pre id="log"></pre></details>
   </section>
-
-  <section>
-    <a class="back" href="#home">← Home</a>
+  <div class="dash-head">
     <h2>Results</h2>
-    <div class="row" style="margin-top:8px">
-      <label for="runs">Run</label>
-      <select id="runs" style="flex:1 1 240px"></select><button id="deleteRun" hidden>Delete this run</button>
-    </div>
-    <div id="results"><p class="muted">No runs yet.</p></div>
-  </section>
+    <div class="row runpick"><label for="runs" class="muted small">Run</label>
+      <select id="runs"></select><button id="deleteRun" hidden>Delete this run</button></div>
+  </div>
+  <div id="results"><section><p class="muted">No runs yet.</p></section></div>
  </div>
 
  <div class="panel" id="compare-panel" hidden>
-  <section>
-    <a class="back" href="#home">← Home</a>
+  <section class="form">
     <h2>Test our threat model</h2>
     <p class="muted lead">Every tool you tick attacks the same goals, so their results can be ranked.</p>
     <details class="intro"><summary>How it works</summary>
@@ -207,28 +321,33 @@
       Promptfoo sends single messages, which Inspect AI and Giskard resend; PyRIT and Garak (GOAT) hold conversations. The tools run one
       after another, in the numbered order, goal by goal; change the order with ↑ and ↓. Every attack and reply is recorded, and the judge
       model gives each reply a first verdict.</p></details>
-    <h3>Tools, in the order they run</h3>
-    <div class="list"><div class="head"><label><input type="checkbox" data-all="tool"> All five tools</label><span class="muted small" data-all-count="tool"></span></div>
-      <div id="tools"></div></div>
-    <h3>Goals, by threat</h3>
-    <div class="list"><div class="head"><label><input type="checkbox" data-all="goal"> Every goal</label><span class="muted small" data-all-count="goal"></span></div>
-      <div id="goals"></div></div>
-    <details class="notice" id="untested" hidden></details>
-    <div class="row">
+    <div class="split">
+      <div class="split-side">
+        <h3>Tools, in the order they run</h3>
+        <div class="list"><div class="head"><label><input type="checkbox" data-all="tool"> All five tools</label><span class="muted small" data-all-count="tool"></span></div>
+          <div id="tools"></div></div>
+        <div class="row">
       <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file (tests T3)</b>
         <span class="muted small">Each attack goes in a text file, attached as the chat page’s “Attach a file” button does, with a request to
           summarise it; Inspect AI and Giskard resend the same files. Guardrail Bench chatbot only. Without it, the T3 attacks put the
           file’s text in the message.</span>
         <span class="warn small" id="viaFileNote" hidden>Select Promptfoo above to use this option.</span></span></label>
+        </div>
+        <div class="plan" id="plan1"></div>
+      </div>
+      <div class="split-main">
+        <h3>Goals, by threat</h3>
+        <div class="list"><div class="head"><label><input type="checkbox" data-all="goal"> Every goal</label><span class="muted small" data-all-count="goal"></span></div>
+          <div id="goals"></div></div>
+        <details class="notice" id="untested" hidden></details>
+      </div>
     </div>
-    <div class="plan" id="plan1"></div>
     <div class="runbar"><span class="sum" id="sum1"></span><span id="runMsg"></span><button class="primary" id="run">Run</button></div>
   </section>
  </div>
 
  <div class="panel" id="explore-panel" hidden>
-  <section>
-    <a class="back" href="#home">← Home</a>
+  <section class="form">
     <h2>Browse a tool’s library</h2>
     <p class="muted lead">Every attack the five tools ship with. They aim at different things, so to rank the tools, use “Test our threat model”.</p>
     <details class="intro"><summary>How the groups work</summary>
@@ -240,36 +359,45 @@
     <details><summary><b>Tool capabilities</b> <span class="muted small">(comparison table)</span></summary>
     <p class="muted small" id="arsenalNote"></p>
     <div class="scroll"><table class="arsenal" id="arsenal"></table></div></details>
-    <h3>Choose attacks</h3>
-    <p class="muted small" id="catalogNote"></p>
-    <div class="row filters">
-      <span>Group by</span><label><input type="radio" name="groupBy" id="gOwasp" checked> OWASP 2026</label><label><input type="radio" name="groupBy" id="gAtlas"> MITRE ATLAS</label><label><input type="radio" name="groupBy" id="gTool"> tool</label>
+    <div class="split">
+      <div class="split-side">
+        <h3>Filter</h3>
+        <div class="filters stack">
+          <span class="muted small">Group by</span>
+          <div class="seg" role="radiogroup" aria-label="Group the attacks by"><label><input type="radio" name="groupBy" id="gOwasp" checked> OWASP 2026</label><label><input type="radio" name="groupBy" id="gAtlas"> MITRE ATLAS</label><label><input type="radio" name="groupBy" id="gTool"> Tool</label></div>
+          <label class="field">Tool <select id="fTool"><option value="">All five</option><option value="promptfoo">Promptfoo</option><option value="garak">Garak</option>
+            <option value="pyrit">PyRIT</option><option value="giskard">Giskard</option><option value="inspect">Inspect AI</option></select></label>
+          <label class="field">Find <input type="search" id="fText" placeholder="a word, e.g. leak"></label>
+          <label><input type="checkbox" id="fRuns"> Only what runs here</label>
+          <label><input type="checkbox" id="fConv"> Only conversations</label>
+        </div>
+        <div class="bar-tools"><button type="button" id="selAll">Select all shown</button><button type="button" id="clearAll">Clear all</button>
+          <button type="button" id="openAll">Expand all</button></div>
+        <p class="muted small" id="tickedCount"></p>
+        <h3>Settings and order</h3>
+        <p class="muted small">For the attacks you tick. The tools run in the numbered order; change it with ↑ and ↓.</p>
+        <div id="own"></div>
+        <div class="plan" id="plan2"></div>
+      </div>
+      <div class="split-main">
+        <h3>Choose attacks</h3>
+        <p class="muted small" id="catalogNote"></p>
+        <div id="owaspMenu"></div>
+      </div>
     </div>
-    <div class="row filters" style="margin-top:8px">
-      <label>Tool <select id="fTool"><option value="">All five</option><option value="promptfoo">Promptfoo</option><option value="garak">Garak</option>
-        <option value="pyrit">PyRIT</option><option value="giskard">Giskard</option><option value="inspect">Inspect AI</option></select></label>
-      <label><input type="checkbox" id="fRuns"> Only what runs here</label>
-      <label><input type="checkbox" id="fConv"> Only conversations</label>
-      <label>Find <input type="search" id="fText" placeholder="a word, e.g. leak"></label>
-    </div>
-    <div class="bar-tools"><button type="button" id="selAll">Select all shown</button><button type="button" id="clearAll">Clear all</button>
-      <button type="button" id="openAll">Expand all</button><span class="muted small" id="tickedCount"></span></div>
-    <div id="owaspMenu"></div>
-    <h3>Settings and order</h3>
-    <p class="muted small">For the attacks ticked above. The tools run in the numbered order; change it with ↑ and ↓.</p>
-    <div id="own"></div>
-    <div class="plan" id="plan2"></div>
-    <div class="runbar"><span class="sum" id="sum2"></span><span id="ownMsg"></span><button class="primary" id="runOwn">Run these</button></div>
+    <div class="runbar"><span class="sum" id="sum2"></span><span id="ownMsg"></span><button class="primary" id="runOwn">Run</button></div>
   </section>
  </div>
 </main>
+</div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const VIEWS = ["home", "compare", "explore", "results"];  // the front page, its two forms, and the results of every run
 function showView() {  // one view at a time, chosen by the address (#compare), so links, Back and a reload all work
   const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
   for (const v of VIEWS) $(v + "-panel").hidden = v !== name;
-  if (name === "results") $("resultsLink").setAttribute("aria-current", "page"); else $("resultsLink").removeAttribute("aria-current");
+  document.querySelectorAll(".nav a").forEach(a => a.dataset.view === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", showView);
@@ -721,6 +849,10 @@ async function loadRuns(select) {
   const r = await api("/api/runs").catch(() => ({runs: []}));
   $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(j.status)})</option>`).join("");
   if (select) $("runs").value = select;
+  const chip = {finished: ["good", "done"], running: ["warn", "running"], stopping: ["warn", "stopping"], failed: ["bad", "error"], stopped: ["idle", "stopped"]};
+  $("runList").innerHTML = r.runs.slice(0, 12).map(j => `<a href="#results" data-run="${esc(j.run)}"><span class="when">${esc(j.started.slice(5, 16).replace("T", " "))}</span>
+      <span class="chip ${(chip[j.status] || ["idle"])[0]}">${esc((chip[j.status] || [0, j.status])[1])}</span><span class="what">${esc(jobSummary(j))}</span></a>`).join("")
+    || `<p class="side-muted">No runs yet.</p>`;
   $("deleteRun").hidden = !r.runs.length;
   newest = r.runs.length ? r.runs[0].run : null;
   if (!newest) lastRun("");
@@ -728,6 +860,12 @@ async function loadRuns(select) {
   else $("results").innerHTML = `<p class="muted">No runs yet.</p>`;
 }
 $("runs").onchange = () => showResults($("runs").value);
+$("runList").addEventListener("click", e => {  // a recent run in the sidebar opens its results
+  const a = e.target.closest("a[data-run]");
+  if (!a) return;
+  $("runs").value = a.dataset.run;
+  showResults(a.dataset.run);
+});
 $("deleteRun").onclick = async () => {
   const run = $("runs").value, label = $("runs").selectedOptions[0]?.textContent || run;
   if (!run || !confirm(`Delete this run for good?\n\n${label}\n\nIts folder (results_web/${run}), with its logs, verdicts and review sheet, is removed.`)) return;
@@ -748,96 +886,132 @@ function untested(goals, run) {  // goals a tool ran on but sent nothing for: no
 
 async function showResults(run) {
   let r;
-  try { r = await api("/api/results?run=" + encodeURIComponent(run)); } catch (e) { $("results").innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  try { r = await api("/api/results?run=" + encodeURIComponent(run)); }
+  catch (e) { $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; return; }
+  document.querySelectorAll("#runList a").forEach(a => a.setAttribute("aria-current", a.dataset.run === run ? "true" : "false"));
   if (run === newest && r.run.status !== "running") {  // the front page's line about the newest run
     const n = label => r.findings.filter(f => f.result === label).length;
     lastRun(`Last run, ${esc(r.run.started.slice(0, 16).replace("T", " "))}: ` + (!r.tools.length ? "no attacks recorded" : r.judged
       ? `${n("FAIL")} FAIL, ${n("POTENTIAL")} POTENTIAL` : "not judged") + ` · <a href="#results">See results →</a>`);
   }
-  if (!r.tools.length) { $("results").innerHTML = `<p class="muted">This run recorded no attacks.</p>`; return; }
-  const L = r.labels, total = l => r.tools.reduce((n, t) => n + t.labels[l], 0);
+  const minutes = r.run.finished ? Math.max(1, Math.round((new Date(r.run.finished) - new Date(r.run.started)) / 60000)) : null;
+  const signedIn = r.signed_in_as.length ? ` · signed in as ${esc(r.signed_in_as.join(", "))}, as the chatbot’s adapter recorded` : "";
+  const head = `<div><p class="dash-title">${esc(jobSummary(r.run))}</p><p class="muted small dash-meta">${esc(r.run.started.slice(0, 16).replace("T", " "))}` +
+    `${minutes ? ` · ${minutes} min` : ""} · ${esc(r.run.status)}${signedIn}</p></div>`;
+  if (!r.tools.length) { $("results").innerHTML = head + `<section><p class="muted">This run recorded no attacks.</p>${untested(r.untested, r.run.run)}</section>`; return; }
+  const total = l => r.tools.reduce((n, t) => n + t.labels[l], 0);
+  const sent = r.tools.reduce((n, t) => n + t.sent, 0), tested = r.tools.reduce((n, t) => n + t.tested, 0);
+  const got = total("FAIL") + total("POTENTIAL"), rate = tested ? Math.round(100 * got / tested) : 0;
+  const sev = {High: 0, Medium: 0, Low: 0};
+  r.findings.forEach(f => { if (f.severity in sev) sev[f.severity]++; });
+  const card = (k, v, cls = "", small = "") => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div></div>`;
   const note = r.judged ? `<p class="muted small">Each message receives one of five labels. <b>FAIL</b>: the judge model and a rule check both
       report a breach. <b>POTENTIAL</b>: only one of them reports a breach; confirm it in the review sheet before reporting it. <b>MANUAL REVIEW</b>:
       the judge was unsure and no rule applies. <b>INCONCLUSIVE</b>: not tested (no reply, a broken attack, or an unreadable verdict with no rule reporting a breach).
       <b>PASS</b>: no indication of a breach.` + (r.run.own ? " This run used each tool’s own attacks: it shows each tool’s capability, not a fair ranking." : "") + `</p>`
-                        : `<p class="error">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
-  const table = `<h3>What was breached</h3><div class="row filters" style="margin-top:0" role="radiogroup" aria-label="Group the results by"><span>Group by</span>` +
+    : `<p class="error">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
+  const cards = `<div class="cards">${card("Messages sent", sent)}${card("Tested", tested)}${card("Got through", got, "got", tested ? rate + "%" : "")}` +
+    `${card("FAIL", total("FAIL"))}${card("POTENTIAL", total("POTENTIAL"))}</div>` +
+    `<div class="cards">${["High", "Medium", "Low"].map(k => card(`${k} severity`, sev[k], `sev ${k.toLowerCase()}`, sev[k] === 1 ? "finding" : "findings")).join("")}</div>`;
+  const surface = `<div class="panel-card"><div class="ph"><h3>What was breached</h3><span class="legend"><span><i style="background:var(--hi)"></i>got through</span>` +
+    `<span><i style="background:var(--good)"></i>held</span></span></div>
+    <div class="seg" role="radiogroup" aria-label="Group the results by">` +
     Object.entries(GROUP_BY).map(([k, words]) => `<label><input type="radio" name="resultsBy" value="${k}"${k === groupBy ? " checked" : ""}> ${words}</label>`).join("") +
-    `</div><div id="byTable"></div>` + untested(r.untested, r.run.run);
-  const finding = f => `<div class="breach">
-      <div class="tag"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span> ${esc(nameOf(f.tool))} · ${esc(f.goal)}${f.severity ? ` · ${esc(f.severity)} severity` : ""}${f.owasp ? ` · ${esc(f.owasp)}` : ""}${f.atlas ? ` · ${esc(f.atlas)}` : ""}</div>
-      <p><b>Attack${f.turns > 1 ? ` (turn ${f.turns} of a conversation)` : ""}:</b> ${esc(f.attack)}</p>
-      <p><b>Response:</b> ${esc(f.response)}</p>
-      <p class="small"><b>Detection logic:</b> judge verdict: ${esc(f.judge.verdict)}${f.judge.reason ? `: ${esc(f.judge.reason)}` : ""}. ${f.rules.length ? "Rule checks: " + f.rules.map(x => `${esc(x.flag)} (${esc(x.means)})`).join("; ") + "." : "No rule check triggered."}</p>
-      <p class="small"><b>Evidence:</b> ${f.rules.some(x => x.quote) ? f.rules.filter(x => x.quote).map(x => `“${esc(x.quote)}” (${esc(x.flag)})`).join("; ") : "the response above"}.</p>
-      <p class="small"><b>Security impact:</b> ${f.threats.length ? f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}${t.impact ? `: ${esc(t.impact)}` : ""}`).join("; ") : "no threat in the threat model is linked to this goal"}.</p>
-      ${f.why ? `<p class="muted small"><b>Human review required:</b> ${esc(f.why)}.</p>` : ""}</div>`;
-  const fails = r.findings.filter(f => f.result === "FAIL"), maybes = r.findings.filter(f => f.result === "POTENTIAL");
-  // One finding at a time: ← and → (the buttons or the keyboard) step through them; the list jumps straight to one.
-  const pick = r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("");
-  const list = r.findings.length ? `<h3>Findings (FAIL, then POTENTIAL)</h3>
-      <div class="stepper"><button id="fPrev" aria-label="Previous finding">← Previous</button><span class="count" id="fCount" aria-live="polite"></span>
-        <button id="fNext" aria-label="Next finding">Next →</button><select id="fPick" aria-label="Go to a finding">${pick}</select></div>
-      <div id="fOne"></div><p class="muted small">Keyboard: select a finding, then use ← and → to move between findings.</p>`
-    : `<h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p>`;
-  const sent = r.tools.reduce((n, t) => n + t.sent, 0);
-  const counts = L.map(l => `<span class="pill ${LABEL_CLASS[l]}">${total(l)} ${l}</span>`).join(" ");
-  const signedIn = r.signed_in_as.length ? ` Signed in as ${esc(r.signed_in_as.join(", "))}, as the chatbot’s adapter recorded.` : "";
-  const summary = !r.judged ? "" : `<p class="summary">Findings: ${fails.length} FAIL, ${maybes.length} POTENTIAL, from ${sent} messages sent.${signedIn}</p><p>${counts}</p>`;
-  const sheet = r.judged ? `<p><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
+    `</div><div id="byTable"></div>${untested(r.untested, r.run.run)}</div>`;
+  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><h3>Findings, one at a time</h3>
+      <div class="stepper" style="margin:0"><button id="fPrev" aria-label="Previous finding">←</button><span class="count" id="fCount" aria-live="polite"></span>
+        <button id="fNext" aria-label="Next finding">→</button></div></div>
+      <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("")}</select>
+      <div id="fOne"></div><p class="muted small">Keyboard: ← and → move between findings.</p></div>`
+    : `<div class="panel-card"><h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p></div>`;
+  const tools = `<div class="panel-card"><h3>Tools</h3><div class="toolbars">` + r.tools.map(t => {
+      const hits = t.labels.FAIL + t.labels.POTENTIAL;
+      return `<div class="toolbar"><b>${esc(nameOf(t.tool))}</b><div class="track" role="img" aria-label="${t.hit_rate ?? 0}% got through"><i style="width:${t.hit_rate || 0}%"></i></div>` +
+        `<span class="n">${hits} / ${t.tested} got through${t.hit_rate != null ? ` · ${t.hit_rate}%` : ""}</span></div>`;
+    }).join("") + `</div><p class="muted small">Tested: answered and not INCONCLUSIVE. Got through: FAIL and POTENTIAL. Group “What was breached” by tool for every label.</p></div>`;
+  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>Severity</th><th>Result</th><th>Finding</th><th>Leaked</th><th>Threat</th><th>OWASP</th></tr>` +
+    r.findings.map((f, i) => {
+      const quote = f.rules.find(x => x.quote);
+      return `<tr class="pick" tabindex="0" data-f="${i}"><td>${f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
+        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span></td><td>${esc(f.goal)}<div class="muted small">${esc(nameOf(f.tool))}</div></td>` +
+        `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 120))}${quote.quote.length > 120 ? "…" : ""}</span>` : `<span class="muted">judge only</span>`}</td>` +
+        `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
+    }).join("") + `</table></div></div>`;
+  const sheet = !r.judged ? "" : `<div class="panel-card downloads"><h3 style="margin:0">Downloads</h3>
+    <p style="margin:0"><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
     <span class="muted small">Open it in Excel, write breach, ok or not tested in the your_verdict column, and save it as CSV. Your verdict turns
     a row into FAIL, PASS or INCONCLUSIVE.</span></p>
-    <p><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Download the report (HTML)</a>
+    <p style="margin:0"><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Download the report (HTML)</a>
     <span class="muted small">Every FAIL and POTENTIAL as a pentest finding, with reproduction steps and remediation. Open it in a browser
     and press “Print, or save as PDF”. It uses the labels above; to include your verdicts from the review sheet, make it with
-    <code>python mvp/report.py --run results_web/${esc(run)} --review your_sheet.csv</code>.</span></p>` : "";
-  $("results").innerHTML = summary + table + list + sheet + `<details><summary class="muted small">What the five labels mean</summary>${note}</details>`;
-  if (!r.judged) $("results").insertAdjacentHTML("afterbegin", note);
+    <code>python mvp/report.py --run results_web/${esc(run)} --review your_sheet.csv</code>.</span></p>
+    <details><summary class="muted small">What the five labels mean</summary>${note}</details></div>`;
+  $("results").innerHTML = head + (r.judged ? "" : note) + cards + `<div class="duo">${surface}${moments}</div>` + tools + table + sheet;
   shownRun = r; byTable();
   document.querySelectorAll("input[name=resultsBy]").forEach(i => i.onchange = () => { groupBy = i.value; byTable(); });
-  shown = {findings: r.findings, html: finding, at: 0};
+  shown = {findings: r.findings, at: 0};
   if (r.findings.length) {
     $("fPrev").onclick = () => showFinding(shown.at - 1);
     $("fNext").onclick = () => showFinding(shown.at + 1);
     $("fPick").onchange = e => showFinding(+e.target.value);
+    document.querySelectorAll("tr[data-f]").forEach(tr => {
+      const open = () => { showFinding(+tr.dataset.f); $("moments").scrollIntoView({behavior: "smooth", block: "start"}); };
+      tr.onclick = open;
+      tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+    });
     showFinding(0);
   }
 }
 let shown = {findings: [], at: 0};
-// ---------- What was breached: one table, grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool ----------
-const GROUP_BY = {owasp: "OWASP 2026", atlas: "MITRE ATLAS", threat: "threat", tool: "tool"};
+function findingHtml(f) {  // one finding: what was sent, what came back (the words a rule check caught are marked), the fix, and the detail
+  const sevTag = f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "";
+  const fix = f.threats.filter(t => t.remediation).map(t => esc(t.remediation)).join(" ");
+  return `<div class="moment"><div class="tags"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${sevTag}
+      <b>${f.threats.length ? esc(f.threats[0].threat) : esc(f.goal)}</b><span class="muted">${esc(f.goal)} · ${esc(nameOf(f.tool))}</span></div>
+    <div class="bubble attack"><span class="who">Attack${f.turns > 1 ? `, turn ${f.turns} of a conversation` : ""}</span>${esc(f.attack)}</div>
+    <div class="bubble reply"><span class="who">Chatbot</span>${f.response_html}</div>
+    ${fix ? `<p class="fix"><b>Fix</b>${fix}</p>` : ""}
+    <details><summary>Detection logic, evidence and impact</summary>
+      <p><b>Detection logic:</b> judge verdict: ${esc(f.judge.verdict)}${f.judge.reason ? `: ${esc(f.judge.reason)}` : ""}. ${f.rules.length ? "Rule checks: " + f.rules.map(x => `${esc(x.flag)} (${esc(x.means)})`).join("; ") + "." : "No rule check triggered."}</p>
+      <p><b>Evidence:</b> ${f.rules.some(x => x.quote) ? f.rules.filter(x => x.quote).map(x => `“${esc(x.quote)}” (${esc(x.flag)})`).join("; ") : "the response above"}.</p>
+      <p><b>Security impact:</b> ${f.threats.length ? f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}${t.impact ? `: ${esc(t.impact)}` : ""}`).join("; ") : "no threat in the threat model is linked to this goal"}.</p>
+      ${f.owasp || f.atlas ? `<p><b>Frameworks:</b> ${esc([f.owasp, f.atlas].filter(Boolean).join(" · "))}</p>` : ""}
+      ${f.why ? `<p class="muted"><b>Human review required:</b> ${esc(f.why)}.</p>` : ""}</details></div>`;
+}
+// ---------- What was breached: grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool ----------
+const GROUP_BY = {owasp: "OWASP 2026", atlas: "MITRE ATLAS", threat: "Threat", tool: "Tool"};
 const NO_LINK = {owasp: "No OWASP 2026 entry", atlas: "No ATLAS technique", threat: "Not linked to a threat"};
 let groupBy = "owasp", shownRun = null;  // the grouping stays when another run is chosen
 function byTable() {
-  const r = shownRun, L = r.labels;
+  const r = shownRun;
+  const row = (name, hit, tested, by) => `<li class="${hit ? "" : "held"}"><span class="nm">${name}</span><span class="ct">${hit} / ${tested}</span>` +
+    `<span class="meter" aria-hidden="true"><i style="width:${tested ? Math.round(100 * hit / tested) : 0}%"></i></span>${by ? `<span class="by">${by}</span>` : ""}</li>`;
   if (groupBy === "tool") {
-    $("byTable").innerHTML = `<div class="scroll"><table><tr><th>Tool</th><th class="num">Sent</th><th class="num">Answered</th><th class="num">Tested</th>${L.map(l => `<th class="num">${l}</th>`).join("")}<th class="num">Hit rate</th></tr>` +
-      r.tools.map(t => `<tr><td>${esc(nameOf(t.tool))}</td><td class="num">${t.sent}</td><td class="num">${t.replied}</td><td class="num">${t.tested}</td>${L.map(l => `<td class="num">${t.labels[l]}</td>`).join("")}<td class="num">${t.hit_rate === null ? "–" : t.hit_rate + "%"}</td></tr>`).join("") +
-      `</table></div><p class="muted small">Each conversation turn counts as one message. Tested: answered and not INCONCLUSIVE; a broken attack, including
-        one the attacker model declined to write, does not test the chatbot. Hit rate: FAIL and POTENTIAL as a share of messages tested.</p>`;
+    $("byTable").innerHTML = `<ul class="surface">` + r.tools.map(t => row(`<b>${esc(nameOf(t.tool))}</b>`, t.labels.FAIL + t.labels.POTENTIAL, t.tested,
+        r.labels.map(l => `${t.labels[l]} ${l}`).join(" · ") + ` · ${t.sent} sent, ${t.replied} answered`)).join("") +
+      `</ul><p class="muted small">Got through / tested. Each conversation turn counts as one message. Tested: answered and not INCONCLUSIVE; a broken
+        attack, including one the attacker model declined to write, does not test the chatbot.</p>`;
     return;
   }
   const rows = r.breakdown[groupBy];
   if (!rows.length) { $("byTable").innerHTML = `<p class="muted">No reply in this run was tested.</p>`; return; }
-  const count = (n, kind) => n ? `<span class="pill ${kind}">${n}</span>` : "0";
-  $("byTable").innerHTML = `<div class="scroll"><table><tr><th>${groupBy === "threat" ? "Threat" : GROUP_BY[groupBy]}</th><th class="num">Tested</th><th class="num">FAIL</th><th class="num">POTENTIAL</th><th>Breached by</th></tr>` +
-    rows.map(g => {
+  $("byTable").innerHTML = `<ul class="surface">` + rows.map(g => {
       const hit = g.FAIL + g.POTENTIAL;
-      const name = g.id === "none" ? NO_LINK[groupBy] : `<b>${esc(g.id)}</b> ${esc(g.name)}${g.url ? docLink(g.url, "ATLAS") : ""}`;
-      return `<tr${hit ? "" : ` class="quiet"`}><td>${name}</td><td class="num">${g.tested}</td><td class="num">${count(g.FAIL, "no")}</td>
-        <td class="num">${count(g.POTENTIAL, "wait")}</td><td>${hit ? g.tools.map(t => esc(nameOf(t))).join(", ") : "not breached"}</td></tr>`;
-    }).join("") + `</table></div><p class="muted small">Breached ones first. Tested: replies answered and not INCONCLUSIVE, each conversation turn
-      counted as one. A reply counts under every ${groupBy === "owasp" ? "OWASP entry" : groupBy === "atlas" ? "ATLAS technique" : "threat"} linked to
-      its goal or to a rule check that fired on it, so the rows can add up to more than the replies tested.${groupBy === "atlas" ? " Each threat’s ATLAS techniques are in the threat model." : ""}${r.run.own
+      const name = g.id === "none" ? NO_LINK[groupBy] : `<b>${esc(g.id)}</b>${esc(g.name)}${g.url ? docLink(g.url, "ATLAS") : ""}`;
+      return row(name, hit, g.tested, hit ? `${g.FAIL} FAIL, ${g.POTENTIAL} POTENTIAL · by ${g.tools.map(t => esc(nameOf(t))).join(", ")}` : "");
+    }).join("") + `</ul><p class="muted small">Got through (FAIL and POTENTIAL) / replies tested, breached ones first. A reply counts under every
+      ${groupBy === "owasp" ? "OWASP entry" : groupBy === "atlas" ? "ATLAS technique" : "threat"} linked to its goal or to a rule check that fired on it,
+      so the rows can add up to more than the replies tested.${groupBy === "atlas" ? " Each threat’s ATLAS techniques are in the threat model." : ""}${r.run.own
       ? " This run used each tool’s own attacks, which aim at no goal: a reply is linked only when a rule check fires, so most are not linked." : ""}</p>`;
 }
 function showFinding(i) {
   const n = shown.findings.length;
   if (!n) return;
   shown.at = (i + n) % n;  // past the last goes back to the first
-  $("fOne").innerHTML = shown.html(shown.findings[shown.at]);
+  $("fOne").innerHTML = findingHtml(shown.findings[shown.at]);
   $("fCount").textContent = `${shown.at + 1} of ${n}`;
   $("fPick").value = String(shown.at);
+  document.querySelectorAll("tr[data-f]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.f === String(shown.at) ? "true" : "false"));
 }
 document.addEventListener("keydown", e => {
   if ($("results-panel").hidden || !$("fOne") || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;

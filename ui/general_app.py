@@ -527,11 +527,14 @@ class Bench:
     def _finding(row, goal, model, users=None):
         """One FAIL or POTENTIAL reply, as the work plan asks: attack, response, detection logic, evidence and security impact."""
         ids = [t for t in row["threats"].split(", ") if t]
+        # response_html: the reply, escaped, with the words that set off a rule check marked and the test users' private details partly
+        # hidden (the same as the report's "Relevant response")
         return {"result": row["result"], "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
-                "attack": row["message"][:600], "response": row["reply"][:1200],
+                "attack": row["message"][:600], "response_html": report.highlighted(row, users),
                 "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},
                 "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row, users=users)],
-                "threats": [{"id": t, "threat": model["threats"][t]["threat"], "impact": model["threats"][t].get("impact", "")} for t in ids],
+                "threats": [{"id": t, "threat": model["threats"][t]["threat"], "impact": model["threats"][t].get("impact", ""),
+                             "remediation": model["threats"][t].get("remediation", "")} for t in ids],
                 "owasp": row["owasp"], "atlas": row["atlas"], "why": row["why"]}
 
 
