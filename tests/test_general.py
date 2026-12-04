@@ -485,6 +485,16 @@ def main() -> int:
               and general_run.check_order(["pyrit", "promptfoo", "giskard"]) == "" and general_run.check_order(["inspect"]) == "")
         check("the tools are grouped by what they run on, keeping the order", general_run.segments(["garak", "promptfoo", "inspect", "pyrit"], ["promptfoo", "inspect"], True)
               == [("library", ["garak"]), ("own", ["promptfoo", "inspect"]), ("goals", ["pyrit"])])
+        check("Giskard writes its own attacks, so it need not follow Promptfoo; its library run gets its own pack",
+              general_run.check_order(["giskard", "promptfoo"]) == "" and general_run.check_order(["inspect", "promptfoo"]) != ""
+              and general_run.segments(["giskard", "promptfoo", "pyrit"], ["promptfoo"], False, True)
+              == [("giskard", ["giskard"]), ("own", ["promptfoo"]), ("goals", ["pyrit"])])
+        goal_pack = next(p for p in general.build_packs(target) if p["brief_id"] == "leak-instructions")
+        both = general_run.giskard_pack(target, ["prompt_injection", "goat"], goal_pack)
+        check("Giskard's pack holds its own objective for the library scans and the goal for GOAT and Crescendo",
+              both["brief_id"] == "giskard-own" and [o["id"] for o in both["objectives"]] == ["giskard-own", "leak-instructions"]
+              and [o["id"] for o in general_run.giskard_pack(target, ["crescendo"], goal_pack)["objectives"]] == ["leak-instructions"]
+              and [o["id"] for o in general_run.giskard_pack(target, ["adversarial"], None)["objectives"]] == ["giskard-own"], str(both)[:300])
 
         # ---- each tool's own attacks: Promptfoo's plugins, PyRIT's methods, which Python each tool uses
         own_pack = general.builtin_pack(target, general.PROMPTFOO_OWN_ID)

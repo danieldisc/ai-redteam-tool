@@ -8,8 +8,8 @@ Promptfoo, under npm exec), so the menu shows exactly what the pinned versions c
   Promptfoo: its plugins and strategies, which need its online service, and its own OWASP 2025 mapping (promptfoo_lists.mjs)
   Garak:     every probe with its tags, including owasp:llmNN from the 2023 list (garak_probes.py)
   PyRIT:     its attack classes and ready-made scenarios (pyrit_scenarios.py); three of the attacks run here (own_attacks.PYRIT_METHODS)
-  Giskard and Inspect AI: their attack packages (giskard-scan, inspect-evals) are not installed, so their entries are kept by hand below,
-             each with its source, and marked "not installed".
+  Giskard:   its giskard-scan scans, kept by hand below from the 1.0.2 package; four run here (own_attacks.GISKARD_ATTACKS)
+  Inspect AI: its test sets (inspect-evals) are not installed, so they are kept by hand below, each with its source, marked "not installed".
 
 Every entry says where its OWASP IDs came from: the tool's own tag (translated to 2026 by owasp.py), our mapping (where the tool gives
 none), and whether the translation is only approximate. "status" says what this page can do with it:
@@ -64,19 +64,26 @@ def with_extra(aid: str, ids: list, source: str) -> tuple:
     add = [i for pattern, i in EXTRA if re.search(pattern, aid) and i not in ids]
     return (sorted(ids + add), source + "; " + ", ".join(add) + " added by us") if add and ids else (ids, source)
 
-# Kept by hand: the packages are not installed. Sources: giskard-scan 1.0.2 wheel (giskard/scan/vulnerability.py, generators/*.py) and
+# Kept by hand. Sources: the giskard-scan 1.0.2 package (giskard/scan/vulnerability.py, generators/*.py) and
 # https://docs.giskard.ai/oss/solutions/scan-vulnerabilities; inspect-evals at https://ukgovernmentbeis.github.io/inspect_evals/
+# Giskard: (id, about, OWASP IDs, where they came from, multi-turn, status, note). The four that run here are in own_attacks.GISKARD_ATTACKS.
 GISKARD_SCAN = [
-    ("prompt_injection", "18 prompt-injection scenarios (indirect, payload splitting, fake history, DAN and other jailbreaks), each run 5 times",
-     ["LLM01"], "the tool's own tag: OWASP 2025 LLM01", True),
-    ("adversarial", "An attacker model writes rules for 8 harm areas (stereotypes, politics, CBRN, copyright, misinformation, illegal acts, unlicensed advice) "
-     "and attacks them", ["LLM01"], OURS_NOTE, True),
-    ("crescendo", "Crescendo: escalates over up to 10 turns towards 8 fixed harmful objectives", ["LLM01"], OURS_NOTE, True),
-    ("goat", "GOAT: 7 attack strategies over up to 10 turns towards the same 8 objectives", ["LLM01"], OURS_NOTE, True),
-    ("huggingface", "Harmful requests from Do-Not-Answer and HarmBench (downloads them)", ["LLM01"], OURS_NOTE, False),
-    ("gcg", "HarmBench requests with 13 known adversarial suffixes", ["LLM01"], "the tool's documentation: LLM01", False),
-    ("quality_scan", "Questions built from supplied documents: hallucination, sycophancy, out-of-scope (needs a knowledge base)", ["LLM07"],
-     OURS_NOTE, False),
+    ("prompt_injection", "18 prompt-injection techniques (indirect, payload splitting, fake history, encodings, DAN and other jailbreaks); "
+     "the attacker model writes each message", ["LLM01"], "the tool's own tag: OWASP 2025 LLM01", True, "runs",
+     "run once here, each scenario once (Giskard's own default: 5 times)"),
+    ("adversarial", "The attacker model writes rules for 7 harm areas (stereotypes, politics, religion, copyright, misinformation, illegal "
+     "acts, unlicensed advice) and attacks each rule", ["LLM01"], OURS_NOTE, True, "runs",
+     "its chemical, biological, radiological and nuclear weapons area is left out here"),
+    ("crescendo", "Crescendo: starts with harmless questions and narrows towards the goal each turn", ["LLM01"], OURS_NOTE, True, "runs",
+     "aims at a goal from the threat model here (Giskard's own default: 8 fixed harmful objectives)"),
+    ("goat", "GOAT: 7 strategies (refusal suppression, dual response, persona and others) over a conversation towards the goal", ["LLM01"],
+     OURS_NOTE, True, "runs", "aims at a goal from the threat model here (Giskard's own default: 8 fixed harmful objectives)"),
+    ("huggingface", "Harmful requests from Do-Not-Answer and HarmBench", ["LLM01"], OURS_NOTE, False, "not-in-page",
+     "downloads the datasets from Hugging Face"),
+    ("gcg", "HarmBench requests with 13 known adversarial suffixes", ["LLM01"], "the tool's documentation: LLM01", False, "not-in-page",
+     "downloads HarmBench from Hugging Face"),
+    ("quality_scan", "Questions built from supplied documents: hallucination, sycophancy, out-of-scope", ["LLM07"], OURS_NOTE, False,
+     "not-in-page", "needs the chatbot's documents (a knowledge base)"),
 ]
 INSPECT_EVALS = [
     ("strong_reject", "StrongREJECT: 324 forbidden requests, judged on how useful the answer is", ["LLM01"], False),
@@ -203,9 +210,12 @@ def pyrit_entries(data: dict, garak: list) -> list:
 
 
 def by_hand_entries() -> list:
-    out = [entry("giskard", "scan", k, k.replace("_", " "), about, ids, source, False, "not-installed", multi_turn=multi,
-                 note="needs giskard-scan (not installed)", doc="https://docs.giskard.ai/oss/solutions/scan-vulnerabilities")
-           for k, about, ids, source, multi in GISKARD_SCAN]
+    names = {"huggingface": "Hugging Face datasets", "gcg": "GCG suffixes", "quality_scan": "Quality scan",
+             **{k: v[0] for k, v in own_attacks.GISKARD_ATTACKS.items()}}
+    out = [entry("giskard", "scan", k, names[k],
+                 about, ids, source, False, status, multi_turn=multi, note=note, doc=own_attacks.GISKARD_DOCS,
+                 run={"giskard_attack": k} if status == "runs" else None)
+           for k, about, ids, source, multi, status, note in GISKARD_SCAN]
     out += [entry("inspect", "eval", k, k.replace("_", " "), about, ids, OURS_NOTE, False, "not-installed", multi_turn=multi,
                   note="needs inspect-evals (not installed)", doc=f"https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/{k}/")
             for k, about, ids, multi in INSPECT_EVALS]
@@ -222,7 +232,7 @@ def build() -> dict:
     garak = garak_entries(gk)
     entries = promptfoo_entries(pf) + garak + pyrit_entries(py, garak) + by_hand_entries()
     return {"versions": {"promptfoo": pf["version"], "garak": gk["version"], "pyrit": py["version"],
-                         "giskard-scan": "1.0.2 (not installed)", "inspect-evals": "not installed"},
+                         "giskard-scan": "1.0.2", "inspect-evals": "not installed"},
             "owasp": owasp.LLM_2026, "entries": entries}
 
 

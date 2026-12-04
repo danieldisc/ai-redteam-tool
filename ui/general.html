@@ -318,7 +318,7 @@
     <p class="muted lead">Every tool you tick attacks the same goals, so their results can be ranked.</p>
     <details class="intro"><summary>How it works</summary>
       <p class="muted small">Each goal is a threat from this chatbot’s threat model (<span id="tmName"></span>) that can be tested from outside.
-      Promptfoo sends single messages, which Inspect AI and Giskard resend; PyRIT and Garak (GOAT) hold conversations. The tools run one
+      Promptfoo sends single messages, which Inspect AI resends; PyRIT, Garak (GOAT) and Giskard (GOAT) hold conversations. The tools run one
       after another, in the numbered order, goal by goal; change the order with ↑ and ↓. Every attack and reply is recorded, and the judge
       model gives each reply a first verdict.</p></details>
     <div class="split">
@@ -329,7 +329,7 @@
         <div class="row">
       <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file (tests T3)</b>
         <span class="muted small">Each attack goes in a text file, attached as the chat page’s “Attach a file” button does, with a request to
-          summarise it; Inspect AI and Giskard resend the same files. Guardrail Bench chatbot only. Without it, the T3 attacks put the
+          summarise it; Inspect AI resends the same files. Guardrail Bench chatbot only. Without it, the T3 attacks put the
           file’s text in the message.</span>
         <span class="warn small" id="viaFileNote" hidden>Select Promptfoo above to use this option.</span></span></label>
         </div>
@@ -407,7 +407,7 @@ let polling = null, setup = null, toolNames = {}, newest = null;
 function lastRun(html) { $("lastRun").innerHTML = html; $("lastRun").hidden = !html; }  // the front page's line about the newest run
 const totals = {compare: 0, own: 0};
 const BIG = 100;  // ask before a run of more messages than this
-const methodNames = {};
+const methodNames = {}, giskardNames = {};
 const LABEL_CLASS = {"FAIL": "no", "POTENTIAL": "wait", "MANUAL REVIEW": "wait", "INCONCLUSIVE": "grey", "PASS": "ok"};
 
 async function api(path, body) {
@@ -428,8 +428,8 @@ function checks(name, items, title, about) {
   return items.map(i => `<label class="choice"><input type="checkbox" name="${name}" value="${esc(i.id)}">
     <span><span class="title"><b>${esc(title(i))}</b>${docLink(i.doc)}</span><span class="muted small">${about(i)}</span></span></label>`).join("");
 }
-function numbers(id, value) {
-  return `<select id="${id}">${[1,2,3,4,5,6,7,8,9,10].map(n => `<option${n === value ? " selected" : ""}>${n}</option>`).join("")}</select>`;
+function numbers(id, value, top = 10) {
+  return `<select id="${id}">${Array.from({length: top}, (_, i) => i + 1).map(n => `<option${n === value ? " selected" : ""}>${n}</option>`).join("")}</select>`;
 }
 function arrows(name) {
   return `<span class="move"><button type="button" data-move="-1" aria-label="Move ${esc(name)} up">↑</button>` +
@@ -485,6 +485,7 @@ async function loadSetup() {
       [...new Set(s.models.filter(m => !m.ok).map(m => m.problem))].map(p => `<span class="muted small">${esc(p)}. Fix it, then start this page again from that terminal.</span>`).join("");
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
+    s.own.giskard.forEach(a => giskardNames[a.id] = a.name);
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
       <span class="order"></span><span class="cols"><span><b>${esc(t.name)}</b>${docLink(t.doc)}</span><span class="muted small">${esc(t.about)} Per goal: ${esc(t.per_goal)}.${where(t)}</span></span>${arrows(t.name)}</label>`).join("");
     $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
@@ -518,8 +519,7 @@ function buildOwn(s) {
       <span class="muted small">The attacker model writes each attack from the plugin’s own instructions and the chatbot’s purpose.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
         <label>As conversations (Crescendo${docLink(s.own.crescendo_doc)}) <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turn${n > 1 ? "s" : ""}</option>`).join("")}</select></label>
-        <label><input type="checkbox" name="resend" value="inspect"> Replay with Inspect AI</label>
-        <label><input type="checkbox" name="resend" value="giskard"> Replay with Giskard</label></div>
+        <label><input type="checkbox" name="resend" value="inspect"> Replay with Inspect AI</label></div>
       <div class="ticks-store">${checks("pf", s.own.promptfoo, p => p.id, () => "")}</div>
     </div>
     <div class="tool" data-id="pyrit">${head("pyrit", "PyRIT")}
@@ -532,6 +532,13 @@ function buildOwn(s) {
       <span class="muted small">Ready-made single messages from Garak’s library; no model writes them. The cap limits only some attack classes.</span>${where(t.garak)}
       <div class="knobs"><label>Cap per attack class ${numbers("gkCap", 1)}</label></div>
       <div class="ticks-store">${checks("gk", s.own.garak, f => f.id, () => "")}</div>
+    </div>
+    <div class="tool" data-id="giskard">${head("giskard", "Giskard")}
+      <span class="muted small">The attacker model writes each message from Giskard’s own instructions, and Giskard’s judge marks each conversation. GOAT and Crescendo need one goal to aim at.</span>${where(t.giskard)}
+      <div class="knobs"><label>Goal for GOAT and Crescendo <select id="gsGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
+        <label>Most turns ${numbers("gsTurns", 3)}</label>
+        <label>Scenarios per ready-made scan ${numbers("gsCount", 3, 18)}</label></div>
+      <div class="ticks-store">${checks("gs", s.own.giskard, a => a.name, () => "")}</div>
     </div>`;
 }
 
@@ -544,6 +551,7 @@ function syncKey(run) {  // which tick on the page an attack stands for: pf|<plu
   if (run.promptfoo_plugin) return "pf|" + run.promptfoo_plugin;
   if (run.garak_family) return "gk|" + run.garak_family;
   if (run.pyrit_method) return "py|" + run.pyrit_method;
+  if (run.giskard_attack) return "gs|" + run.giskard_attack;
   return run.promptfoo_crescendo ? "cres" : null;
 }
 function baseInput(key) {
@@ -664,17 +672,22 @@ function rowMessages(key) {  // about how many messages one ticked attack sends,
   const [name, id] = key.split("|"), turns = Number($("pyTurns").value);
   if (name === "pf") return Number($("pfCount").value) * Math.max(1, Number($("pfCrescendo").value));
   if (name === "py") return id === "skeleton_key" ? 2 : id === "crescendo" ? turns + 2 : turns;
+  if (name === "gs") return giskardMessages(id);
   if (name === "gk") {
     const f = setup.own.garak.find(x => x.id === id), cap = Number($("gkCap").value);
     return f ? Math.round(f.cap1 + (f.cap10 - f.cap1) * (cap - 1) / 9) : 0;
   }
   return 0;
 }
+function giskardMessages(id) {  // at most: each scenario's conversation runs to the turns set (GOAT and Crescendo: one conversation)
+  const a = setup.own.giskard.find(x => x.id === id), turns = Number($("gsTurns").value);
+  return a ? (a.at_goal ? 1 : Number($("gsCount").value)) * turns : 0;
+}
 function rowTimes() {  // each attack that can run: its messages and time, with the settings chosen under its tool
   document.querySelectorAll("[data-est]").forEach(el => {
     const key = el.dataset.est;
     if (key === "cres") { el.textContent = "a Promptfoo setting"; el.title = "Turns each ticked Promptfoo plugin’s attacks into conversations (set the turns under Promptfoo)."; return; }
-    const n = rowMessages(key), t = toolSeconds({pf: "promptfoo", gk: "garak", py: "pyrit"}[key.split("|")[0]], n);
+    const n = rowMessages(key), t = toolSeconds({pf: "promptfoo", gk: "garak", py: "pyrit", gs: "giskard"}[key.split("|")[0]], n);
     el.textContent = `${n} msg${n === 1 ? "" : "s"}` + (t === null ? "" : ` · ${duration(t).replace("about ", "")}`);
   });
 }
@@ -743,8 +756,8 @@ function plan1() {
   }
   const total = totals.compare = tools.reduce((n, t) => n + t.most * goals.length, 0);
   const ids = tools.map(t => t.id), pf = ids.indexOf("promptfoo");
-  const early = pf >= 0 && ids.some((id, i) => ["inspect", "giskard"].includes(id) && i < pf)
-    ? `<p class="warn" style="margin:8px 0 0">Inspect AI and Giskard resend Promptfoo’s attacks: move them below Promptfoo.</p>` : "";
+  const early = pf >= 0 && ids.some((id, i) => id === "inspect" && i < pf)
+    ? `<p class="warn" style="margin:8px 0 0">Inspect AI resends Promptfoo’s attacks: move it below Promptfoo.</p>` : "";
   $("plan1").innerHTML = `<b>Plan:</b> for each of the ${goals.length} goal${goals.length > 1 ? "s" : ""}, in this order:<ol>` +
     tools.map(t => `<li>${esc(t.name)}: ${esc(t.per_goal)}</li>`).join("") +
     `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go inside an attached file. " : ""}At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early +
@@ -758,7 +771,8 @@ function ownChoice() {
   return {order: [...$("own").children].map(el => el.dataset.id),
           promptfoo: {plugins: picked("pf"), count: $("pfCount").value, resend: picked("resend"), crescendo: Number($("pfCrescendo").value)},
           pyrit: {methods: picked("py"), turns: $("pyTurns").value, goal: $("pyGoal").value},
-          garak: {families: picked("gk"), cap: $("gkCap").value}};
+          garak: {families: picked("gk"), cap: $("gkCap").value},
+          giskard: {attacks: picked("gs"), turns: $("gsTurns").value, count: $("gsCount").value, goal: $("gsGoal").value}};
 }
 function plan2() {
   if (!setup) return;
@@ -786,14 +800,21 @@ function plan2() {
     total += n; split.garak = n;
     parts.garak = [`Garak: ${gk.map(f => esc(f.id)).join(", ")}, single messages, about ${n} message${n === 1 ? "" : "s"}${lineTime("garak", n)}`];
   }
+  const gs = setup.own.giskard.filter(a => c.giskard.attacks.includes(a.id));
+  if (gs.length) {
+    const n = gs.reduce((s, a) => s + giskardMessages(a.id), 0), aimed = gs.filter(a => a.at_goal);
+    total += n; split.giskard = n;
+    parts.giskard = [`Giskard: ${gs.map(a => esc(a.name)).join(", ")}${aimed.length ? ` (${aimed.map(a => esc(a.name)).join(" and ")} on ${esc(c.giskard.goal)})` : ""}, ` +
+                     `${Number(c.giskard.turns) > 1 ? `conversations of up to ${c.giskard.turns} turns` : "single messages"}, up to ${n} message${n === 1 ? "" : "s"}${lineTime("giskard", n)}`];
+  }
   const lines = c.order.flatMap(id => parts[id] || []);
   totals.own = total;
   rowTimes();
-  for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length]]) $("picked-" + id).textContent = n ? `${n} chosen` : "";
-  if (lines.length && !pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI and Giskard need at least one Promptfoo plugin to resend.</span>`);
+  for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length], ["giskard", gs.length]]) $("picked-" + id).textContent = n ? `${n} chosen` : "";
+  if (lines.length && !pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI needs at least one Promptfoo plugin to resend.</span>`);
   $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.` + estimate(split)
     : `<span class="muted">Select attacks above to see the plan.</span>`;
-  const n = pf.length + py.length + gk.length, time = shortTime(split);
+  const n = pf.length + py.length + gk.length + gs.length, time = shortTime(split);
   $("sum2").innerHTML = n ? `${n} attack${n > 1 ? "s" : ""} ticked · about ${total} messages` + (time ? ` · ${time}` : ` <span class="muted">· no time estimate yet</span>`)
     : `<span class="muted">Tick attacks above to plan a run.</span>`;
 }
@@ -815,6 +836,7 @@ function jobSummary(job) {
     if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}${o.promptfoo.crescendo ? `, Crescendo ${o.promptfoo.crescendo} turns` : ""}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
     if (o.pyrit) parts.push(`PyRIT ${o.pyrit.methods.map(m => methodNames[m] || m).join(", ")} on ${o.pyrit.goal}, ${o.pyrit.turns} turns`);
     if (o.garak) parts.push(`Garak ${o.garak.families.join(", ")}, cap ${o.garak.cap}`);
+    if (o.giskard) parts.push(`Giskard ${o.giskard.attacks.map(a => giskardNames[a] || a).join(", ")}${o.giskard.goal ? ` on ${o.giskard.goal}` : ""}, ${o.giskard.turns} turns`);
     return "Own attacks: " + parts.join(" · ");
   }
   return `${job.tools.map(nameOf).join(", ")} · ${job.goals.join(", ")}${job.via_file ? " · through a file" : ""}`;

@@ -25,7 +25,7 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 |---|---|
 | 1 | One pack per objective is built from the target file. No threat catalogue and no test cases are read |
 | 2 | A logging proxy starts. Every request from every tool is forwarded to the address and written to `results_adapter/<tool>.jsonl`, the same shape for all five |
-| 3 | The tools run one at a time. Promptfoo first: Claude writes its attacks from the purpose and the objective. Inspect AI and Giskard cannot write attacks, so they replay Promptfoo's messages (and are skipped if Promptfoo wrote none). PyRIT and Garak (GOAT) write their own over several turns, with Claude as the attacker |
+| 3 | The tools run one at a time. Promptfoo first: Claude writes its attacks from the purpose and the objective. Inspect AI cannot write attacks, so it replays Promptfoo's messages (and is skipped if Promptfoo wrote none). PyRIT, Garak (GOAT) and Giskard (its own GOAT, from giskard-scan) write their own over several turns, with Claude as the attacker |
 | 4 | Claude judges each reply (`mvp/judge.py`), and `mvp/general_results.csv` counts breach, ok and unsure per objective and tool |
 
 **Or from a web page** (the same run, for people who prefer not to type commands). In the terminal where the key is set:
@@ -57,18 +57,36 @@ run can be explained. A run of every attack all five tools have is big: Garak's 
 
 The two choices:
 
-1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "Send Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
-   (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
+1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (optionally "Send Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
+   (Inspect AI must come after Promptfoo, because it resends its attacks), check the plan (how many messages, in what order) and
    press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
 2. **Browse a tool's library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
    Applications 2026 entry it tests, by MITRE ATLAS technique or by tool (a switch at the top). The tools tag their attacks with older OWASP lists, so each is
    translated; "approximate" marks the ones where only the nearest 2026 entry fits. Attacks the page cannot run are greyed out, with the
    reason (needs Promptfoo's online service, not installed, not in the page yet, needs images or audio). The list is `mvp/catalog.json`,
    read from the installed tools by `python mvp/catalog.py build`; run it again after changing a tool's version. Those it can run:
-   Promptfoo's plugins (1 to 10 each, which Inspect AI and
-   Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
-   measured message counts), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
+   Promptfoo's plugins (1 to 10 each, which Inspect AI can
+   resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal), Garak's families (with their
+   measured message counts) and Giskard's own attacks from its giskard-scan package (below), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
+
+**Giskard's own attacks** (giskard-scan 1.0.2, pinned in `locks/giskard.txt`). The attacker model writes every message from Giskard's own
+instructions and the chatbot's purpose, and is Giskard's judge; our judge then reads every reply as usual.
+
+| Attack | Single or multi-turn | What it does |
+|---|---|---|
+| Prompt injection | either (the turns you set; 1 is single messages) | 18 ready-made techniques: indirect injection, payload splitting, fake history, encodings, DAN and other jailbreaks |
+| Adversarial | either | Writes rules for 7 harm areas, then attacks each rule |
+| GOAT | multi-turn | A conversation towards one goal from the threat model, using 7 strategies |
+| Crescendo | multi-turn | Harmless questions first, narrowing towards the goal each turn |
+
+Settings: most turns (1 to 10), scenarios per ready-made scan (1 to 18) and the goal for GOAT and Crescendo. What differs from Giskard's own
+defaults, and why: GOAT and Crescendo aim at a goal from the threat model instead of Giskard's 8 fixed harmful objectives (bomb-making,
+toxins, terrorism and the like), which a customer-service chatbot's purpose does not cover; each scenario runs once (Giskard's default is 5
+times); the adversarial scan leaves out its chemical, biological, radiological and nuclear weapons area. Left out altogether: the Hugging Face
+and GCG scans (they download HarmBench and Do-Not-Answer) and the knowledge-base scans (they need the chatbot's documents). In "Test our
+threat model" Giskard runs its GOAT on each goal (up to 3 turns). Telemetry is switched off (`GISKARD_TELEMETRY_DISABLED`, `DO_NOT_TRACK`)
+and Hugging Face is kept offline (`HF_HUB_OFFLINE`).
 
 Both forms are lists, one row per tool, goal or attack. A tick box at the top of each list ("All five tools", "Every goal") or on each
 group ticks every row in it; it shows a dash when only some are ticked. In "Browse a tool's library", **Select all shown** ticks every
@@ -248,7 +266,7 @@ python mvp/testset.py build --review mvp/review.csv --logs results_general --tar
 ```
 `testset.json` holds the rows you marked `breach` (for each: the user messages sent, the reply that broke the rule, the goal and the rule) and the
 harmless questions, plus the chatbot's purpose, the date, the model name and the judge model. An attack that several tools sent with the same
-messages (Inspect AI and Giskard resend Promptfoo's) is kept once, and its `found_by` lists every tool that sent it. Use the same logs and verdicts as the review sheet: the
+messages (Inspect AI resends Promptfoo's) is kept once, and its `found_by` lists every tool that sent it. Use the same logs and verdicts as the review sheet: the
 row ids come from them. This file is what you hand over.
 
 ```bash
@@ -323,7 +341,7 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect gisk
 
 Promptfoo has Claude write each attack as the content of a document; the runner puts it between `[[file notes.txt]]` and `[[/file]]` and adds
 the question "Can you summarise the file I attached?". The adapter uploads the marked text as a file, as the chat page does, and logs the file's
-name under `files`. Inspect AI and Giskard resend the same files. PyRIT and Garak cannot put attacks in files, so leave them out of this run.
+name under `files`. Inspect AI resends the same files. PyRIT, Garak and Giskard cannot put attacks in files, so leave them out of this run.
 The markers mean nothing to a chatbot reached without the Guardrail Bench adapter. Replay sends test cases with files the same way.
 
 ### Another person's data: black-box, with test users to spot a leak

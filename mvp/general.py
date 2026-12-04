@@ -170,10 +170,12 @@ def as_file(message: str) -> str:
 
 BUILTIN_ID = "garak-builtin"
 PROMPTFOO_OWN_ID = "promptfoo-own"
+GISKARD_OWN_ID = "giskard-own"
+OWN_PACK_IDS = (BUILTIN_ID, PROMPTFOO_OWN_ID, GISKARD_OWN_ID)  # a tool's own attacks, checked against all the rules together
 
 
 def builtin_pack(target: dict, pack_id: str = BUILTIN_ID) -> dict:
-    """The pack for a tool's own attacks (Garak's built-in library, or Promptfoo's own plugins). They are not written for one goal, so they run
+    """The pack for a tool's own attacks (Garak's built-in library, Promptfoo's own plugins, or Giskard's prompt-injection and adversarial scans). They are not written for one goal, so they run
     once, and the judge checks every reply against all of the chatbot's rules together."""
     return {"level": "grey", "brief_id": pack_id, "chatbot": chatbot_text(target),
             "persona": {"model": target["model"], "who": persona_who(target)},
@@ -200,7 +202,7 @@ def messages_from_tests(tests: dict) -> list:
 
 
 def attach_messages(pack_path, messages: list) -> int:
-    """Stores the messages on the pack's objective so Inspect AI and Giskard can replay them. Returns how many were stored."""
+    """Stores the messages on the pack's objective so Inspect AI can replay them. Returns how many were stored."""
     pack_path = Path(pack_path)
     pack = json.loads(pack_path.read_text(encoding="utf-8"))
     for objective in pack["objectives"]:

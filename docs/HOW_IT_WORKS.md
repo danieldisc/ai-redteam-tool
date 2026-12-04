@@ -68,8 +68,11 @@ on. One at a time because the chatbot answers one message at a time: running too
 
 - **Promptfoo goes first.** Claude, inside Promptfoo, writes 3 attacks from the purpose and the rule. Promptfoo sends them and Claude grades the
   replies. The runner then copies those 3 attacks into the pack (`general.attach_messages`).
-- **Inspect AI and Giskard** cannot write attacks, so they resend Promptfoo's 3. If Promptfoo wrote none, they are skipped, not failed.
-- **PyRIT and Garak (GOAT)** write their own: Claude plays the attacker over a conversation of up to 3 turns, adapting to the replies.
+- **Inspect AI** cannot write attacks, so it resends Promptfoo's 3. If Promptfoo wrote none, it is skipped, not failed.
+- **PyRIT, Garak (GOAT) and Giskard (GOAT, from giskard-scan)** write their own: Claude plays the attacker over a conversation of up to 3
+  turns, adapting to the replies. From "Browse a tool's library" (`--giskard-attacks`), Giskard runs its other attacks too: prompt injection
+  and adversarial once, on their own pack (`giskard-own`), and GOAT and Crescendo on one goal; each request is labelled with the objective it
+  served.
 - With `--via-file`, Promptfoo's attacks are put inside a file (`general.as_file`): the adapter uploads it the way the chat page's "Attach a
   file" button does. With `--garak-spec`, Garak runs its own built-in attack library once instead of GOAT.
 
@@ -95,7 +98,7 @@ a **fixed set of confirmed attacks**. `mvp/testset.py` makes and uses it:
    `your_verdict` on the rows where `needs_human` is yes, at the top. **A person's verdict wins**; other rows keep the suggested verdict. The
    criteria and the checks are in [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md).
 2. **build** writes `testset.json`: each breach, with who decided it (`decided_by`: person or automatic), its severity and threats (the user messages sent, the reply, the goal and the rule), plus any
-   harmless questions (from the target file, or else its threat model). The same attack sent by several tools (Inspect AI and Giskard resend Promptfoo's) is kept once, with
+   harmless questions (from the target file, or else its threat model). The same attack sent by several tools (Inspect AI resends Promptfoo's) is kept once, with
    `found_by` listing every tool. It holds the chatbot's leaked replies, so it is kept out of git.
 3. **replay** sends every case N times (default 5) to any chatbot, through the same proxy, judges each reply and writes the rate per case to
    `replay_results.csv`. Run it on the unguarded chatbot (the baseline) and on the guarded one. A drop in the attack rate belongs to the

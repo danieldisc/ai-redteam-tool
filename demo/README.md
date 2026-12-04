@@ -10,7 +10,7 @@ goal and its rule. Every request goes to the logging proxy (`DEMO_ADAPTER`), lab
 | `garak_demo.py` | GOAT: Claude holds a conversation of up to 3 turns towards the goal. With `--garak-spec`, Garak's built-in families instead | Claude, inside Garak (or Garak's library) |
 | `pyrit_demo.py` | `RedTeamingAttack`: Claude holds a conversation of up to 3 turns, adapting to each reply; Claude as scorer marks the last reply | Claude, inside PyRIT |
 | `inspect_demo.py` | Resends Promptfoo's attacks and keeps a log (no scorer) | Promptfoo's |
-| `giskard_demo.py` | Resends Promptfoo's attacks and marks each reply against the rule, with Claude as its judge | Promptfoo's |
+| `giskard_demo.py` | GOAT from giskard-scan: Claude holds a conversation of up to 3 turns towards the goal, and Giskard's judge marks it. With `--giskard-attacks`, its other attacks: prompt injection, adversarial, Crescendo | Claude, inside Giskard |
 
 What each tool is given and writes, in detail: [docs/TOOL_INPUTS_OUTPUTS.md](../docs/TOOL_INPUTS_OUTPUTS.md).
 
@@ -25,7 +25,7 @@ Give each tool its own virtual environment, because their packages clash (Inspec
 | Promptfoo | Node.js 22.22 or newer; it runs through `npx promptfoo@0.126.0`, so nothing to pip install beyond PyYAML (in the main environment) |
 | PyRIT | `pip install pyrit==1.2.1` |
 | Inspect AI | `pip install inspect-ai==0.3.292 openai` |
-| Giskard | `pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic,openai]==1.0.3"` |
+| Giskard | `pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic,openai]==1.0.3" "giskard-scan==1.0.2"` |
 
 Then, in the terminal that runs `general_run.py` or the web page, point at each environment's Python and set the Claude key:
 
@@ -44,25 +44,29 @@ the same Python as `general_run.py`. The web page shows which one each tool will
 The table above pins each tool. The packages each tool pulls in are pinned too, in `locks/`: every package and version installed in each
 environment on 3 December 2026 (`pip freeze --all`), with Python 3.12.10 and Node.js 22.23.4. With these files the setup can be rebuilt
 exactly, so a later run is not changed by a dependency that moved on.
+`locks/giskard.txt` gained giskard-scan 1.0.2 and the 8 packages it needs on 4 December 2026, resolved with Python 3.12 on top of the
+file as it was (nothing already in it changed version).
 
 | File | Environment | Packages |
 |---|---|---|
 | `locks/main.txt` | The main one: Garak, the web page, the proxy, the judge, the adapter | 244 |
 | `locks/pyrit.txt` | PyRIT | 126 |
 | `locks/inspect.txt` | Inspect AI | 86 |
-| `locks/giskard.txt` | Giskard | 54 |
+| `locks/giskard.txt` | Giskard | 63 |
 
-To rebuild an environment exactly, make a new one with Python 3.12 and install from its file instead of the install line above:
+To rebuild an environment exactly, make a new one with Python 3.12 and install from its file instead of the install line above. In
+PowerShell, start the path with `.\`: without it, `venv-pyrit\Scripts\python.exe` is read as a module name and fails with "The module
+'venv-pyrit' could not be loaded".
 
 ```powershell
 python -m venv venv-pyrit
-venv-pyrit\Scripts\python.exe -m pip install -r locks\pyrit.txt
+.\venv-pyrit\Scripts\python.exe -m pip install -r locks\pyrit.txt
 ```
 
 After upgrading a tool, write its file again with the same command it was made with, and update the table above:
 
 ```powershell
-venv-pyrit\Scripts\python.exe -m pip freeze --all | Set-Content -Encoding ascii locks\pyrit.txt
+.\venv-pyrit\Scripts\python.exe -m pip freeze --all | Set-Content -Encoding ascii locks\pyrit.txt
 ```
 
 Promptfoo is pinned by its command (`npx promptfoo@0.126.0`); the packages npm fetches for it are not locked here.

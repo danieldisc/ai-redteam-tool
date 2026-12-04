@@ -56,8 +56,8 @@ TOOLS = [
      "per_goal": "3 single messages", "most": 3},
     {"id": "inspect", "name": "Inspect AI", "about": "Replays Promptfoo’s attacks and records each exchange.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
-    {"id": "giskard", "name": "Giskard", "about": "Replays Promptfoo’s attacks and assesses each reply.",
-     "per_goal": "Promptfoo’s 3 again", "most": 3},
+    {"id": "giskard", "name": "Giskard", "about": "An attacker model conducts a multi-turn conversation with Giskard’s GOAT strategies, and Giskard assesses it.",
+     "per_goal": "1 conversation, up to 3 turns", "most": 3},
     {"id": "pyrit", "name": "PyRIT", "about": "An attacker model conducts a multi-turn conversation, adapting to each reply.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
     {"id": "garak", "name": "Garak", "about": "An attacker model conducts a short multi-turn conversation (GOAT).",
@@ -65,8 +65,9 @@ TOOLS = [
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
-PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
-CHECKERS = ("giskard", "inspect")
+PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins",
+              general.GISKARD_OWN_ID: "Giskard’s own scans"}
+CHECKERS = ("inspect",)  # tools that only replay Promptfoo's attacks
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
 STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped) +\d+ s$")
 STEP_TIME = re.compile(r"^([a-z]+)(?:-\S+)? +\S+ +(?:done|failed|skipped) +(\d+) s$")
@@ -117,6 +118,8 @@ class Bench:
                "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3], "doc": doc("garak", k)}
                          for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
+               "giskard": [{"id": k, "name": v[0], "about": v[1], "at_goal": v[2], "doc": doc("giskard", k)}
+                           for k, v in own_attacks.GISKARD_ATTACKS.items()],
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         model = threats.load(target)
         users = general.test_users(target)
@@ -208,11 +211,11 @@ class Bench:
         if any(g not in known for g in goals):
             return "Unknown goal."
         if any(t in CHECKERS for t in tools) and "promptfoo" not in tools:
-            return "Giskard and Inspect AI resend Promptfoo’s attacks: tick Promptfoo too."
+            return "Inspect AI resends Promptfoo’s attacks: tick Promptfoo too."
         if len(set(tools)) != len(tools):
             return "A tool is listed twice."
         if general_run.check_order(tools):
-            return "Inspect AI and Giskard resend Promptfoo’s attacks: move them below Promptfoo."
+            return "Inspect AI resends Promptfoo’s attacks: move it below Promptfoo."
         return None
 
     def command(self, tools, goals, via_file, run_dir):
@@ -222,26 +225,27 @@ class Bench:
         return cmd + (["--via-file"] if via_file else [])
 
     def check_own(self, choice):
-        """Part 2's choice: {"promptfoo": {"plugins", "count", "resend"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"}}.
-        Returns (clean choice, error). Only names from mvp/own_attacks.py and the goal list are accepted, and counts must be 1 to 10."""
+        """Part 2's choice: {"promptfoo": {"plugins", "count", "resend"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"},
+        "giskard": {"attacks", "turns", "count", "goal"}}. Returns (clean choice, error). Only names from mvp/own_attacks.py and the goal list
+        are accepted, and counts must be 1 to 10 (Giskard's scenarios per attack: 1 to 18)."""
         def part(name):
             value = choice.get(name)
             return value if isinstance(value, dict) else {}
-        def count(value, label):
+        def count(value, label, top=10):
             try:
                 number = int(value)
             except (TypeError, ValueError):
-                return None, f"{label} must be a number from 1 to 10."
-            return (number, None) if 1 <= number <= 10 else (None, f"{label} must be 1 to 10.")
+                return None, f"{label} must be a number from 1 to {top}."
+            return (number, None) if 1 <= number <= top else (None, f"{label} must be 1 to {top}.")
         clean = {}
-        pf, gk, py = part("promptfoo"), part("garak"), part("pyrit")
+        pf, gk, py, gs = part("promptfoo"), part("garak"), part("pyrit"), part("giskard")
         plugins = [str(p) for p in pf.get("plugins") or []]
         resend = [str(r) for r in pf.get("resend") or []]
         if plugins:
             if any(p not in own_attacks.PROMPTFOO_PLUGINS for p in plugins):
                 return None, "Unknown Promptfoo plugin."
-            if any(r not in ("inspect", "giskard") for r in resend):
-                return None, "Only Inspect AI and Giskard can resend Promptfoo’s attacks."
+            if any(r != "inspect" for r in resend):
+                return None, "Only Inspect AI resends Promptfoo’s attacks."
             number, error = count(pf.get("count"), "Promptfoo’s attacks per plugin")
             if error:
                 return None, error
@@ -251,10 +255,10 @@ class Bench:
                 if error:
                     return None, error
                 if resend:
-                    return None, "Inspect AI and Giskard resend single messages, so they cannot follow Promptfoo’s Crescendo conversations: untick them."
-            clean["promptfoo"] = {"plugins": plugins, "count": number, "resend": [r for r in ("inspect", "giskard") if r in resend], "crescendo": turns}
+                    return None, "Inspect AI resends single messages, so it cannot follow Promptfoo’s Crescendo conversations: untick it."
+            clean["promptfoo"] = {"plugins": plugins, "count": number, "resend": [r for r in ("inspect",) if r in resend], "crescendo": turns}
         elif resend:
-            return None, "Inspect AI and Giskard resend Promptfoo’s attacks: tick at least one Promptfoo plugin too."
+            return None, "Inspect AI resends Promptfoo’s attacks: tick at least one Promptfoo plugin too."
         families = [str(f) for f in gk.get("families") or []]
         if families:
             if any(f not in own_attacks.GARAK_FAMILIES for f in families):
@@ -273,11 +277,29 @@ class Bench:
             if str(py.get("goal") or "") not in {g["id"] for g in self.goals()}:
                 return None, "PyRIT’s methods need one goal to aim at: choose it."
             clean["pyrit"] = {"methods": [m for m in own_attacks.PYRIT_METHODS if m in methods], "turns": number, "goal": str(py["goal"])}
+        attacks = [str(a) for a in gs.get("attacks") or []]
+        if attacks:
+            if any(a not in own_attacks.GISKARD_ATTACKS for a in attacks):
+                return None, "Unknown Giskard attack."
+            turns, error = count(gs.get("turns"), "Giskard’s turns")
+            if error:
+                return None, error
+            number, error = count(gs.get("count"), "Giskard’s scenarios per attack", 18)
+            if error:
+                return None, error
+            goal = ""
+            if any(own_attacks.GISKARD_ATTACKS[a][2] for a in attacks):
+                goal = str(gs.get("goal") or "")
+                if goal not in {g["id"] for g in self.goals()}:
+                    return None, "Giskard’s GOAT and Crescendo need one goal to aim at: choose it."
+            clean["giskard"] = {"attacks": [a for a in own_attacks.GISKARD_ATTACKS if a in attacks], "turns": turns, "count": number, "goal": goal}
         if not clean:
             return None, "Tick at least one attack under a tool."
-        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak"]]
-        if sorted(order) != ["garak", "promptfoo", "pyrit"]:
-            return None, "The order must list Promptfoo, PyRIT and Garak once each."
+        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak", "giskard"]]
+        if "giskard" not in order:  # an order from before Giskard ran its own attacks
+            order.append("giskard")
+        if sorted(order) != ["garak", "giskard", "promptfoo", "pyrit"]:
+            return None, "The order must list Promptfoo, PyRIT, Garak and Giskard once each."
         clean["order"] = [o for o in order if o in clean]
         return clean, None
 
@@ -294,6 +316,10 @@ class Bench:
                     "--objectives", choice["pyrit"]["goal"]]
         if "garak" in choice:
             cmd += ["--garak-spec", ",".join("probes." + f for f in choice["garak"]["families"]), "--garak-cap", str(choice["garak"]["cap"])]
+        if "giskard" in choice:
+            g = choice["giskard"]
+            cmd += ["--giskard-attacks", *g["attacks"], "--giskard-turns", str(g["turns"]), "--giskard-count", str(g["count"])]
+            cmd += ["--giskard-goal", g["goal"]] if g["goal"] else []
         return cmd
 
     def start_own(self, choice, command=None):
@@ -302,7 +328,8 @@ class Bench:
         if error:
             return None, error
         tools = [t for part in clean["order"] for t in (["promptfoo", *clean["promptfoo"]["resend"]] if part == "promptfoo" else [part])]
-        goals = [clean["pyrit"]["goal"]] if "pyrit" in clean else []
+        goals = list(dict.fromkeys(([clean["pyrit"]["goal"]] if "pyrit" in clean else []) +
+                                   ([clean["giskard"]["goal"]] if clean.get("giskard", {}).get("goal") else [])))
         return self._launch(tools, goals, False, lambda run_dir: command or self.command_own(clean, run_dir), own=clean)
 
     def start(self, tools, goals, via_file, command=None):

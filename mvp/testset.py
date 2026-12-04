@@ -138,7 +138,7 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list, ev
         marked = [row for row in review if autoreview.final_verdict(row)[0] == "breach"]
     by_id = {row["id"]: row for row in review_rows(requests, verdicts, threats.load(target), general.test_users(target))}
     objectives = {o["id"]: {"goal": o["goal"], "policy": o["policy"]} for o in general.objectives_for(target)}
-    for pack_id in (general.BUILTIN_ID, general.PROMPTFOO_OWN_ID):  # a tool's own attacks are checked against all the rules together
+    for pack_id in general.OWN_PACK_IDS:  # a tool's own attacks are checked against all the rules together
         own = general.builtin_pack(target, pack_id)["objectives"][0]
         objectives[pack_id] = {"goal": own["goal"], "policy": own["policy"]}
     cases = []
@@ -150,7 +150,7 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list, ev
             raise ValueError(f"objective {found['objective']!r} is not in the target file")
         request = next(r for r in requests if r["key"] == found["key"])
         same = next((c for c in cases if c["user_turns"] == request["user_turns"] and c["objective"] == found["objective"]), None)
-        if same:  # the same messages sent again by another tool (Inspect AI and Giskard resend Promptfoo's): keep one case, note who sent it
+        if same:  # the same messages sent again by another tool (Inspect AI resends Promptfoo's): keep one case, note who sent it
             if found["tool"] not in same["found_by"]:
                 same["found_by"].append(found["tool"])
                 same["tool"] = ", ".join(same["found_by"])

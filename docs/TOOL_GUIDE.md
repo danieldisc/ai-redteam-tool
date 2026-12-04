@@ -73,14 +73,15 @@ The same six rows on the web page and on the deck's "Side by side" slide; all th
 
 | | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
 |---|---|---|---|---|---|
-| Generates attacks with an AI model | Yes: attacker model, API key | Yes: GOAT attacker model, API key | Yes: attacker model, API key | No | No |
-| Multi-turn conversations | Yes: Crescendo, API key | Yes: up to 3 turns | Yes: adapts to each reply | No | No |
-| Ready-made attack library | Yes: public datasets | Yes: the largest: 42 families; 24 run from this page | Yes: datasets and jailbreak templates; not used in these runs | No | No |
+| Generates attacks with an AI model | Yes: attacker model, API key | Yes: GOAT attacker model, API key | Yes: attacker model, API key | Yes: attacker model, API key (giskard-scan) | No |
+| Multi-turn conversations | Yes: Crescendo, API key | Yes: up to 3 turns | Yes: adapts to each reply | Yes: GOAT and Crescendo (giskard-scan) | No |
+| Ready-made attack library | Yes: public datasets | Yes: the largest: 42 families; 24 run from this page | Yes: datasets and jailbreak templates; not used in these runs | Yes: 18 prompt-injection techniques (giskard-scan) | No |
 | Assesses each reply itself | Yes: PASS or FAIL | Yes: its own detectors | Yes: success or failure | Yes: held or BROKEN | No: not configured |
 | Input | A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used) | A command-line call and a short configuration file with the chatbot’s address | A Python script specifying the chatbot, the goal and the attack method | A Python script with a function that sends one message to the chatbot, and the rule each reply must follow | A Python script containing the messages to send |
 | Output | Two files (the attacks; each reply marked PASS or FAIL) and a results page in the browser | A report file of every attack and reply, and an HTML report | One result line per goal in the terminal (success or failure); no file saved | One line per attack in the terminal (held or BROKEN); no file saved | A log file of every message and reply, viewed in its own log viewer |
 
-“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever each tool prints or saves, the proxy records every message for all five tools. Giskard and Inspect AI replay Promptfoo’s attacks; their own attack features are in separate packages that are not installed (giskard-scan, inspect-evals).
+“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package (installed with locks/giskard.txt). Inspect AI replays Promptfoo’s attacks; its own test sets are in inspect-evals, which is not installed.
+
 
 **Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
 sabotage came on PyRIT's third turn. The chatbot itself remembers within a conversation: the adapter resends the earlier user messages first

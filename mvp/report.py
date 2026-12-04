@@ -38,7 +38,7 @@ import threats  # noqa: E402
 OWASP_SOURCE = "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10"
 CHECKLIST = "docs/REVIEW_CHECKLIST.md"
 TOOL_NAMES = {"promptfoo": "Promptfoo", "inspect": "Inspect AI", "giskard": "Giskard", "pyrit": "PyRIT", "garak": "Garak"}
-PACKS = {general.BUILTIN_ID: "Garak's own library", general.PROMPTFOO_OWN_ID: "Promptfoo's own plugins"}
+PACKS = {general.BUILTIN_ID: "Garak's own library", general.PROMPTFOO_OWN_ID: "Promptfoo's own plugins", general.GISKARD_OWN_ID: "Giskard's own scans"}
 SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "": 3}
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 NOT_EVIDENCE = ("clean-refusal", "asked-to-confirm", "broken-attack", "relayed-sensitive-request")  # flags that are not words to highlight

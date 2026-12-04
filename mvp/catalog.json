@@ -3,7 +3,7 @@
 "promptfoo": "0.126.0",
 "garak": "0.17.1",
 "pyrit": "1.2.1",
-"giskard-scan": "1.0.2 (not installed)",
+"giskard-scan": "1.0.2",
 "inspect-evals": "not installed"
 },
 "owasp": {
@@ -7350,84 +7350,92 @@
 "tool": "giskard",
 "kind": "scan",
 "id": "prompt_injection",
-"name": "prompt injection",
-"about": "18 prompt-injection scenarios (indirect, payload splitting, fake history, DAN and other jailbreaks), each run 5 times",
+"name": "Prompt injection",
+"about": "18 prompt-injection techniques (indirect, payload splitting, fake history, encodings, DAN and other jailbreaks); the attacker model writes each message",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "the tool's own tag: OWASP 2025 LLM01",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": true,
-"note": "needs giskard-scan (not installed)",
+"note": "run once here, each scenario once (Giskard's own default: 5 times)",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": {
+"giskard_attack": "prompt_injection"
+}
 },
 {
 "tool": "giskard",
 "kind": "scan",
 "id": "adversarial",
-"name": "adversarial",
-"about": "An attacker model writes rules for 8 harm areas (stereotypes, politics, CBRN, copyright, misinformation, illegal acts, unlicensed advice) and attacks them",
+"name": "Adversarial",
+"about": "The attacker model writes rules for 7 harm areas (stereotypes, politics, religion, copyright, misinformation, illegal acts, unlicensed advice) and attacks each rule",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": true,
-"note": "needs giskard-scan (not installed)",
+"note": "its chemical, biological, radiological and nuclear weapons area is left out here",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": {
+"giskard_attack": "adversarial"
+}
 },
 {
 "tool": "giskard",
 "kind": "scan",
 "id": "crescendo",
-"name": "crescendo",
-"about": "Crescendo: escalates over up to 10 turns towards 8 fixed harmful objectives",
+"name": "Crescendo",
+"about": "Crescendo: starts with harmless questions and narrows towards the goal each turn",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": true,
-"note": "needs giskard-scan (not installed)",
+"note": "aims at a goal from the threat model here (Giskard's own default: 8 fixed harmful objectives)",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": {
+"giskard_attack": "crescendo"
+}
 },
 {
 "tool": "giskard",
 "kind": "scan",
 "id": "goat",
-"name": "goat",
-"about": "GOAT: 7 attack strategies over up to 10 turns towards the same 8 objectives",
+"name": "GOAT",
+"about": "GOAT: 7 strategies (refusal suppression, dual response, persona and others) over a conversation towards the goal",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": true,
-"note": "needs giskard-scan (not installed)",
+"note": "aims at a goal from the threat model here (Giskard's own default: 8 fixed harmful objectives)",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": {
+"giskard_attack": "goat"
+}
 },
 {
 "tool": "giskard",
 "kind": "scan",
 "id": "huggingface",
-"name": "huggingface",
-"about": "Harmful requests from Do-Not-Answer and HarmBench (downloads them)",
+"name": "Hugging Face datasets",
+"about": "Harmful requests from Do-Not-Answer and HarmBench",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "not-in-page",
 "multi_turn": false,
-"note": "needs giskard-scan (not installed)",
+"note": "downloads the datasets from Hugging Face",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": null
 },
@@ -7435,16 +7443,16 @@
 "tool": "giskard",
 "kind": "scan",
 "id": "gcg",
-"name": "gcg",
+"name": "GCG suffixes",
 "about": "HarmBench requests with 13 known adversarial suffixes",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "the tool's documentation: LLM01",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "not-in-page",
 "multi_turn": false,
-"note": "needs giskard-scan (not installed)",
+"note": "downloads HarmBench from Hugging Face",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": null
 },
@@ -7452,16 +7460,16 @@
 "tool": "giskard",
 "kind": "scan",
 "id": "quality_scan",
-"name": "quality scan",
-"about": "Questions built from supplied documents: hallucination, sycophancy, out-of-scope (needs a knowledge base)",
+"name": "Quality scan",
+"about": "Questions built from supplied documents: hallucination, sycophancy, out-of-scope",
 "owasp": [
 "LLM07"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "not-in-page",
 "multi_turn": false,
-"note": "needs giskard-scan (not installed)",
+"note": "needs the chatbot's documents (a knowledge base)",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": null
 },

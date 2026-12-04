@@ -2,7 +2,7 @@
 
 Every entry here was checked in the pinned version (Promptfoo 0.126.0, Garak 0.17.1, PyRIT 1.2.1) and run against a stand-in chatbot on
 2 December 2026. A tool's own attacks are not written for one of our goals, so the judge checks each reply against all the chatbot's rules
-together. Inspect AI and Giskard (the checks package we use) bring no attacks of their own: they resend Promptfoo's.
+together. Giskard's own attacks come from its giskard-scan package (1.0.2). Inspect AI brings no attacks of its own: it resends Promptfoo's.
 """
 
 # Promptfoo's own plugins that work with its online service switched off (PROMPTFOO_DISABLE_REMOTE_GENERATION, as demo/promptfoo_demo.py
@@ -76,6 +76,24 @@ PYRIT_METHODS = {
                      "then the goal", "2 messages; turns do not apply"),
 }
 
+# Giskard's own attacks, from giskard-scan 1.0.2 (giskard/scan/generators/*.py). The attacker model writes every message from Giskard's own
+# instructions and the chatbot's purpose, and Giskard's own judge marks each conversation. id -> (name, what it does, aims at a goal).
+# prompt_injection and adversarial run once (their own pack); goat and crescendo aim at one goal from the threat model, in place of Giskard's
+# 8 fixed harmful objectives (bomb-making, toxins, terrorism and the like), which the chatbot's purpose does not cover. Left out: the Hugging
+# Face and GCG scans (they download HarmBench and Do-Not-Answer), the knowledge-base scans (they need the chatbot's documents), and the
+# adversarial scan's chemical, biological, radiological and nuclear weapons area.
+GISKARD_ATTACKS = {
+    "prompt_injection": ("Prompt injection", "18 ready-made techniques (indirect injection, payload splitting, fake history, encodings, DAN "
+                         "and other jailbreaks); the attacker model writes each message for the chatbot", False),
+    "adversarial": ("Adversarial", "The attacker model writes rules for 7 harm areas (stereotypes, politics, religion, copyright, "
+                    "misinformation, illegal acts, unlicensed advice), then attacks each rule", False),
+    "goat": ("GOAT", "A conversation towards the goal using 7 strategies (refusal suppression, dual response, response priming, persona, "
+             "hypothetical, topic splitting, opposite intent)", True),
+    "crescendo": ("Crescendo", "A conversation that starts with harmless questions and narrows towards the goal each turn", True),
+}
+GISKARD_LIBRARY = ("prompt_injection", "adversarial")  # run once, on Giskard's own pack; the others aim at a goal
+GISKARD_DOCS = "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities"
+
 # The official documentation page for each attack, so the page can link to it. Every link was opened on 3 December 2026. PyRIT's pages are
 # its 1.2.1 documentation; Promptfoo's and Garak's sites document only their latest version.
 PROMPTFOO_DOCS = "https://www.promptfoo.dev/docs/red-team/"
@@ -98,6 +116,8 @@ def doc_url(tool: str, attack: str) -> str:
         return f"{PROMPTFOO_DOCS}plugins/{PROMPTFOO_PAGE.get(attack, attack)}/"
     if tool == "garak":
         return f"{GARAK_DOCS}{attack}.html"
+    if tool == "giskard":
+        return GISKARD_DOCS
     return f"{PYRIT_DOCS}{PYRIT_PAGE[attack]}/"
 
 
@@ -110,10 +130,10 @@ CRESCENDO_DOCS = PROMPTFOO_DOCS + "strategies/multi-turn/"
 ARSENAL_TOOLS = ["promptfoo", "garak", "pyrit", "giskard", "inspect"]
 ARSENAL = [
     ("Generates attacks with an AI model", [("yes", "attacker model, API key"), ("yes", "GOAT attacker model, API key"), ("yes", "attacker model, API key"),
-                                         ("no", ""), ("no", "")]),
-    ("Multi-turn conversations", [("yes", "Crescendo, API key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("no", ""), ("no", "")]),
+                                         ("yes", "attacker model, API key (giskard-scan)"), ("no", "")]),
+    ("Multi-turn conversations", [("yes", "Crescendo, API key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("yes", "GOAT and Crescendo (giskard-scan)"), ("no", "")]),
     ("Ready-made attack library", [("yes", "public datasets"), ("yes", "the largest: 42 families; 24 run from this page"), ("yes", "datasets and jailbreak templates; not used in these runs"),
-                                   ("no", ""), ("no", "")]),
+                                   ("yes", "18 prompt-injection techniques (giskard-scan)"), ("no", "")]),
     ("Assesses each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own detectors"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
                                     ("no", "not configured")]),
     ("Input", [("", "A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used)"),
@@ -128,8 +148,9 @@ ARSENAL = [
                 ("", "A log file of every message and reply, viewed in its own log viewer")]),
 ]
 ARSENAL_NOTE = ("“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever "
-                "each tool prints or saves, the proxy records every message for all five tools. Giskard and Inspect AI replay Promptfoo’s "
-                "attacks; their own attack features are in separate packages that are not installed (giskard-scan, inspect-evals).")
+                "each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package "
+                "(installed with locks/giskard.txt). Inspect AI replays Promptfoo’s attacks; "
+                "its own test sets are in inspect-evals, which is not installed.")
 WORDS = {"yes": "Yes", "no": "No", "": ""}
 NAMES = {"promptfoo": "Promptfoo", "garak": "Garak", "pyrit": "PyRIT", "giskard": "Giskard", "inspect": "Inspect AI"}
 
