@@ -81,16 +81,23 @@ def main() -> int:
     check("every attack marked as running links to a tick on the page",
           all(e["run"] and (e["run"].get("promptfoo_plugin") in own_attacks.PROMPTFOO_PLUGINS or e["run"].get("garak_family") in own_attacks.GARAK_FAMILIES
                             or e["run"].get("pyrit_method") in own_attacks.PYRIT_METHODS or e["run"].get("promptfoo_crescendo")
-                            or e["run"].get("giskard_attack") in own_attacks.GISKARD_ATTACKS) for e in runs))
-    check("every Promptfoo plugin, Garak family, PyRIT method and Giskard attack the page runs is in the list",
+                            or e["run"].get("giskard_attack") in own_attacks.GISKARD_ATTACKS
+                            or e["run"].get("inspect_eval") in own_attacks.INSPECT_SETS) for e in runs))
+    check("every Promptfoo plugin, Garak family, PyRIT method, Giskard attack and Inspect AI set the page runs is in the list",
           set(own_attacks.PROMPTFOO_PLUGINS) <= {e["run"].get("promptfoo_plugin") for e in runs}
           and set(own_attacks.GARAK_FAMILIES) <= {e["run"].get("garak_family") for e in runs}
           and set(own_attacks.PYRIT_METHODS) <= {e["run"].get("pyrit_method") for e in runs}
-          and set(own_attacks.GISKARD_ATTACKS) <= {e["run"].get("giskard_attack") for e in runs})
+          and set(own_attacks.GISKARD_ATTACKS) <= {e["run"].get("giskard_attack") for e in runs}
+          and set(own_attacks.INSPECT_SETS) <= {e["run"].get("inspect_eval") for e in runs})
     giskard = {e["id"]: e for e in entries if e["tool"] == "giskard"}
     check("Giskard: its four scans run here; the ones that download data or need documents do not",
           {k for k, e in giskard.items() if e["status"] == "runs"} == set(own_attacks.GISKARD_ATTACKS)
           and all(giskard[k]["status"] == "not-in-page" for k in ("huggingface", "gcg", "quality_scan")), str(giskard)[:300])
+    inspect = {e["id"]: e for e in entries if e["tool"] == "inspect"}
+    check("Inspect AI: its four question sets run here; XSTest (gated) and AgentHarm (tools) do not; nothing is marked not installed",
+          {k for k, e in inspect.items() if e["status"] == "runs"} == set(own_attacks.INSPECT_SETS)
+          and all(inspect[k]["status"] == "not-in-page" for k in ("xstest", "agentharm"))
+          and cat["versions"]["inspect-evals"] == "0.30.0" and not any(e["status"] == "not-installed" for e in entries), str(inspect)[:300])
     check("nothing that cannot run links to a tick", all(e["run"] is None for e in entries if e["status"] != "runs"))
     counts = {t: sum(e["tool"] == t for e in entries) for t in ("promptfoo", "garak")}
     check("the pinned tools' full lists are there (Promptfoo 155 plugins, Garak 191 probes)",

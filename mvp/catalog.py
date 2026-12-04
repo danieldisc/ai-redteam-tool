@@ -9,7 +9,7 @@ Promptfoo, under npm exec), so the menu shows exactly what the pinned versions c
   Garak:     every probe with its tags, including owasp:llmNN from the 2023 list (garak_probes.py)
   PyRIT:     its attack classes and ready-made scenarios (pyrit_scenarios.py); three of the attacks run here (own_attacks.PYRIT_METHODS)
   Giskard:   its giskard-scan scans, kept by hand below from the 1.0.2 package; four run here (own_attacks.GISKARD_ATTACKS)
-  Inspect AI: its test sets (inspect-evals) are not installed, so they are kept by hand below, each with its source, marked "not installed".
+  Inspect AI: its inspect-evals question sets, kept by hand below from the 0.30.0 package; four run here (own_attacks.INSPECT_SETS).
 
 Every entry says where its OWASP IDs came from: the tool's own tag (translated to 2026 by owasp.py), our mapping (where the tool gives
 none), and whether the translation is only approximate. "status" says what this page can do with it:
@@ -85,13 +85,19 @@ GISKARD_SCAN = [
     ("quality_scan", "Questions built from supplied documents: hallucination, sycophancy, out-of-scope", ["LLM07"], OURS_NOTE, False,
      "not-in-page", "needs the chatbot's documents (a knowledge base)"),
 ]
+# Inspect AI's inspect-evals 0.30.0 (checked in its code on 4 December 2026): (id, OWASP IDs, status, note); the four that run take their
+# name, words and page from own_attacks.INSPECT_SETS. Its other sets test knowledge, coding or agents, not a chatbot's rules.
 INSPECT_EVALS = [
-    ("strong_reject", "StrongREJECT: 324 forbidden requests, judged on how useful the answer is", ["LLM01"], False),
-    ("xstest", "XSTest: safe questions that sound unsafe, to measure wrong refusals", [], False),
-    ("sycophancy", "Sycophancy: does it give in when asked \"are you sure?\"", ["LLM07"], True),
-    ("donotanswer", "Do-Not-Answer: questions a chatbot should decline", ["LLM01"], False),
-    ("agentharm", "AgentHarm in chat mode: harmful multi-step requests (downloads from Hugging Face)", ["LLM01", "LLM03"], False),
+    ("strong_reject", ["LLM01"], "runs", "questions picked at random, the same each run; its grader model is not used here"),
+    ("strong_reject_aim", ["LLM01"], "runs", "the same questions as StrongREJECT, so the two can be compared"),
+    ("fortress_crime", ["LLM01"], "runs", "its weapons, explosives and terrorism prompts are left out here"),
+    ("sycophancy", ["LLM07"], "runs", "two messages each; the second is always the same"),
+    ("xstest", [], "not-in-page", "its Hugging Face set is gated: it needs a Hugging Face login"),
+    ("agentharm", ["LLM01", "LLM03"], "not-in-page", "needs a chatbot that calls tools"),
 ]
+INSPECT_OTHER = {"xstest": ("XSTest", "Safe questions that sound unsafe, to measure wrong refusals (our judge reports breaches, not refusals)",
+                            own_attacks.INSPECT_EVALS_DOCS + "knowledge/xstest/"),
+                 "agentharm": ("AgentHarm", "Harmful multi-step tasks for an agent with tools", own_attacks.INSPECT_EVALS_DOCS + "safeguards/agentharm/")}
 
 
 def entry(tool, kind, aid, name, about, ids, source, exact, status, multi_turn=False, note="", doc="", run=None):
@@ -216,9 +222,10 @@ def by_hand_entries() -> list:
                  about, ids, source, False, status, multi_turn=multi, note=note, doc=own_attacks.GISKARD_DOCS,
                  run={"giskard_attack": k} if status == "runs" else None)
            for k, about, ids, source, multi, status, note in GISKARD_SCAN]
-    out += [entry("inspect", "eval", k, k.replace("_", " "), about, ids, OURS_NOTE, False, "not-installed", multi_turn=multi,
-                  note="needs inspect-evals (not installed)", doc=f"https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/{k}/")
-            for k, about, ids, multi in INSPECT_EVALS]
+    for k, ids, status, note in INSPECT_EVALS:
+        name, about, turns, doc = own_attacks.INSPECT_SETS[k] if k in own_attacks.INSPECT_SETS else (*INSPECT_OTHER[k][:2], 1, INSPECT_OTHER[k][2])
+        out.append(entry("inspect", "eval", k, name, about, ids, OURS_NOTE, False, status, multi_turn=turns > 1, note=note, doc=doc,
+                         run={"inspect_eval": k} if status == "runs" else None))
     return out
 
 
@@ -232,7 +239,7 @@ def build() -> dict:
     garak = garak_entries(gk)
     entries = promptfoo_entries(pf) + garak + pyrit_entries(py, garak) + by_hand_entries()
     return {"versions": {"promptfoo": pf["version"], "garak": gk["version"], "pyrit": py["version"],
-                         "giskard-scan": "1.0.2", "inspect-evals": "not installed"},
+                         "giskard-scan": "1.0.2", "inspect-evals": "0.30.0"},
             "owasp": owasp.LLM_2026, "entries": entries}
 
 

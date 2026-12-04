@@ -295,6 +295,21 @@ def main() -> int:
               and garg("--objectives") == ["off-topic"], str((gisk, error, gcmd)))
         check("Giskard's library scans alone pass no goal", "--giskard-goal" not in
               bench.command_own(own(giskard={"attacks": ["adversarial"], "turns": 1, "count": 2})[0], tmp / "runs" / "run-h"))
+        # Inspect AI's own question sets (inspect-evals)
+        check("an unknown Inspect AI set is refused, and its questions per set go up to 50",
+              own(inspect={"sets": ["xstest"], "count": 5})[1] == "Unknown Inspect AI question set."
+              and "1 to 50" in own(inspect={"sets": ["strong_reject"], "count": 51})[1]
+              and own(inspect={"sets": ["strong_reject"], "count": 50})[1] is None)
+        check("Inspect AI cannot both replay Promptfoo's attacks and ask its own questions in one run", "untick one" in
+              own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"]}, inspect={"sets": ["sycophancy"], "count": 2})[1])
+        insp, error = own(inspect={"sets": ["sycophancy", "strong_reject"], "count": "7"}, garak={"families": [family], "cap": 1},
+                          order=["inspect", "garak", "promptfoo", "pyrit", "giskard"])
+        icmd = bench.command_own(insp, tmp / "runs" / "run-i")
+        iarg = lambda flag, n=1: icmd[icmd.index(flag) + 1:icmd.index(flag) + 1 + n]
+        check("Inspect AI's own sets go into the command, in the order chosen",
+              error is None and insp["inspect"] == {"sets": ["strong_reject", "sycophancy"], "count": 7}
+              and iarg("--only", 2) == ["inspect", "garak"] and iarg("--inspect-evals", 2) == ["strong_reject", "sycophancy"]
+              and iarg("--inspect-count") == ["7"], str((insp, error, icmd)))
         cmd = bench.command_own(clean, tmp / "runs" / "run-y")
         arg = lambda flag, n=1: cmd[cmd.index(flag) + 1:cmd.index(flag) + 1 + n]
         check("the command runs the tools in order with their own attacks", arg("--only", 4) == ["promptfoo", "inspect", "pyrit", "garak"]

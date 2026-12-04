@@ -19,6 +19,7 @@ Each tool's own attacks, instead of the goals (the web page's "Browse a tool's l
     --giskard-attacks prompt_injection goat --giskard-turns 3 --giskard-count 5 --giskard-goal leak-instructions
                                                                                  Giskard's own attacks (giskard-scan): the library ones once,
                                                                                  GOAT and Crescendo on the goal
+    --inspect-evals strong_reject sycophancy --inspect-count 5                   Inspect AI's own question sets (inspect-evals), once
 """
 import argparse
 import json
@@ -101,13 +102,14 @@ def run_queue(packs: list, tools: list, workdir: Path, runner=None) -> list:
     return jobs
 
 
-def segments(order: list, own: list, garak_library: bool, giskard_own: bool = False) -> list:
+def segments(order: list, own: list, garak_library: bool, giskard_own: bool = False, inspect_own: bool = False) -> list:
     """Splits the tools, in the order given, into runs of the same kind: [(kind, tools)], kind "own" (Promptfoo's own plugins and the tools
-    that resend them), "goals" (one pack per goal), "library" (Garak's own library) or "giskard" (Giskard's own attacks, one pack)."""
+    that resend them), "goals" (one pack per goal), "library" (Garak's own library), "giskard" (Giskard's own attacks, one pack) or
+    "inspect" (Inspect AI's own question sets, one pack)."""
     out = []
     for tool in order:
         kind = ("own" if tool in own else "library" if tool == "garak" and garak_library else "giskard" if tool == "giskard" and giskard_own
-                else "goals")
+                else "inspect" if tool == "inspect" and inspect_own else "goals")
         if out and out[-1][0] == kind:
             out[-1][1].append(tool)
         else:
@@ -115,8 +117,11 @@ def segments(order: list, own: list, garak_library: bool, giskard_own: bool = Fa
     return out
 
 
-def check_order(order: list) -> str:
-    """Inspect AI resends Promptfoo's attacks, so with Promptfoo in the run it must come after it. Returns an error or ""."""
+def check_order(order: list, inspect_own: bool = False) -> str:
+    """Inspect AI resends Promptfoo's attacks, so with Promptfoo in the run it must come after it (not when it runs its own question sets).
+    Returns an error or ""."""
+    if inspect_own:
+        return ""
     if "promptfoo" in order and any(order.index(t) < order.index("promptfoo") for t in NEEDS_MESSAGES if t in order):
         return "Inspect AI resends Promptfoo's attacks, so it must run after Promptfoo"
     return ""
@@ -129,7 +134,7 @@ def make_runner(base=None, tests_path=None, via_file=False):
 
     def runner(job, pack_path, env):
         pack = json.loads(Path(pack_path).read_text(encoding="utf-8"))
-        if job["tool"] in NEEDS_MESSAGES and not any(o.get("attack_messages") for o in pack["objectives"]):
+        if job["tool"] in NEEDS_MESSAGES and job["brief"] != general.INSPECT_OWN_ID and not any(o.get("attack_messages") for o in pack["objectives"]):
             print(f"  skipped: Promptfoo wrote no attack messages for {job['brief']}, and {job['tool']} cannot write its own", flush=True)
             return "skipped"
         code = base(job, pack_path, env)
@@ -158,7 +163,8 @@ def main() -> int:
     env_file.load()  # the key and model settings (mvp/llm.py) from .env, if the terminal has none; the tools it starts get them too
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", required=True, help="the target file (see mvp/target.example.json)")
-    ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI and Giskard after Promptfoo)")
+    ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI after Promptfoo, unless it "
+                                                                         "runs its own question sets)")
     ap.add_argument("--objectives", nargs="*", help="run only these objective ids")
     ap.add_argument("--port", type=int, default=8100)
     ap.add_argument("--logs", default="results_adapter")
@@ -181,6 +187,9 @@ def main() -> int:
     ap.add_argument("--giskard-count", type=int, default=3, help="scenarios of each Giskard library attack (prompt_injection, adversarial), "
                                                                  "1 to 18 (default 3)")
     ap.add_argument("--giskard-goal", help="the goal Giskard's GOAT and Crescendo aim at (an objective id)")
+    ap.add_argument("--inspect-evals", nargs="+", metavar="SET", choices=list(own_attacks.INSPECT_SETS),
+                    help="Inspect AI's own question sets (inspect-evals; see mvp/own_attacks.py), run once instead of resending Promptfoo's attacks")
+    ap.add_argument("--inspect-count", type=int, default=5, help="with --inspect-evals: questions from each set, 1 to 50 (default 5)")
     ap.add_argument("--via-file", action="store_true",
                     help="put each Promptfoo attack inside an attached file (Guardrail Bench adapter only); Inspect AI resends the same files")
     args = ap.parse_args()
@@ -193,10 +202,22 @@ def main() -> int:
     started = datetime.now().isoformat(timespec="seconds")
     tools = list(dict.fromkeys(args.only or ORDER))
     giskard_own = bool(args.giskard_attacks) and "giskard" in tools
-    if check_order(tools):
-        sys.exit(check_order(tools))
+    inspect_own = bool(args.inspect_evals) and "inspect" in tools
+    if check_order(tools, inspect_own):
+        sys.exit(check_order(tools, inspect_own))
     order = list(tools)
-    builtin, own = [], []
+    builtin, own, inspect = [], [], []
+    if inspect_own:
+        if not 1 <= args.inspect_count <= 50:
+            sys.exit("--inspect-count must be 1 to 50")
+        if args.promptfoo_plugins:
+            sys.exit("Inspect AI either resends Promptfoo's plugins or runs its own question sets: leave out --inspect-evals or Inspect AI")
+        os.environ["DEMO_INSPECT_EVALS"], os.environ["DEMO_INSPECT_COUNT"] = ",".join(args.inspect_evals), str(args.inspect_count)
+        tools.remove("inspect")
+        inspect = [general.builtin_pack(target, general.INSPECT_OWN_ID)]
+        print(f"Inspect AI: its own question sets ({', '.join(args.inspect_evals)}), {args.inspect_count} question{'s' if args.inspect_count > 1 else ''} each, run once", flush=True)
+    elif args.inspect_evals:
+        sys.exit("--inspect-evals needs Inspect AI in the run")
     if args.promptfoo_plugins:
         unknown = [p for p in args.promptfoo_plugins if p not in own_attacks.PROMPTFOO_PLUGINS]
         if unknown:
@@ -270,10 +291,10 @@ def main() -> int:
     print(f"proxy on port {args.port} -> {target['address']}; tools in this order: {order}", flush=True)
     try:
         jobs = []
-        for kind, group in segments(order, own, bool(builtin), giskard_own):
-            chosen = {"own": own_pack, "library": builtin, "goals": packs, "giskard": giskard}[kind]
+        for kind, group in segments(order, own, bool(builtin), giskard_own, inspect_own):
+            chosen = {"own": own_pack, "library": builtin, "goals": packs, "giskard": giskard, "inspect": inspect}[kind]
             jobs += run_queue(chosen, group, Path(args.workdir),
-                              make_runner(via_file=args.via_file and kind not in ("library", "giskard")))
+                              make_runner(via_file=args.via_file and kind not in ("library", "giskard", "inspect")))
     finally:
         time.sleep(1)
         server.shutdown()
@@ -284,7 +305,7 @@ def main() -> int:
         print(f"{llm.problem('judge')}, so the replies were not judged. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
         return 1
     print(f"judging with {llm.describe('judge')}", flush=True)
-    packs_by_id = {p["brief_id"]: p for p in packs + builtin + own_pack + (judged if giskard_own else [])}
+    packs_by_id = {p["brief_id"]: p for p in packs + builtin + own_pack + inspect + (judged if giskard_own else [])}
     records = [r for r in logs.read_logs(args.logs) if r["ts"] >= started]
     verdicts = judge.judge_records(records, packs_by_id)
     out = HERE / "general_verdicts.jsonl"

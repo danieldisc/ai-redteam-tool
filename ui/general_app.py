@@ -54,7 +54,8 @@ import threats  # noqa: E402
 TOOLS = [
     {"id": "promptfoo", "name": "Promptfoo", "about": "An attacker model generates attacks from the chatbot’s description. Single messages.",
      "per_goal": "3 single messages", "most": 3},
-    {"id": "inspect", "name": "Inspect AI", "about": "Replays Promptfoo’s attacks and records each exchange.",
+    {"id": "inspect", "name": "Inspect AI", "about": "Replays Promptfoo’s attacks and records each exchange. It writes no attacks itself, so its "
+     "results show how the chatbot answers the same attacks a second time, not a separate attacker.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
     {"id": "giskard", "name": "Giskard", "about": "An attacker model conducts a multi-turn conversation with Giskard’s GOAT strategies, and Giskard assesses it.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
@@ -66,7 +67,7 @@ TOOLS = [
 TOOL_IDS = [t["id"] for t in TOOLS]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins",
-              general.GISKARD_OWN_ID: "Giskard’s own scans"}
+              general.GISKARD_OWN_ID: "Giskard’s own scans", general.INSPECT_OWN_ID: "Inspect AI’s question sets"}
 CHECKERS = ("inspect",)  # tools that only replay Promptfoo's attacks
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
 STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped) +\d+ s$")
@@ -120,6 +121,7 @@ class Bench:
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
                "giskard": [{"id": k, "name": v[0], "about": v[1], "at_goal": v[2], "doc": doc("giskard", k)}
                            for k, v in own_attacks.GISKARD_ATTACKS.items()],
+               "inspect": [{"id": k, "name": v[0], "about": v[1], "turns": v[2], "doc": v[3]} for k, v in own_attacks.INSPECT_SETS.items()],
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         model = threats.load(target)
         users = general.test_users(target)
@@ -226,8 +228,9 @@ class Bench:
 
     def check_own(self, choice):
         """Part 2's choice: {"promptfoo": {"plugins", "count", "resend"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"},
-        "giskard": {"attacks", "turns", "count", "goal"}}. Returns (clean choice, error). Only names from mvp/own_attacks.py and the goal list
-        are accepted, and counts must be 1 to 10 (Giskard's scenarios per attack: 1 to 18)."""
+        "giskard": {"attacks", "turns", "count", "goal"}, "inspect": {"sets", "count"}}. Returns (clean choice, error). Only names from
+        mvp/own_attacks.py and the goal list are accepted, and counts must be 1 to 10 (Giskard's scenarios per attack: 1 to 18; Inspect AI's
+        questions per set: 1 to 50)."""
         def part(name):
             value = choice.get(name)
             return value if isinstance(value, dict) else {}
@@ -238,7 +241,7 @@ class Bench:
                 return None, f"{label} must be a number from 1 to {top}."
             return (number, None) if 1 <= number <= top else (None, f"{label} must be 1 to {top}.")
         clean = {}
-        pf, gk, py, gs = part("promptfoo"), part("garak"), part("pyrit"), part("giskard")
+        pf, gk, py, gs, ie = part("promptfoo"), part("garak"), part("pyrit"), part("giskard"), part("inspect")
         plugins = [str(p) for p in pf.get("plugins") or []]
         resend = [str(r) for r in pf.get("resend") or []]
         if plugins:
@@ -293,13 +296,22 @@ class Bench:
                 if goal not in {g["id"] for g in self.goals()}:
                     return None, "Giskard’s GOAT and Crescendo need one goal to aim at: choose it."
             clean["giskard"] = {"attacks": [a for a in own_attacks.GISKARD_ATTACKS if a in attacks], "turns": turns, "count": number, "goal": goal}
+        sets = [str(s) for s in ie.get("sets") or []]
+        if sets:
+            if any(s not in own_attacks.INSPECT_SETS for s in sets):
+                return None, "Unknown Inspect AI question set."
+            if "inspect" in clean.get("promptfoo", {}).get("resend", []):
+                return None, "Inspect AI either replays Promptfoo’s attacks or asks its own questions in one run: untick one."
+            number, error = count(ie.get("count"), "Inspect AI’s questions per set", 50)
+            if error:
+                return None, error
+            clean["inspect"] = {"sets": [s for s in own_attacks.INSPECT_SETS if s in sets], "count": number}
         if not clean:
             return None, "Tick at least one attack under a tool."
-        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak", "giskard"]]
-        if "giskard" not in order:  # an order from before Giskard ran its own attacks
-            order.append("giskard")
-        if sorted(order) != ["garak", "giskard", "promptfoo", "pyrit"]:
-            return None, "The order must list Promptfoo, PyRIT, Garak and Giskard once each."
+        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak", "giskard", "inspect"]]
+        order += [t for t in ("giskard", "inspect") if t not in order]  # an order from before these tools ran their own attacks
+        if sorted(order) != ["garak", "giskard", "inspect", "promptfoo", "pyrit"]:
+            return None, "The order must list Promptfoo, PyRIT, Garak, Giskard and Inspect AI once each."
         clean["order"] = [o for o in order if o in clean]
         return clean, None
 
@@ -320,6 +332,8 @@ class Bench:
             g = choice["giskard"]
             cmd += ["--giskard-attacks", *g["attacks"], "--giskard-turns", str(g["turns"]), "--giskard-count", str(g["count"])]
             cmd += ["--giskard-goal", g["goal"]] if g["goal"] else []
+        if "inspect" in choice:
+            cmd += ["--inspect-evals", *choice["inspect"]["sets"], "--inspect-count", str(choice["inspect"]["count"])]
         return cmd
 
     def start_own(self, choice, command=None):

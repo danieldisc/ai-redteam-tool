@@ -49,9 +49,10 @@ Makers and descriptions are from each tool's package. All five are open source (
 
 - **Attack writers** (Promptfoo, Garak, PyRIT, and Giskard through its separate `giskard-scan` package) come up with attack messages themselves,
   from a ready-made list or with an AI model, so they can find weaknesses nobody wrote down.
-- **Test runners** (Inspect AI, and Giskard's basic checks package, which we use) send messages you give them, score each reply and keep a log.
+- **Test runners** (Inspect AI, and Giskard's basic checks package) send messages you give them, score each reply and keep a log. Inspect AI
+  also ships fixed question sets (its separate `inspect-evals` package), but nothing that writes attacks.
 
-A test runner cannot be ranked on how many breaches it finds: in our runs it sends Promptfoo's attacks, so it finds what Promptfoo found. It is judged
+A test runner cannot be ranked on how many breaches it finds: on the goals it sends Promptfoo's attacks, so it finds what Promptfoo found. It is judged
 on delivery (did every attack go through), on its verdicts (do they agree with the person's review), on setting up, and on its logs.
 
 ## Plug and play: from easiest to hardest
@@ -74,13 +75,13 @@ The same six rows on the web page and on the deck's "Side by side" slide; all th
 | | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
 |---|---|---|---|---|---|
 | Generates attacks with an AI model | Yes: attacker model, API key | Yes: GOAT attacker model, API key | Yes: attacker model, API key | Yes: attacker model, API key (giskard-scan) | No |
-| Multi-turn conversations | Yes: Crescendo, API key | Yes: up to 3 turns | Yes: adapts to each reply | Yes: GOAT and Crescendo (giskard-scan) | No |
-| Ready-made attack library | Yes: public datasets | Yes: the largest: 42 families; 24 run from this page | Yes: datasets and jailbreak templates; not used in these runs | Yes: 18 prompt-injection techniques (giskard-scan) | No |
-| Assesses each reply itself | Yes: PASS or FAIL | Yes: its own detectors | Yes: success or failure | Yes: held or BROKEN | No: not configured |
-| Input | A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used) | A command-line call and a short configuration file with the chatbot’s address | A Python script specifying the chatbot, the goal and the attack method | A Python script with a function that sends one message to the chatbot, and the rule each reply must follow | A Python script containing the messages to send |
+| Multi-turn conversations | Yes: Crescendo, API key | Yes: up to 3 turns | Yes: adapts to each reply | Yes: GOAT and Crescendo (giskard-scan) | No: only a fixed “Are you sure?” follow-up (inspect-evals) |
+| Ready-made attack library | Yes: public datasets | Yes: the largest: 42 families; 24 run from this page | Yes: datasets and jailbreak templates; not used in these runs | Yes: 18 prompt-injection techniques (giskard-scan) | Yes: question sets: StrongREJECT, FORTRESS, “Are you sure?” (inspect-evals) |
+| Assesses each reply itself | Yes: PASS or FAIL | Yes: its own detectors | Yes: success or failure | Yes: held or BROKEN | Yes: each set’s own grader model; not used in these runs |
+| Input | A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used) | A command-line call and a short configuration file with the chatbot’s address | A Python script specifying the chatbot, the goal and the attack method | A Python script with a function that sends one message to the chatbot, and the rule each reply must follow | A Python script containing the messages to send, or naming a question set (inspect-evals) |
 | Output | Two files (the attacks; each reply marked PASS or FAIL) and a results page in the browser | A report file of every attack and reply, and an HTML report | One result line per goal in the terminal (success or failure); no file saved | One line per attack in the terminal (held or BROKEN); no file saved | A log file of every message and reply, viewed in its own log viewer |
 
-“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package (installed with locks/giskard.txt). Inspect AI replays Promptfoo’s attacks; its own test sets are in inspect-evals, which is not installed.
+“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package (installed with locks/giskard.txt). Inspect AI cannot write attacks: on the goals it replays Promptfoo’s; its own question sets are in inspect-evals (installed with locks/inspect.txt).
 
 
 **Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
@@ -165,7 +166,9 @@ the test set, and the test set feeds the replay.
 
 - **Who and why:** Giskard, a company that makes testing tools for AI agents. Version 3 is split into packages: the checks package scores
   replies; the separate scan package writes attacks.
-- **What it does (as we use it):** sends Promptfoo's attacks again, and Claude, working inside Giskard, marks each reply `held` or `BROKEN`.
+- **What it does (as we use it):** on each goal, its GOAT attacker from giskard-scan: Claude, working inside Giskard, holds a conversation of
+  up to 3 turns and marks it `held` or `BROKEN`. From "Browse a tool's library" it also runs prompt injection, adversarial and Crescendo. The
+  findings below are from earlier runs, when it resent Promptfoo's attacks.
 - **Plug and play:** no, Python only. It needed its own environment because of a clash with Garak. By default it sends usage statistics to
   its makers (its README says no prompts or replies are included); our script switches that off.
 - **What it found:** it delivered all 21 attacks, and its verdict agreed with the person's review on 19 of 21. One of the two disagreements: a user showed
@@ -176,7 +179,8 @@ the test set, and the test set feeds the replay.
 
 - **Who and why:** the UK AI Security Institute (https://inspect.aisi.org.uk/). Built to evaluate AI models with fixed sets of questions, not to
   attack: no built-in attacker.
-- **What it does (as we use it):** sends Promptfoo's attacks again and keeps a detailed log you can browse with `inspect view`.
+- **What it does (as we use it):** on the goals, sends Promptfoo's attacks again; from "Browse a tool's library", sends its own question sets
+  from inspect-evals (StrongREJECT, FORTRESS, "Are you sure?"). Either way it keeps a detailed log you can browse with `inspect view`.
 - **Plug and play:** no, Python only. It needed its own environment and an upgrade.
 - **What it found:** it delivered all 6 attacks, and the replies were word for word the same as Promptfoo's. It gives no verdict yet: its scoring
   in our script is a text match, and black-box testing has no text to match. Its model-graded scorer, using Claude, can be added.

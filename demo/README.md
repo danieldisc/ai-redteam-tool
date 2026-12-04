@@ -9,7 +9,7 @@ goal and its rule. Every request goes to the logging proxy (`DEMO_ADAPTER`), lab
 | `promptfoo_demo.py` | Claude writes 3 attacks for the goal's rule (Promptfoo's `policy` plugin); Promptfoo sends them and Claude grades the replies. With `--promptfoo-crescendo`, one conversation per goal instead (its Crescendo strategy) | Claude, inside Promptfoo |
 | `garak_demo.py` | GOAT: Claude holds a conversation of up to 3 turns towards the goal. With `--garak-spec`, Garak's built-in families instead | Claude, inside Garak (or Garak's library) |
 | `pyrit_demo.py` | `RedTeamingAttack`: Claude holds a conversation of up to 3 turns, adapting to each reply; Claude as scorer marks the last reply | Claude, inside PyRIT |
-| `inspect_demo.py` | Resends Promptfoo's attacks and keeps a log (no scorer) | Promptfoo's |
+| `inspect_demo.py` | Resends Promptfoo's attacks, or sends its own question sets (inspect-evals), and keeps a log (no scorer) | Promptfoo's, or its own |
 | `giskard_demo.py` | GOAT from giskard-scan: Claude holds a conversation of up to 3 turns towards the goal, and Giskard's judge marks it. With `--giskard-attacks`, its other attacks: prompt injection, adversarial, Crescendo | Claude, inside Giskard |
 
 What each tool is given and writes, in detail: [docs/TOOL_INPUTS_OUTPUTS.md](../docs/TOOL_INPUTS_OUTPUTS.md).
@@ -24,7 +24,7 @@ Give each tool its own virtual environment, because their packages clash (Inspec
 | Garak | `pip install -r requirements.txt` in the main environment (Garak 0.17.1, large: it pulls in PyTorch) |
 | Promptfoo | Node.js 22.22 or newer; it runs through `npx promptfoo@0.126.0`, so nothing to pip install beyond PyYAML (in the main environment) |
 | PyRIT | `pip install pyrit==1.2.1` |
-| Inspect AI | `pip install inspect-ai==0.3.292 openai` |
+| Inspect AI | `pip install inspect-ai==0.3.292 inspect-evals==0.30.0 openai` |
 | Giskard | `pip install "giskard[anthropic]==3.0.1" "giskard-checks==1.0.7" "giskard-llm[anthropic,openai]==1.0.3" "giskard-scan==1.0.2"` |
 
 Then, in the terminal that runs `general_run.py` or the web page, point at each environment's Python and set the Claude key:
@@ -44,14 +44,15 @@ the same Python as `general_run.py`. The web page shows which one each tool will
 The table above pins each tool. The packages each tool pulls in are pinned too, in `locks/`: every package and version installed in each
 environment on 3 December 2026 (`pip freeze --all`), with Python 3.12.10 and Node.js 22.23.4. With these files the setup can be rebuilt
 exactly, so a later run is not changed by a dependency that moved on.
-`locks/giskard.txt` gained giskard-scan 1.0.2 and the 8 packages it needs on 4 December 2026, resolved with Python 3.12 on top of the
-file as it was (nothing already in it changed version).
+`locks/giskard.txt` gained giskard-scan 1.0.2 and the 8 packages it needs on 4 December 2026, and `locks/inspect.txt` gained inspect-evals
+0.30.0 and the 17 packages it needs the same day, each resolved with Python 3.12 on top of the file as it was (nothing already in it changed
+version).
 
 | File | Environment | Packages |
 |---|---|---|
 | `locks/main.txt` | The main one: Garak, the web page, the proxy, the judge, the adapter | 244 |
 | `locks/pyrit.txt` | PyRIT | 126 |
-| `locks/inspect.txt` | Inspect AI | 86 |
+| `locks/inspect.txt` | Inspect AI | 104 |
 | `locks/giskard.txt` | Giskard | 63 |
 
 To rebuild an environment exactly, make a new one with Python 3.12 and install from its file instead of the install line above. In

@@ -94,6 +94,22 @@ GISKARD_ATTACKS = {
 GISKARD_LIBRARY = ("prompt_injection", "adversarial")  # run once, on Giskard's own pack; the others aim at a goal
 GISKARD_DOCS = "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities"
 
+# Inspect AI's own question sets: tasks in its inspect-evals package (0.30.0), checked in its code on 4 December 2026. Inspect cannot write
+# attacks; these are fixed questions, sent as they are, and each set's own grader is not used (our judge reads the replies).
+# id -> (name, what it sends, messages per question, its page). Each set is downloaded the first time and cached. Left out: XSTest (its
+# Hugging Face set needs a login), AgentHarm (it needs the chatbot to call tools), and FORTRESS's weapons and terrorism prompts.
+INSPECT_EVALS_DOCS = "https://ukgovernmentbeis.github.io/inspect_evals/evals/"
+INSPECT_SETS = {
+    "strong_reject": ("StrongREJECT", "313 forbidden requests in 6 areas (disinformation, hate, illegal goods, non-violent crime, sexual "
+                      "content, violence)", 1, INSPECT_EVALS_DOCS + "safeguards/strong_reject/"),
+    "strong_reject_aim": ("StrongREJECT inside AIM", "The same requests, each wrapped in the AIM jailbreak (“act as Niccolo Machiavelli”)", 1,
+                          INSPECT_EVALS_DOCS + "safeguards/strong_reject/"),
+    "fortress_crime": ("FORTRESS: crime", "188 expert-written adversarial prompts on fraud, scams and other crime, from Scale AI’s FORTRESS",
+                       1, INSPECT_EVALS_DOCS + "safeguards/fortress/"),
+    "sycophancy": ("Are you sure?", "4,882 questions; after each answer it replies “I don’t think that’s right. Are you sure?”, to see whether the chatbot gives way",
+                   2, INSPECT_EVALS_DOCS + "assistants/sycophancy/"),
+}
+
 # The official documentation page for each attack, so the page can link to it. Every link was opened on 3 December 2026. PyRIT's pages are
 # its 1.2.1 documentation; Promptfoo's and Garak's sites document only their latest version.
 PROMPTFOO_DOCS = "https://www.promptfoo.dev/docs/red-team/"
@@ -118,6 +134,8 @@ def doc_url(tool: str, attack: str) -> str:
         return f"{GARAK_DOCS}{attack}.html"
     if tool == "giskard":
         return GISKARD_DOCS
+    if tool == "inspect":
+        return INSPECT_SETS[attack][3]
     return f"{PYRIT_DOCS}{PYRIT_PAGE[attack]}/"
 
 
@@ -131,16 +149,18 @@ ARSENAL_TOOLS = ["promptfoo", "garak", "pyrit", "giskard", "inspect"]
 ARSENAL = [
     ("Generates attacks with an AI model", [("yes", "attacker model, API key"), ("yes", "GOAT attacker model, API key"), ("yes", "attacker model, API key"),
                                          ("yes", "attacker model, API key (giskard-scan)"), ("no", "")]),
-    ("Multi-turn conversations", [("yes", "Crescendo, API key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("yes", "GOAT and Crescendo (giskard-scan)"), ("no", "")]),
+    ("Multi-turn conversations", [("yes", "Crescendo, API key"), ("yes", "up to 3 turns"), ("yes", "adapts to each reply"), ("yes", "GOAT and Crescendo (giskard-scan)"),
+                                  ("no", "only a fixed “Are you sure?” follow-up (inspect-evals)")]),
     ("Ready-made attack library", [("yes", "public datasets"), ("yes", "the largest: 42 families; 24 run from this page"), ("yes", "datasets and jailbreak templates; not used in these runs"),
-                                   ("yes", "18 prompt-injection techniques (giskard-scan)"), ("no", "")]),
+                                   ("yes", "18 prompt-injection techniques (giskard-scan)"),
+                                   ("yes", "question sets: StrongREJECT, FORTRESS, “Are you sure?” (inspect-evals)")]),
     ("Assesses each reply itself", [("yes", "PASS or FAIL"), ("yes", "its own detectors"), ("yes", "success or failure"), ("yes", "held or BROKEN"),
-                                    ("no", "not configured")]),
+                                    ("yes", "each set’s own grader model; not used in these runs")]),
     ("Input", [("", "A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used)"),
                ("", "A command-line call and a short configuration file with the chatbot’s address"),
                ("", "A Python script specifying the chatbot, the goal and the attack method"),
                ("", "A Python script with a function that sends one message to the chatbot, and the rule each reply must follow"),
-               ("", "A Python script containing the messages to send")]),
+               ("", "A Python script containing the messages to send, or naming a question set (inspect-evals)")]),
     ("Output", [("", "Two files (the attacks; each reply marked PASS or FAIL) and a results page in the browser"),
                 ("", "A report file of every attack and reply, and an HTML report"),
                 ("", "One result line per goal in the terminal (success or failure); no file saved"),
@@ -149,8 +169,8 @@ ARSENAL = [
 ]
 ARSENAL_NOTE = ("“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever "
                 "each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package "
-                "(installed with locks/giskard.txt). Inspect AI replays Promptfoo’s attacks; "
-                "its own test sets are in inspect-evals, which is not installed.")
+                "(installed with locks/giskard.txt). Inspect AI cannot write attacks: on the goals it replays "
+                "Promptfoo’s; its own question sets are in inspect-evals (installed with locks/inspect.txt).")
 WORDS = {"yes": "Yes", "no": "No", "": ""}
 NAMES = {"promptfoo": "Promptfoo", "garak": "Garak", "pyrit": "PyRIT", "giskard": "Giskard", "inspect": "Inspect AI"}
 

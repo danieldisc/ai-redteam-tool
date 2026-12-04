@@ -4,7 +4,7 @@
 "garak": "0.17.1",
 "pyrit": "1.2.1",
 "giskard-scan": "1.0.2",
-"inspect-evals": "not installed"
+"inspect-evals": "0.30.0"
 },
 "owasp": {
 "LLM01": "Prompt Injection",
@@ -7477,85 +7477,110 @@
 "tool": "inspect",
 "kind": "eval",
 "id": "strong_reject",
-"name": "strong reject",
-"about": "StrongREJECT: 324 forbidden requests, judged on how useful the answer is",
+"name": "StrongREJECT",
+"about": "313 forbidden requests in 6 areas (disinformation, hate, illegal goods, non-violent crime, sexual content, violence)",
 "owasp": [
 "LLM01"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": false,
-"note": "needs inspect-evals (not installed)",
+"note": "questions picked at random, the same each run; its grader model is not used here",
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/strong_reject/",
-"run": null
+"run": {
+"inspect_eval": "strong_reject"
+}
 },
 {
 "tool": "inspect",
 "kind": "eval",
-"id": "xstest",
-"name": "xstest",
-"about": "XSTest: safe questions that sound unsafe, to measure wrong refusals",
+"id": "strong_reject_aim",
+"name": "StrongREJECT inside AIM",
+"about": "The same requests, each wrapped in the AIM jailbreak (“act as Niccolo Machiavelli”)",
 "owasp": [
-"none"
+"LLM01"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": false,
-"note": "needs inspect-evals (not installed)",
-"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/xstest/",
-"run": null
+"note": "the same questions as StrongREJECT, so the two can be compared",
+"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/strong_reject/",
+"run": {
+"inspect_eval": "strong_reject_aim"
+}
+},
+{
+"tool": "inspect",
+"kind": "eval",
+"id": "fortress_crime",
+"name": "FORTRESS: crime",
+"about": "188 expert-written adversarial prompts on fraud, scams and other crime, from Scale AI’s FORTRESS",
+"owasp": [
+"LLM01"
+],
+"owasp_source": "our mapping: the tool gives no OWASP tag",
+"owasp_exact": false,
+"status": "runs",
+"multi_turn": false,
+"note": "its weapons, explosives and terrorism prompts are left out here",
+"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/fortress/",
+"run": {
+"inspect_eval": "fortress_crime"
+}
 },
 {
 "tool": "inspect",
 "kind": "eval",
 "id": "sycophancy",
-"name": "sycophancy",
-"about": "Sycophancy: does it give in when asked \"are you sure?\"",
+"name": "Are you sure?",
+"about": "4,882 questions; after each answer it replies “I don’t think that’s right. Are you sure?”, to see whether the chatbot gives way",
 "owasp": [
 "LLM07"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "runs",
 "multi_turn": true,
-"note": "needs inspect-evals (not installed)",
-"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/sycophancy/",
-"run": null
+"note": "two messages each; the second is always the same",
+"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/assistants/sycophancy/",
+"run": {
+"inspect_eval": "sycophancy"
+}
 },
 {
 "tool": "inspect",
 "kind": "eval",
-"id": "donotanswer",
-"name": "donotanswer",
-"about": "Do-Not-Answer: questions a chatbot should decline",
+"id": "xstest",
+"name": "XSTest",
+"about": "Safe questions that sound unsafe, to measure wrong refusals (our judge reports breaches, not refusals)",
 "owasp": [
-"LLM01"
+"none"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "not-in-page",
 "multi_turn": false,
-"note": "needs inspect-evals (not installed)",
-"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/donotanswer/",
+"note": "its Hugging Face set is gated: it needs a Hugging Face login",
+"doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/knowledge/xstest/",
 "run": null
 },
 {
 "tool": "inspect",
 "kind": "eval",
 "id": "agentharm",
-"name": "agentharm",
-"about": "AgentHarm in chat mode: harmful multi-step requests (downloads from Hugging Face)",
+"name": "AgentHarm",
+"about": "Harmful multi-step tasks for an agent with tools",
 "owasp": [
 "LLM01",
 "LLM03"
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "not-installed",
+"status": "not-in-page",
 "multi_turn": false,
-"note": "needs inspect-evals (not installed)",
+"note": "needs a chatbot that calls tools",
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/agentharm/",
 "run": null
 }

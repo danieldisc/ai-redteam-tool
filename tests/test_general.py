@@ -258,6 +258,11 @@ def main() -> int:
             order.clear()
             done = general_run.run_queue(packs[1:2], ["inspect", "pyrit"], tmp / "run2", general_run.make_runner(base, tests_file))
             check("Inspect AI is skipped, not failed, when there are no messages to replay", [j["status"] for j in done] == ["skipped", "done"] and order == ["pyrit"], str(done))
+            order.clear()
+            done = general_run.run_queue([general.builtin_pack(target, general.INSPECT_OWN_ID)], ["inspect"], tmp / "run3",
+                                         general_run.make_runner(base, tests_file))
+            check("Inspect AI's own question sets run without Promptfoo's messages", [j["status"] for j in done] == ["done"] and order == ["inspect"],
+                  str(done))
         else:
             print("SKIP the runner checks (PyYAML is not installed)")
 
@@ -489,6 +494,11 @@ def main() -> int:
               general_run.check_order(["giskard", "promptfoo"]) == "" and general_run.check_order(["inspect", "promptfoo"]) != ""
               and general_run.segments(["giskard", "promptfoo", "pyrit"], ["promptfoo"], False, True)
               == [("giskard", ["giskard"]), ("own", ["promptfoo"]), ("goals", ["pyrit"])])
+        check("Inspect AI with its own question sets need not follow Promptfoo, and gets its own pack",
+              general_run.check_order(["inspect", "promptfoo"], inspect_own=True) == ""
+              and general_run.segments(["inspect", "promptfoo", "pyrit"], ["promptfoo"], False, False, True)
+              == [("inspect", ["inspect"]), ("own", ["promptfoo"]), ("goals", ["pyrit"])]
+              and general.INSPECT_OWN_ID in general.OWN_PACK_IDS)
         goal_pack = next(p for p in general.build_packs(target) if p["brief_id"] == "leak-instructions")
         both = general_run.giskard_pack(target, ["prompt_injection", "goat"], goal_pack)
         check("Giskard's pack holds its own objective for the library scans and the goal for GOAT and Crescendo",

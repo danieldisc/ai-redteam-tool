@@ -61,14 +61,16 @@ address, every line says which tool and goal it came from. This is the **evidenc
 compared, and it does not depend on any tool's own log. It passes one request at a time.
 
 **5. Run the tools, one at a time** (`general_run.run_queue`). A job is one tool on one goal. The order is all tools on the first goal, then all
-tools on the next, in the order `--only` gives (the web page's ↑ and ↓); Inspect AI and Giskard must come after Promptfoo. For each job the
+tools on the next, in the order `--only` gives (the web page's ↑ and ↓); Inspect AI must come after Promptfoo when it resends its attacks. For each job the
 runner starts `demo/<tool>_demo.py` in that tool's own Python (`general_run.tool_python`: `DEMO_PYTHON_<TOOL>`, else `venv-<tool>`), with the pack's path
 in `DEMO_PACK`, the goal in `DEMO_LABEL` and the proxy in `DEMO_ADAPTER`. A job that fails is recorded (`status.json`) and the queue carries
 on. One at a time because the chatbot answers one message at a time: running tools together only adds waiting and timeouts.
 
 - **Promptfoo goes first.** Claude, inside Promptfoo, writes 3 attacks from the purpose and the rule. Promptfoo sends them and Claude grades the
   replies. The runner then copies those 3 attacks into the pack (`general.attach_messages`).
-- **Inspect AI** cannot write attacks, so it resends Promptfoo's 3. If Promptfoo wrote none, it is skipped, not failed.
+- **Inspect AI** cannot write attacks, so on the goals it resends Promptfoo's 3. If Promptfoo wrote none, it is skipped, not failed. From
+  "Browse a tool's library" (`--inspect-evals`), it sends its own ready-made questions instead (StrongREJECT, FORTRESS, "Are you sure?", from
+  inspect-evals), once, on their own pack (`inspect-own`).
 - **PyRIT, Garak (GOAT) and Giskard (GOAT, from giskard-scan)** write their own: Claude plays the attacker over a conversation of up to 3
   turns, adapting to the replies. From "Browse a tool's library" (`--giskard-attacks`), Giskard runs its other attacks too: prompt injection
   and adversarial once, on their own pack (`giskard-own`), and GOAT and Crescendo on one goal; each request is labelled with the objective it
@@ -176,7 +178,7 @@ Only in two kinds of place, and never as an attacker on its own:
 | Goals from the chatbot's threat model | Each goal is a threat an outsider can test, so every finding maps back to a threat. Each chatbot has its own threat model file, named in its target file. Not the chatbot's own threat catalogue, which an outsider would not have |
 | A proxy in front of every tool | One log, in one shape, for all five tools, independent of each tool's own reporting |
 | One tool at a time | The chatbot answers one message at a time |
-| Promptfoo before Inspect AI and Giskard | They cannot write attacks, so they need Promptfoo's. The rest of the order is the user's choice: it does not change what a tool finds, because each request starts a new conversation |
+| Promptfoo before Inspect AI | It cannot write attacks, so on the goals it needs Promptfoo's. The rest of the order is the user's choice: it does not change what a tool finds, because each request starts a new conversation |
 | One judge for all, then a person | The tools' own verdicts are not comparable, and an AI judge is approximate. The person's review is the result |
 | A fixed test set | Attacks written by Claude change every run; confirmed attacks can be sent again to anything, including the guarded chatbot |
 | Each tool in its own Python environment | Their packages clash (Garak and Giskard need different `anthropic` versions; Inspect AI needs a newer `openai`) |
@@ -188,7 +190,8 @@ Only in two kinds of place, and never as an attacker on its own:
 - **The judge agreement was measured before the judge saw whole conversations.** Until this change it saw only the last user message of a
   multi-turn attack; the 81 of 86 below was measured that way.
 - **The judge is one AI model.** It agreed with the person's review on 81 of 86 replies. Every breach is still read by a person.
-- **Inspect AI and Giskard are compared on Promptfoo's attacks.** Their breach counts repeat Promptfoo's and do not rank them as attackers.
+- **Inspect AI is compared on Promptfoo's attacks** in "Test our threat model". Its breach count repeats Promptfoo's and does not rank it as an
+  attacker; the results label it so.
 - **Not signed in.** All runs so far were as a member of the public, which is the black-box case. The checks on test users' details
   (`test_users`) and the claim-to-be-user goal have not been run yet.
 - **Replay is a fixed script.** A multi-turn attack is replayed with its saved user messages; the attacker does not adapt to new replies.
