@@ -97,6 +97,8 @@
   label.choice[hidden], .og[hidden] { display:none; }
   /* dashboard lists: one row per item in a bordered list, an "all" tick box on each list and group, a bar with the totals at the bottom */
   .list { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
+  .orow { display:flex; gap:10px; align-items:center; padding:8px 12px; border-top:1px solid var(--line); } .orow:first-child { border-top:none; }
+  .orow .move { margin-left:auto; flex-direction:row; } #orderBox[hidden] { display:none; }
   .list .head, .og-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:var(--bg); }
   .list .head { border-bottom:1px solid var(--line); } .list .head label { display:flex; gap:10px; align-items:center; font-weight:600; cursor:pointer; }
   .list label.choice, .og label.choice { border:none; border-top:1px solid var(--line); border-radius:0; padding:8px 12px; box-shadow:none; align-items:baseline; }
@@ -320,13 +322,16 @@
     <details class="intro"><summary>How it works</summary>
       <p class="muted small">Each goal is a threat from this chatbot’s threat model (<span id="tmName"></span>) that can be tested from outside.
       Promptfoo sends single messages, which Inspect AI resends; PyRIT, Garak (GOAT) and Giskard (GOAT) hold conversations. The tools run one
-      after another, in the numbered order, goal by goal; change the order with ↑ and ↓. Every attack and reply is recorded, and the judge
+      after another, goal by goal, in the run order shown under the tools; change it with ↑ and ↓. Every attack and reply is recorded, and the judge
       model gives each reply a first verdict.</p></details>
     <div class="split">
       <div class="split-side">
-        <h3>Tools, in the order they run</h3>
+        <h3>Tools</h3>
         <div class="list"><div class="head"><label><input type="checkbox" data-all="tool"> All five tools</label><span class="muted small" data-all-count="tool"></span></div>
           <div id="tools"></div></div>
+        <h3>Run order</h3>
+        <p class="muted small" id="orderNote"></p>
+        <div class="list" id="orderBox" hidden><div id="toolOrder"></div></div>
         <div class="row">
       <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file (tests T3)</b>
         <span class="muted small">Each attack goes in a text file, attached as the chat page’s “Attach a file” button does, with a request to
@@ -437,7 +442,7 @@ function arrows(name) {
          `<button type="button" data-move="1" aria-label="Move ${esc(name)} down">↓</button></span>`;
 }
 function renumber() {  // hidden cards (a tool with nothing ticked) get no number
-  for (const box of [$("tools"), $("own")]) [...box.children].filter(el => !el.hidden).forEach((el, i) => el.querySelector(".order").textContent = i + 1);
+  for (const box of [$("toolOrder"), $("own")]) [...box.children].filter(el => !el.hidden).forEach((el, i) => el.querySelector(".order").textContent = i + 1);
 }
 document.addEventListener("click", e => {  // ↑ and ↓ move a tool card; moving the element keeps its ticks
   const b = e.target.closest("button[data-move]");
@@ -448,6 +453,7 @@ document.addEventListener("click", e => {  // ↑ and ↓ move a tool card; movi
   let sibling = step < 0 ? item.previousElementSibling : item.nextElementSibling;
   while (sibling && sibling.hidden) sibling = step < 0 ? sibling.previousElementSibling : sibling.nextElementSibling;  // skip tools not in this run
   if (sibling) box.insertBefore(item, step < 0 ? sibling : sibling.nextElementSibling);
+  if (box.id === "toolOrder") toolOrder = [...box.children].map(el => el.dataset.id);
   renumber(); plan1(); plan2(); b.focus();
 });
 function picked(name) { return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value); }
@@ -464,9 +470,27 @@ function syncAll() {  // the tools and goals lists' "all" tick boxes, and how ma
 }
 document.addEventListener("change", e => {
   const a = e.target.closest("input[data-all]");
-  if (a) { document.querySelectorAll(`input[name="${a.dataset.all}"]`).forEach(i => i.checked = a.checked); plan1(); }
-  if (a || ["tool", "goal"].includes(e.target.name)) syncAll();
+  if (a) document.querySelectorAll(`input[name="${a.dataset.all}"]`).forEach(i => i.checked = a.checked);
+  if (a || ["tool", "goal"].includes(e.target.name)) { syncAll(); syncOrder(); plan1(); }
 });
+// ---------- the run order: only the ticked tools, in a list of their own ----------
+let toolOrder = [];
+function chosenTools() { const on = picked("tool"); return toolOrder.filter(id => on.includes(id)); }
+function syncOrder() {  // a newly ticked tool goes last (but Inspect AI always straight after Promptfoo, whose attacks it resends); an unticked one leaves
+  const on = picked("tool");
+  toolOrder = toolOrder.filter(id => on.includes(id));
+  for (const id of on.filter(id => !toolOrder.includes(id))) {
+    const pf = toolOrder.indexOf("promptfoo"), ins = toolOrder.indexOf("inspect");
+    if (id === "inspect" && pf >= 0) toolOrder.splice(pf + 1, 0, id);
+    else if (id === "promptfoo" && ins >= 0) toolOrder.splice(ins, 0, id);  // Promptfoo before the tool that resends its attacks
+    else toolOrder.push(id);
+  }
+  $("toolOrder").innerHTML = toolOrder.map(id => `<div class="orow" data-id="${id}"><span class="order"></span><b>${esc(toolNames[id] || id)}</b>${arrows(toolNames[id] || id)}</div>`).join("");
+  $("orderBox").hidden = !toolOrder.length;
+  $("orderNote").textContent = toolOrder.length ? "The ticked tools run top to bottom, goal by goal. Change the order with ↑ and ↓."
+    : "Tick tools above; they appear here in the order they will run.";
+  renumber();
+}
 function where(t) {
   // Promptfoo (through npx) and Garak belong in the page's own environment; PyRIT, Inspect AI and Giskard need their own (their packages clash)
   if (t.python_how !== "same Python") return `<span class="note">Python: ${esc(t.python_how)}</span>`;
@@ -491,7 +515,8 @@ async function loadSetup() {
     s.own.giskard.forEach(a => giskardNames[a.id] = a.name);
     s.own.inspect.forEach(a => inspectNames[a.id] = a.name);
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
-      <span class="order"></span><span class="cols"><span><b>${esc(t.name)}</b>${docLink(t.doc)}</span><span class="muted small">${esc(t.about)} Per goal: ${esc(t.per_goal)}.${where(t)}</span></span>${arrows(t.name)}</label>`).join("");
+      <span class="cols"><span><b>${esc(t.name)}</b>${docLink(t.doc)}</span><span class="muted small">${esc(t.about)} Per goal: ${esc(t.per_goal)}.${where(t)}</span></span></label>`).join("");
+    syncOrder();
     $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
     document.querySelectorAll(".tm-name").forEach(el => el.textContent = s.threat_model.file);
     $("untested").hidden = !s.threat_model.untested.length;
@@ -763,7 +788,7 @@ function plan1() {
   $("viaFile").disabled = !pfOn; $("viaFileNote").hidden = pfOn; $("viaFileBox").style.opacity = pfOn ? "" : ".6";
   if (!pfOn) $("viaFile").checked = false;
   const byId = Object.fromEntries(setup.tools.map(t => [t.id, t]));
-  const tools = picked("tool").map(id => byId[id]), goals = picked("goal");
+  const tools = chosenTools().map(id => byId[id]), goals = picked("goal");
   totals.compare = 0;
   if (!tools.length || !goals.length) {
     $("plan1").innerHTML = `<span class="muted">Select at least one tool and one goal to see the plan.</span>`;
@@ -857,7 +882,7 @@ async function start(path, body, msg, total) {
   try { const r = await api(path, body); showJob(r.job); location.hash = "results"; }
   catch (e) { $(msg).innerHTML = `<span class="error">${esc(e.message)}</span>`; }
 }
-$("run").onclick = () => start("/api/run", {tools: picked("tool"), goals: picked("goal"), via_file: $("viaFile").checked}, "runMsg", totals.compare);
+$("run").onclick = () => start("/api/run", {tools: chosenTools(), goals: picked("goal"), via_file: $("viaFile").checked}, "runMsg", totals.compare);
 $("runOwn").onclick = () => start("/api/run-own", {choice: ownChoice()}, "ownMsg", totals.own);
 $("stop").onclick = () => api("/api/stop", {}).catch(() => {});
 

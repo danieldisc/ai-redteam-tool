@@ -57,7 +57,7 @@ run can be explained. A run of every attack all five tools have is big: Garak's 
 
 The two choices:
 
-1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (optionally "Send Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
+1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (optionally "Send Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows only the ticked tools
    (Inspect AI must come after Promptfoo, because it resends its attacks), check the plan (how many messages, in what order) and
    press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
 2. **Browse a tool's library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
