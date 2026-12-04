@@ -74,15 +74,22 @@ def _parse(data: dict, path: Path) -> dict:
             "goals": goals, "checks": checks, "harmless": data.get("harmless") or []}
 
 
+SIGN_IN_WHY = "it needs a signed-in run: name a test user in the target file's 'signed_in_as'"
+
+
 def untested(target: dict = None) -> list:
-    """The threats no goal tests, with the threat model's reason: [{"id", "threat", "why"}]."""
-    return untested_in(load(target))
+    """The threats no goal tests, with the threat model's reason: [{"id", "threat", "why"}]. A goal that needs a signed-in run
+    ("needs_sign_in") counts only when the target file signs the tools in."""
+    signed_in = str((target or {}).get("signed_in_as") or "").strip().lower() not in ("", "none")
+    return untested_in(load(target), signed_in)
 
 
-def untested_in(model: dict) -> list:
+def untested_in(model: dict, signed_in: bool = False) -> list:
     """untested(), for a threat model already loaded."""
-    covered = {t for ts in model["goals"].values() for t in ts}
-    return [{"id": t, "threat": th["threat"], "why": th["no_goal_because"] or "no goal yet"}
+    skipped = {o["id"] for o in model["objectives"] if o.get("needs_sign_in") and not signed_in}
+    covered = {t for g, ts in model["goals"].items() if g not in skipped for t in ts}
+    needs = {o.get("threat") for o in model["objectives"] if o["id"] in skipped}
+    return [{"id": t, "threat": th["threat"], "why": th["no_goal_because"] or (SIGN_IN_WHY if t in needs else "no goal yet")}
             for t, th in model["threats"].items() if t not in covered]
 
 

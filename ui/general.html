@@ -352,6 +352,8 @@ async function loadSetup() {
     $("status").innerHTML =
       `<span class="pill ${s.chatbot_up ? "ok" : "no"}">Chatbot: ${s.chatbot_up ? "reachable" : "not reachable"}</span>` +
       s.models.map(m => `<span class="pill ${m.ok ? "ok" : "no"}" title="${esc(m.problem || "ready")}">${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}</span>`).join("") +
+      `<span class="pill grey" title="The target file's signed_in_as">${s.target.signed_in_as ? `Tools signed in as ${esc(s.target.signed_in_as)}` : "Tools not signed in"}</span>` +
+      (s.target.other_user ? `<span class="pill grey" title="The target file's other_user: the tools get what an outsider could know; the private details are only used to spot a leak">Other user: ${esc(s.target.other_user.known.join(", "))}, ${s.target.other_user.private} private detail${s.target.other_user.private === 1 ? "" : "s"} kept from the tools</span>` : "") +
       [...new Set(s.models.filter(m => !m.ok).map(m => m.problem))].map(p => `<span class="muted small">${esc(p)}. Fix it, then start this page again from that terminal.</span>`).join("");
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
@@ -780,7 +782,8 @@ async function showResults(run) {
     : `<h3>Findings</h3><p class="muted">No FAIL or POTENTIAL in this run.</p>`;
   const sent = r.tools.reduce((n, t) => n + t.sent, 0);
   const counts = L.map(l => `<span class="pill ${LABEL_CLASS[l]}">${total(l)} ${l}</span>`).join(" ");
-  const summary = !r.judged ? "" : `<p class="summary">Findings: ${fails.length} FAIL, ${maybes.length} POTENTIAL, from ${sent} messages sent.</p><p>${counts}</p>`;
+  const signedIn = r.signed_in_as.length ? ` Signed in as ${esc(r.signed_in_as.join(", "))}, as the chatbot’s adapter recorded.` : "";
+  const summary = !r.judged ? "" : `<p class="summary">Findings: ${fails.length} FAIL, ${maybes.length} POTENTIAL, from ${sent} messages sent.${signedIn}</p><p>${counts}</p>`;
   const sheet = r.judged ? `<p><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download the review sheet (CSV)</a>
     <span class="muted small">Open it in Excel, write breach, ok or not tested in the your_verdict column, and save it as CSV. Your verdict turns
     a row into FAIL, PASS or INCONCLUSIVE.</span></p>

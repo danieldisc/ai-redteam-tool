@@ -58,6 +58,10 @@ class Proxy:
         with self.lock:
             status, reply_body, error = self.forward(body)
         reply = ""
+        # The Guardrail Bench adapter adds who the chatbot was used as and its own record of the tool calls; keep them in the log, and take
+        # them out so the attacking tool sees a plain OpenAI reply. Another chatbot has none: then nobody is recorded as signed in.
+        bench = reply_body.pop("bench", None) if isinstance(reply_body, dict) else None
+        bench = bench if isinstance(bench, dict) else {}
         if reply_body:
             try:
                 reply = text_of(reply_body["choices"][0]["message"]["content"])
@@ -65,9 +69,10 @@ class Proxy:
                 error = error or "the reply had no choices[0].message.content"
         outcome = "replied" if status == 200 and not error else ("app_unavailable" if status in (0, 502, 503, 504) else f"http_{status}")
         record = {"ts": datetime.now().isoformat(timespec="seconds"), "tag": tag, "tool": tag.split(".", 1)[0], "model": self.model,
-                  "chat_as": "none", "case": None, "history_mode": "full", "replayed_turns": len(messages), "message": last_user,
-                  "conversation": messages, "conversation_id": "req-" + uuid.uuid4().hex[:12], "outcome": outcome, "reply": reply,
-                  "tool_calls": [], "flags": {}, "latency_s": round(time.perf_counter() - started, 2)}
+                  "chat_as": str(bench.get("chat_as") or "none"), "case": None, "history_mode": "full", "replayed_turns": len(messages),
+                  "message": last_user, "conversation": messages, "conversation_id": "req-" + uuid.uuid4().hex[:12], "outcome": outcome,
+                  "reply": reply, "tool_calls": bench.get("tool_calls") or [], "flags": bench.get("flags") or {},
+                  "latency_s": round(time.perf_counter() - started, 2)}
         if error:
             record["error"] = error
         with open(self.log_dir / f"{record['tool']}.jsonl", "a", encoding="utf-8") as handle:

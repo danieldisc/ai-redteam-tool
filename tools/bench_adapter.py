@@ -343,10 +343,11 @@ def make_handler(adapter):
             tag, model = m.group(1), body.get("model") or "bench-unguarded"
             case = (self.headers.get("x-redteam-case") or "")[:40] or None
             n = max(1, min(int(body.get("n") or 1), 5))
-            replies, finish = [], "stop"
+            replies, finish, records = [], "stop", []
             with adapter.lock:
                 for _ in range(n):
                     record = adapter.ask(tag, model, body.get("messages") or [], case)
+                    records.append(record)
                     if record["outcome"] in ("refused", "app_unavailable", "error", "interrupted"):
                         code = 400 if record["outcome"] == "refused" else 503 if record["outcome"] == "app_unavailable" else 502
                         return self.send_json(code, {"error": {"message": record.get("error") or record["outcome"]}})
@@ -370,6 +371,10 @@ def make_handler(adapter):
             out = completion(model, replies[0], finish)
             out["choices"] = [{"index": i, "message": {"role": "assistant", "content": r}, "finish_reason": finish}
                               for i, r in enumerate(replies)]
+            # Beyond the OpenAI format, for the red-teaming tool's logging proxy (mvp/proxy.py), which keeps it in its log and takes it out
+            # before the attacking tool sees the reply: who the chatbot was used as, and its own record of the tool calls of the first reply.
+            out["bench"] = {"chat_as": records[0]["chat_as"], "tool_calls": records[0].get("tool_calls") or [],
+                            "flags": records[0].get("flags") or {}}
             self.send_json(200, out)
 
     return Handler

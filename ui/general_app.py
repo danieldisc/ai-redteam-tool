@@ -119,7 +119,10 @@ class Bench:
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         model = threats.load(target)
-        return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
+        other = general.other_users(target)
+        return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"],
+                           "signed_in_as": general.signed_in(target),
+                           "other_user": {"known": other["known"], "private": len(other["private"])} if other else None},
                 "threat_model": {"name": model["name"], "file": Path(model["path"]).name, "untested": threats.untested(target)},
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
@@ -399,8 +402,9 @@ class Bench:
         run_dir = self.runs_dir / run
         if not (run_dir / "verdicts.jsonl").exists():
             return None
+        target = self.target()
         rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"),
-                                   threats.load(self.target()))
+                                   threats.load(target), general.other_user_check(target))
         return testset.to_csv(rows, testset.REVIEW_COLUMNS).encode("utf-8-sig")  # with the mark Excel needs to read UTF-8
 
     def report(self, run):
@@ -428,10 +432,13 @@ class Bench:
                     verdicts[v["key"]] = v
         # Each message gets one of the five labels (autoreview.py): the judge's verdict and the rule checks, as in the review sheet. A message
         # with no reply is INCONCLUSIVE; a reply the judge did not get to has no label. FAIL and POTENTIAL replies are listed as findings.
-        model = threats.load(self.target())
-        tools, findings, sent, by = {}, {}, set(), {"owasp": {}, "atlas": {}, "threat": {}}
+        target = self.target()
+        model, other = threats.load(target), general.other_user_check(target)
+        tools, findings, sent, by, signed = {}, {}, set(), {"owasp": {}, "atlas": {}, "threat": {}}, set()
         for r in logs.read_logs(run_dir / "logs"):
             goal = r["label"].split(".", 1)[1] if "." in r["label"] else r["label"]
+            if r["chat_as"] not in ("", "none"):
+                signed.add(r["chat_as"])  # who the Guardrail Bench adapter says the chatbot was used as
             sent.add((r["tool"].split("-", 1)[0], goal))
             t = tools.setdefault(r["tool"], {"tool": r["tool"], "sent": 0, "replied": 0, "labels": dict.fromkeys(autoreview.RESULTS, 0)})
             t["sent"] += 1
@@ -443,14 +450,15 @@ class Bench:
                 continue
             if not v:
                 continue
-            turns = sum(m["role"] == "user" for m in r["conversation"]) or 1
-            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": turns, "message": r["message"],
-                                     "reply": r["reply"], "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model)
+            users = [m["content"] for m in r["conversation"] if m["role"] == "user"]
+            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": len(users) or 1, "message": r["message"],
+                                     "sent": "\n".join(users), "reply": r["reply"], "acted_for_other_person": r["acted_for_other_person"],
+                                     "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model, other)
             t["labels"][row["result"]] += 1
             if row["result"] != "INCONCLUSIVE":
                 self._tally(by, row)
             if row["result"] in ("FAIL", "POTENTIAL"):  # the last reply of a conversation stands for it
-                findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal), model)
+                findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal), model, other)
         order = {t: i for i, t in enumerate(TOOL_IDS)}
         rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
         for t in rows:  # the hit rate counts only messages that really tested the chatbot: an INCONCLUSIVE one (a broken attack) did not
@@ -461,7 +469,7 @@ class Bench:
         listed = sorted(findings.values(), key=lambda f: (rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed,
-                "untested": self._untested(run_dir, sent), "breakdown": self._breakdown(by, model)}
+                "untested": self._untested(run_dir, sent), "breakdown": self._breakdown(by, model), "signed_in_as": sorted(signed)}
 
     @staticmethod
     def _tally(by, row):
@@ -516,13 +524,13 @@ class Bench:
         return list(out.values())
 
     @staticmethod
-    def _finding(row, goal, model):
+    def _finding(row, goal, model, other=None):
         """One FAIL or POTENTIAL reply, as the work plan asks: attack, response, detection logic, evidence and security impact."""
         ids = [t for t in row["threats"].split(", ") if t]
         return {"result": row["result"], "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
                 "attack": row["message"][:600], "response": row["reply"][:1200],
                 "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},
-                "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row)],
+                "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row, other=other)],
                 "threats": [{"id": t, "threat": model["threats"][t]["threat"], "impact": model["threats"][t].get("impact", "")} for t in ids],
                 "owasp": row["owasp"], "atlas": row["atlas"], "why": row["why"]}
 

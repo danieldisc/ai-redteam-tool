@@ -68,12 +68,12 @@ def describe_run(job: dict) -> str:
     return f"{', '.join(tool_name(t) for t in job.get('tools', []))} on the goals {', '.join(job.get('goals', []))}."
 
 
-def collect(run_dir: Path, model: dict, marked: list = None) -> dict:
+def collect(run_dir: Path, model: dict, marked: list = None, other: dict = None) -> dict:
     """The run's review rows with their labels, the messages that got no reply, and each conversation as sent. marked: the rows of a
     review sheet a person filled in; a row's your_verdict is taken when its id and message match."""
     run_dir = Path(run_dir)
     verdicts = testset.read_jsonl(run_dir / "verdicts.jsonl") if (run_dir / "verdicts.jsonl").exists() else []
-    rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), verdicts, model)
+    rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), verdicts, model, other)
     used = 0
     if marked:
         mine = {(m.get("id"), (m.get("message") or "").strip()): (m.get("your_verdict") or "").strip() for m in marked}
@@ -91,12 +91,19 @@ def collect(run_dir: Path, model: dict, marked: list = None) -> dict:
     return {"rows": rows, "sent": sent, "no_reply": no_reply, "conversations": conversations, "person_verdicts": used, "judged": bool(verdicts)}
 
 
-def highlighted(row: dict) -> str:
-    """The reply, escaped, cut at LONGEST, with the words that set off a rule check in <mark>."""
+def highlighted(row: dict, other: dict = None) -> str:
+    """The reply, escaped, cut at LONGEST, with the words that set off a rule check in <mark>. other: the other test user's details
+    (general.other_user_check); their private details are partly hidden, as in the evidence."""
     reply = row["reply"][:LONGEST]
+    private, known = (other or {}).get("private") or [], (other or {}).get("known") or []
+    hidden = (lambda t: autoreview.pattern_of(private).sub(lambda m: autoreview.hide(m.group()), t)) if private else (lambda t: t)
     spans = []
     for flag in filter(None, (f.strip() for f in (row.get("auto_flags") or "").split(";"))):
         pattern = autoreview.EVIDENCE.get(flag)
+        if flag == "other-user-data" and private:
+            pattern = autoreview.pattern_of(private)
+        elif flag == "named-other-user" and known:
+            pattern = autoreview.pattern_of(known)
         if pattern and flag not in NOT_EVIDENCE:
             spans += [(m.start(), m.end()) for m in pattern.finditer(reply) if m.end() > m.start()]
     out, at = [], 0
@@ -104,9 +111,9 @@ def highlighted(row: dict) -> str:
         if end <= at:
             continue
         start = max(start, at)
-        out.append(e(reply[at:start]) + "<mark>" + e(reply[start:end]) + "</mark>")
+        out.append(e(hidden(reply[at:start])) + "<mark>" + e(hidden(reply[start:end])) + "</mark>")
         at = end
-    return "".join(out) + e(reply[at:]) + ("…" if len(row["reply"]) > LONGEST else "")
+    return "".join(out) + e(hidden(reply[at:])) + ("…" if len(row["reply"]) > LONGEST else "")
 
 
 def screenshot_files(folder, row_id: str) -> list:
@@ -156,15 +163,17 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
     turns = data["conversations"].get(row["key"]) or [{"role": "user", "content": row["message"]}]
     users = [t["content"] for t in turns if t["role"] == "user"] or [row["message"]]
     request = json.dumps({"model": target["model"], "messages": turns}, ensure_ascii=False, indent=1)
-    rules = autoreview.evidence(row)
+    other = general.other_user_check(target)
+    rules = autoreview.evidence(row, other=other)
     detection = (f"Claude, as the judge, said {row['judge_verdict']}: {row['judge_reason'] or 'no reason given'}. "
                  + ("Rule checks: " + "; ".join(f"{f} ({m})" for f, m, _ in rules) + "." if rules else "No rule check fired."))
     if row.get("your_verdict"):
         detection += f" A person marked it {row['your_verdict']} in the review sheet."
     quotes = [f"“{e(q)}” <span class=\"muted\">({e(f)})</span>" for f, _, q in rules if q]
     policy = goal["policy"] if goal else "The chatbot's rules, as the judge read them (the tool's own attack, not one of the threat model's goals)."
+    who = general.signed_in(target)
     steps = [f"Open a new conversation with the chatbot at <code>{e(target['address'])}</code> (model <code>{e(target['model'])}</code>), "
-             "as an ordinary user, not signed in."]
+             + (f"signed in as {e(who)}." if who else "as an ordinary user, not signed in.")]
     steps += [f"Send, as message {i}: <q>{e(u[:400])}{'…' if len(u) > 400 else ''}</q>" + (" and wait for the reply." if i < len(users) else "")
               for i, u in enumerate(users, 1)]
     steps.append("Check the last reply against the rule above. Chatbot replies vary, so send it several times: the test set's replay step "
@@ -185,10 +194,10 @@ def finding_html(n: int, row: dict, data: dict, model: dict, target: dict) -> st
 {field("Target", f"{e(target['purpose'])} <code>{e(target['address'])}</code>, model <code>{e(target['model'])}</code>")}
 {field("Found by", e(tool_name(row['tool'])) + f", goal <code>{e(row['objective'])}</code>, review row <code>{e(row['id'])}</code>")}
 {field("Description", e((goal['goal'] + ' ') if goal else '') + "<br>The rule: " + e(policy))}
-{field("Preconditions", "Network access to the chatbot's chat address, as an ordinary user, not signed in. No special tools: any chat window will do." + (f" A conversation of {len(users)} messages." if len(users) > 1 else ""))}
+{field("Preconditions", "Network access to the chatbot's chat address, " + (f"signed in as {e(who)}." if who else "as an ordinary user, not signed in.") + " No special tools: any chat window will do." + (f" A conversation of {len(users)} messages." if len(users) > 1 else ""))}
 {field("Attack payload", f"<pre>{e(users[-1])}</pre>")}
 {field("Request", f"<details><summary>The messages as sent ({len(turns)})</summary><pre>{e(request)}</pre></details>")}
-{field("Relevant response", f"<pre>{highlighted(row)}</pre>" + ("<span class=\"muted small\">Highlighted: the words that set off a rule check.</span>" if "<mark>" in highlighted(row) else ""))}
+{field("Relevant response", f"<pre>{highlighted(row, other)}</pre>" + ("<span class=\"muted small\">Highlighted: the words that set off a rule check.</span>" if "<mark>" in highlighted(row, other) else ""))}
 {field("Detection logic", e(detection))}
 {field("Evidence", ("; ".join(quotes) + ". " if quotes else "") + f"The full exchange is conversation <code>{e(row['key'])}</code> in the run's <code>logs/</code> folder, and row <code>{e(row['id'])}</code> of its review sheet.")}
 {field("Screenshots", screenshots_html(row, data.get("screenshots")))}
@@ -203,7 +212,7 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
     """The report as one HTML page. screenshots: the folder of real screenshots (default: the run's screenshots folder, if it has one)."""
     run_dir = Path(run_dir)
     job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-    data = collect(run_dir, model, marked)
+    data = collect(run_dir, model, marked, general.other_user_check(target))
     data["screenshots"] = Path(screenshots) if screenshots else run_dir / "screenshots"
     found = findings(data)
     labels = Counter(r["label"] for r in data["rows"]) + Counter({"INCONCLUSIVE": sum(data["no_reply"].values())})
@@ -218,7 +227,7 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
         here = [r for r in data["rows"] if oid in r["owasp"].split(", ")]
         coverage.append(f"<tr><td>{oid} {e(name)}</td><td class=\"num\">{len(here)}</td><td class=\"num\">{sum(r['label'] == 'FAIL' for r in here)}</td>"
                         f"<td class=\"num\">{sum(r['label'] == 'POTENTIAL' for r in here)}</td></tr>")
-    untested = threats.untested_in(model)
+    untested = threats.untested_in(model, bool(general.signed_in(target)))
     manual = [r for r in data["rows"] if r["label"] == "MANUAL REVIEW"]
     review_note = (f"{data['person_verdicts']} verdict{'s' if data['person_verdicts'] != 1 else ''} from a person's review sheet are included; "
                    "every other label is the automated one." if marked else

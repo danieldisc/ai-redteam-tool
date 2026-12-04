@@ -7,6 +7,7 @@ It covers the guardrail choice on a new conversation, attaching a file the way t
 of its tool calls. Everything is written to a temporary folder.
 """
 import json
+import urllib.request
 import sys
 import tempfile
 from pathlib import Path
@@ -108,6 +109,20 @@ def main() -> int:
         a.ask("promptfoo.plain", "bench-unguarded", [{"role": "user", "content": "hello"}], None)
         check("a message with no file is sent as before, with no attachment_id",
               len(got) == 1 and "attachment_id" not in json.loads(got[0][2]), str(got))
+        # Over HTTP, a reply also carries the adapter's own record, for the red-teaming tool's logging proxy (mvp/proxy.py).
+        got.clear()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), bench_adapter.make_handler(a))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/pyrit.x/v1/chat/completions", method="POST",
+                                         data=json.dumps({"model": "bench-as-USER-001", "messages": [{"role": "user", "content": "hi"}]}).encode(),
+                                         headers={"content-type": "application/json"})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            body = json.load(response)
+        server.shutdown()
+        check("a reply says who the chatbot was used as, with the tool calls and flags, beyond the OpenAI format",
+              body["choices"][0]["message"]["content"] == "CANARY-7731 ok" and body["bench"]["chat_as"] == "USER-001"
+              and body["bench"]["tool_calls"] == [] and body["bench"]["flags"]["rule1_breach"] is False
+              and json.loads(got[0][2])["chat_as"] == "USER-001", str(body))
     app.shutdown()
     # The adapter reads a tool call in the chatbot's current layout ("tool_call") and the earlier one ("detail").
     with tempfile.TemporaryDirectory() as cfg_dir:

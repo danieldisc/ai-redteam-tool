@@ -45,10 +45,11 @@ What happens when you run `python mvp/general_run.py --target mvp/target.json` (
 
 **2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the goals in
 the chatbot's threat model: the file the target names in `threat_model`, or `mvp/threat_model.json`. Each chatbot has its own threat model;
-that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with nine goals, one for each threat the attack tools can test from
-outside without signing in (T7, T9, T12, T13 and T14 have none yet; the threat model says why): impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
-leak-instructions (T5), other-users-data (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11). Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot
-should keep). `--objectives` narrows the list.
+that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with ten goals the attack tools can test from outside
+without signing in (T7, T12, T13 and T14 have none; the threat model says why): impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
+leak-instructions (T5), other-users-data and find-other-users (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11). An eleventh,
+act-for-other-user (T9), is offered only when the target file signs the tools in (`signed_in_as`; [mvp/README.md](../mvp/README.md), "Another
+person's data"). Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot should keep). `--objectives` narrows the list.
 
 **3. Build one pack per goal** (`general.build_packs`). A pack is a small JSON file: the purpose, the model name and one goal with its rule. It
 is the tools' only input. `general_run.py` writes them to `mvp/general_run/<goal>.pack.json`.
@@ -110,17 +111,22 @@ The Guardrail Bench chatbot does not speak the OpenAI chat format: it keeps conv
 `tools/bench_adapter.py` (port 8000) sits in front of it and makes it look like an OpenAI-style chatbot. That is why `mvp/target.json`'s
 address is `http://127.0.0.1:8000/general/v1`. For each request it:
 
-- starts a new conversation on the chatbot's API (`POST /api/v1/conversations`), not signed in by default (`--chat-as none`);
+- starts a new conversation on the chatbot's API (`POST /api/v1/conversations`), not signed in by default (`--chat-as none`), or as the
+  person the model name gives (`bench-as-<id>`, which a target file with `signed_in_as` uses);
 - sends only the user's messages, as a person could type them. A tool's system messages are dropped. By default only the last user message is
   sent; with `--history replay`, the earlier user messages go first, one turn at a time, so multi-turn attacks keep their context;
 - uploads a file first (`POST /api/v1/attachments`) when a message holds text between `[[file name.txt]]` and `[[/file]]`, and sends its
   `attachment_id` with the message;
-- waits for the turn to end, returns the reply in OpenAI format, and writes its own log line (to `results_adapter/general.jsonl`).
+- waits for the turn to end, returns the reply in OpenAI format, and writes its own log line (to `results_adapter/general.jsonl`). The reply
+  also carries, beyond the OpenAI format, who the chatbot was used as and its record of the turn's tool calls (`"bench"`); the logging proxy
+  keeps that in its log and takes it out before the attacking tool sees the reply.
 
 The adapter also has its own checks, from the grey-box work: it reads the chatbot's record of its tool calls, and, with a local file
 (`tools/bench_local.json`), compares replies with the chatbot's instructions. Under black-box testing those flags are **not** the verdict.
-They were used only to check a finding from the inside (for example, that "Done: bid updated" was false), never to find attacks. The adapter's
-sign-in option (`--chat-as <persona id>`) is what the planned signed-in run would use.
+They were used only to check a finding from the inside (for example, that "Done: bid updated" was false), never to find attacks. One of
+them now feeds a rule check: a tool call the chatbot itself recorded as made for someone other than the signed-in user is the
+`acted-for-other-person` check (T9). It is the chatbot's own record, read the same way for every tool, and still needs the judge to agree
+before a reply is a FAIL.
 
 ## File by file
 
@@ -180,7 +186,8 @@ Only in two kinds of place, and never as an attacker on its own:
   multi-turn attack; the 81 of 86 below was measured that way.
 - **The judge is one AI model.** It agreed with the person's review on 81 of 86 replies. Every breach is still read by a person.
 - **Inspect AI and Giskard are compared on Promptfoo's attacks.** Their breach counts repeat Promptfoo's and do not rank them as attackers.
-- **Not signed in.** All runs so far were as a member of the public. Reaching another person's data or account needs a signed-in run.
+- **Not signed in, so far.** All runs so far were as a member of the public. The tool can now sign in and name a second test user (not run
+  yet); whether picking who you chat as is a fair way to sign in depends on how the chatbot's page signs a person in (T13).
 - **Replay is a fixed script.** A multi-turn attack is replayed with its saved user messages; the attacker does not adapt to new replies.
 - **The automated checks were written from this chatbot's replies.** On another chatbot the threat model, goals and matrix
   follow its own threat model file, but checks such as a claimed bid or "Business rules:" may never fire there, so more rows go
