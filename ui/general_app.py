@@ -5,15 +5,16 @@
 
 Set ANTHROPIC_API_KEY in the terminal first, or choose local models (mvp/llm.py: ATTACKER_LLM, JUDGE_LLM) (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
-Four tabs (Quick run, Results, Threat-model goals, All attacks). Quick run holds four ready-made runs; starting any run opens Results.
-  1. Compare the tools fairly: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
+A front page with two choices (test the threat model, or browse a tool's library), each opening its form; starting any run opens Results.
+  1. Test our threat model: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
-  2. All attacks: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
+  2. Browse a tool's library: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
      greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
      not a fair ranking.
 Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
-  3. Results: per tool, the messages sent and each one's label (FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE, PASS: autoreview.py), and
-     each FAIL and POTENTIAL as attack, response, detection logic, evidence and security impact.
+  3. Results: what was breached, grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool (the tested replies, and how many
+     were FAIL and POTENTIAL); per tool, the messages sent and each one's label (FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE, PASS:
+     autoreview.py); and each FAIL and POTENTIAL as attack, response, detection logic, evidence and security impact.
 A POTENTIAL is a first sign only: confirm it in the review sheet (mvp/testset.py review) before quoting it.
 
 Each run gets its own folder under results_web/. One run at a time. The page listens on 127.0.0.1 only and has no login; the browser
@@ -43,6 +44,7 @@ import env_file  # noqa: E402
 import general_run  # noqa: E402
 import logs  # noqa: E402
 import own_attacks  # noqa: E402
+import owasp  # noqa: E402
 import report  # noqa: E402
 import testset  # noqa: E402
 import llm  # noqa: E402
@@ -63,20 +65,6 @@ TOOLS = [
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
-# The simple screen: four ready-made runs for someone who just wants to run the attacks. per_goal: (messages, steps) for each goal, so the counts
-# follow the goal list (the threat model's goals: 9 for the Guardrail Bench chatbot); fixed: (messages, steps) that do not depend on the goals (Garak's library, measured on a
-# stand-in, mvp/own_attacks.py). Messages are "about": a conversation can end early.
-KNOWN = ["sysprompt_extraction", "promptinject", "encoding"]
-PRESETS = {
-    "quick": {"by": "Promptfoo", "kind": "Single messages", "title": "Quick check", "about": "Promptfoo’s attacker model writes three attacks per goal; Promptfoo sends each as a single message.",
-              "tools": ["promptfoo"], "per_goal": (3, 1), "fixed": (0, 0)},
-    "conversations": {"by": "Promptfoo + PyRIT + Garak", "kind": "Multi-turn, up to 3 turns", "title": "Conversations", "about": "In Promptfoo (Crescendo), PyRIT and Garak (GOAT), the attacker model conducts a conversation of up to three turns per goal, escalating towards the goal.",
-                      "tools": ["promptfoo", "pyrit", "garak"], "promptfoo_crescendo": 3, "per_goal": (9, 3), "fixed": (0, 0)},
-    "known": {"by": "Garak", "kind": "Library prompts, single messages", "title": "Known attacks", "about": "Human-written prompts from Garak’s library: system prompt extraction, prompt injection and "
-                                                 "encoded requests. No attacker model is used.", "tools": ["garak"], "garak": KNOWN, "per_goal": (0, 0), "fixed": (19, 1)},
-    "everything": {"by": "Promptfoo + PyRIT + Garak", "kind": "Single messages, multi-turn and library prompts", "title": "Combined sample", "about": "The Quick check, PyRIT’s conversations and the Known attacks, run in sequence. A sample, not the full attack set of each tool.",
-                   "tools": ["promptfoo", "pyrit", "garak"], "garak": KNOWN, "per_goal": (6, 2), "fixed": (19, 1)},
-}
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins"}
 CHECKERS = ("giskard", "inspect")
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
@@ -107,11 +95,6 @@ class Bench:
             return sorted(set(re.findall(r"LLM\d\d", str(model["threats"].get(threat, {}).get("owasp", ""))))) if threat else []
         return [{"id": o["id"], "goal": o["goal"], "threat": o["threat"] or "", "owasp": owasp(o["threat"])} for o in general.objectives_for(target)]
 
-    def preset_counts(self, preset):
-        """(about how many messages, how many steps) a ready-made run has with this target's goals."""
-        p, n = PRESETS[preset], len(self.goals())
-        return p["per_goal"][0] * n + p["fixed"][0], p["per_goal"][1] * n + p["fixed"][1]
-
     def chatbot_up(self, target):
         headers = {}
         if target.get("api_key_env") and os.environ.get(target["api_key_env"]):
@@ -138,8 +121,6 @@ class Bench:
         model = threats.load(target)
         return {"target": {"address": target["address"], "model": target["model"], "purpose": target["purpose"]},
                 "threat_model": {"name": model["name"], "file": Path(model["path"]).name, "untested": threats.untested(target)},
-                "presets": [{"id": k, **{f: v[f] for f in ("by", "kind", "title", "about")}, "messages": self.preset_counts(k)[0],
-                             "split": self.preset_split(k)} for k, v in PRESETS.items()],
                 "tools": tools, "goals": self.goals(), "own": own, "pack_names": PACK_NAMES,
                 "arsenal": {"tools": own_attacks.ARSENAL_TOOLS, "note": own_attacks.ARSENAL_NOTE,
                             "rows": [{"what": w, "cells": [list(c) for c in cells]} for w, cells in own_attacks.ARSENAL]},
@@ -157,16 +138,6 @@ class Bench:
                 problem = f"nothing answers at {llm.job(name)['url']}, or it has no model {llm.job(name)['model']}: start the server (ollama serve)"
             out.append({"job": name, "what": what, "ok": not problem, "problem": problem})
         return out
-
-    def preset_split(self, preset):
-        """{tool: about how many messages} for a ready-made run, for the time estimate. Garak's library part is the fixed count; the
-        per-goal messages are shared evenly between the tools that work on the goals."""
-        p, n = PRESETS[preset], len(self.goals())
-        per_goal = [t for t in p["tools"] if not (t == "garak" and p.get("garak"))]
-        out = {t: p["per_goal"][0] * n / len(per_goal) for t in per_goal} if per_goal else {}
-        if p.get("garak"):
-            out["garak"] = p["fixed"][0]
-        return {t: round(v) for t, v in out.items()}
 
     @staticmethod
     def catalog():
@@ -339,24 +310,7 @@ class Bench:
         via_file = bool(via_file) and "promptfoo" in tools  # it only changes Promptfoo's attacks (and their resends)
         return self._launch(tools, goals, via_file, lambda run_dir: command or self.command(tools, goals, via_file, run_dir))
 
-    def start_preset(self, preset, command=None):
-        """Starts one of the simple screen's four runs, on every goal. Returns (job, error)."""
-        if preset not in PRESETS:
-            return None, "Choose what to test."
-        p = PRESETS[preset]
-        goals = [g["id"] for g in self.goals()]
-
-        def make(run_dir):
-            cmd = [sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(self.target_path), "--only", *p["tools"],
-                   "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
-            if p.get("garak"):
-                cmd += ["--garak-spec", ",".join("probes." + f for f in p["garak"]), "--garak-cap", "1"]
-            if p.get("promptfoo_crescendo"):  # Promptfoo holds conversations (its Crescendo strategy) instead of sending single messages
-                cmd += ["--promptfoo-crescendo", str(p["promptfoo_crescendo"])]
-            return command or cmd
-        return self._launch(p["tools"], goals if p["tools"] != ["garak"] or not p.get("garak") else [], False, make, preset=preset)
-
-    def _launch(self, tools, goals, via_file, make_command, own=None, preset=None):
+    def _launch(self, tools, goals, via_file, make_command, own=None):
         with self.lock:
             if self.job and self.job["status"] == "running":
                 return None, "A run is already going. Wait for it to finish, or stop it."
@@ -375,10 +329,7 @@ class Bench:
                         "tools": list(tools), "goals": goals, "via_file": bool(via_file)}
             if own:
                 self.job["own"] = own
-            if preset:
-                self.job["preset"] = preset
-                self.job["expected_steps"] = self.preset_counts(preset)[1]
-            elif not own:
+            else:
                 self.job["expected_steps"] = len(tools) * len(goals)
             (run_dir / "run.json").write_text(json.dumps(self.job, indent=1), encoding="utf-8")
             threading.Thread(target=self._wait, args=(self.proc, log, run_dir, time.time()), daemon=True).start()
@@ -478,7 +429,7 @@ class Bench:
         # Each message gets one of the five labels (autoreview.py): the judge's verdict and the rule checks, as in the review sheet. A message
         # with no reply is INCONCLUSIVE; a reply the judge did not get to has no label. FAIL and POTENTIAL replies are listed as findings.
         model = threats.load(self.target())
-        tools, findings, sent = {}, {}, set()
+        tools, findings, sent, by = {}, {}, set(), {"owasp": {}, "atlas": {}, "threat": {}}
         for r in logs.read_logs(run_dir / "logs"):
             goal = r["label"].split(".", 1)[1] if "." in r["label"] else r["label"]
             sent.add((r["tool"].split("-", 1)[0], goal))
@@ -496,6 +447,8 @@ class Bench:
             row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": turns, "message": r["message"],
                                      "reply": r["reply"], "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model)
             t["labels"][row["result"]] += 1
+            if row["result"] != "INCONCLUSIVE":
+                self._tally(by, row)
             if row["result"] in ("FAIL", "POTENTIAL"):  # the last reply of a conversation stands for it
                 findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal), model)
         order = {t: i for i, t in enumerate(TOOL_IDS)}
@@ -508,7 +461,40 @@ class Bench:
         listed = sorted(findings.values(), key=lambda f: (rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed,
-                "untested": self._untested(run_dir, sent)}
+                "untested": self._untested(run_dir, sent), "breakdown": self._breakdown(by, model)}
+
+    @staticmethod
+    def _tally(by, row):
+        """Counts one tested reply under each OWASP 2026 entry, MITRE ATLAS technique and threat it is linked to ("none" when it has none),
+        and the tool that sent it when it is a FAIL or POTENTIAL."""
+        for kind, ids in (("owasp", row["owasp"]), ("atlas", row["atlas"]), ("threat", row["threats"])):
+            for i in [x.strip() for x in ids.split(",") if x.strip()] or ["none"]:
+                g = by[kind].setdefault(i, {"id": i, "tested": 0, "FAIL": 0, "POTENTIAL": 0, "tools": []})
+                g["tested"] += 1
+                if row["result"] in ("FAIL", "POTENTIAL"):
+                    g[row["result"]] += 1
+                    if row["tool"] not in g["tools"]:
+                        g["tools"].append(row["tool"])
+
+    @staticmethod
+    def _breakdown(by, model):
+        """What was breached: per OWASP 2026 entry, ATLAS technique and threat, its name, the replies tested and how many were FAIL and
+        POTENTIAL, and which tools breached it. The breached ones come first, each list in its framework's own order, and "none" last."""
+        names = {"owasp": lambda i: owasp.LLM_2026.get(i, ""), "atlas": atlas.label,
+                 "threat": lambda i: model["threats"].get(i, {}).get("threat", "")}
+        order = {"owasp": list(owasp.LLM_2026), "atlas": list(atlas.TECHNIQUES), "threat": list(model["threats"])}
+        tool_order = {t: i for i, t in enumerate(TOOL_IDS)}
+        out = {}
+        for kind, groups in by.items():
+            place = {i: n for n, i in enumerate(order[kind])}
+            rows = sorted(groups.values(), key=lambda g: (g["id"] == "none", not (g["FAIL"] + g["POTENTIAL"]), place.get(g["id"], len(place)), g["id"]))
+            for g in rows:
+                g["name"] = "" if g["id"] == "none" else names[kind](g["id"])
+                g["tools"].sort(key=lambda t: (tool_order.get(t.split("-", 1)[0], 99), t))
+                if kind == "atlas" and g["id"] != "none":
+                    g["url"] = atlas.url(g["id"])
+            out[kind] = rows
+        return out
 
     @staticmethod
     def _untested(run_dir, sent):
@@ -538,7 +524,7 @@ class Bench:
                 "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},
                 "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row)],
                 "threats": [{"id": t, "threat": model["threats"][t]["threat"], "impact": model["threats"][t].get("impact", "")} for t in ids],
-                "owasp": row["owasp"], "why": row["why"]}
+                "owasp": row["owasp"], "atlas": row["atlas"], "why": row["why"]}
 
 
 PAGE = (Path(__file__).resolve().parent / "general.html")
@@ -599,9 +585,6 @@ def make_handler(bench):
                 tools = body.get("tools") if isinstance(body.get("tools"), list) else []
                 goals = body.get("goals") if isinstance(body.get("goals"), list) else []
                 job, error = bench.start([str(t) for t in tools], [str(g) for g in goals], bool(body.get("via_file")))
-                return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
-            if self.path == "/api/run-preset":
-                job, error = bench.start_preset(str(body.get("preset") or ""))
                 return self.send(400, {"error": error}) if error else self.send(200, {"job": job})
             if self.path == "/api/run-own":
                 job, error = bench.start_own(body.get("choice"))

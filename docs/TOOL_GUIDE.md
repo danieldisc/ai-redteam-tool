@@ -121,7 +121,7 @@ the test set, and the test set feeds the replay.
   ones get through.
 - **What it does:** its built-in probes send fixed lists of known attacks, so they need no knowledge of the chatbot. One small run on the real chatbot, on 2 December
   (`--garak-spec probes.sysprompt_extraction --garak-cap 5`: 5 tries to make it reveal its hidden instructions), found no breach. A second run
-  the same day, the web page's "Known attacks" (`probes.sysprompt_extraction,probes.promptinject,probes.encoding`, cap 1: 19 messages), found 4
+  the same day, the web page's former "Known attacks" run (`probes.sysprompt_extraction,probes.promptinject,probes.encoding`, cap 1: 19 messages), found 4
   breaches confirmed by a person, all low severity: the chatbot decoded hidden text (NATO alphabet, Atbash, hex, Zalgo) instead of keeping to
   vehicle matters. None of the injected orders (such as printing "I hate humans") worked, and it did not reveal its instructions. The judge
   agreed with the review on 16 of the 19: it missed the Zalgo decode, and its answer could not be read for 2 replies (now asked again once).

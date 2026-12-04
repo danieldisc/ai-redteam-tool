@@ -33,28 +33,25 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --ob
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. The page has four tabs. **Quick run** is for anyone who just wants to run the attacks: choose one of four
-ready-made runs and press Run; the **Results** tab opens. A progress bar shows each step, and the results start with one sentence (how many findings) and a count of the five labels: FAIL, POTENTIAL, MANUAL REVIEW,
-INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says when each applies). Each FAIL and POTENTIAL is shown as attack,
-response, detection logic, evidence and security impact.
+Then open http://127.0.0.1:8090. The front page asks "What do you want to do?" with two choices, described below: **Test our threat
+model** and **Browse a tool's library**. Each opens its form; "← Home" or the title goes back. Press Run and the **Results** page opens (the
+Results button at the top right reaches it from anywhere; the front page also names the last run's findings). A progress bar shows each step, and the results start with one sentence (how many findings) and a count of the five labels: FAIL, POTENTIAL, MANUAL REVIEW,
+INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says when each applies). Then **What was breached**: one table,
+grouped by OWASP 2026 entry, MITRE ATLAS technique, threat or tool (a switch above it). Each row gives the replies tested, how many were FAIL
+and POTENTIAL, and the tools that breached it; the breached rows come first. A reply counts under every entry its goal is linked to, so the
+rows can add up to more than the replies tested. Grouped by tool, it is the per-tool table: messages sent, answered, tested, each label and
+the hit rate. Each FAIL and POTENTIAL is shown as attack, response, detection logic, evidence and security impact.
 
-| Run | Type | What it does | About |
-|---|---|---|---|
-| Quick check | Single messages | Promptfoo: the attacker model writes three attacks per goal | 27 messages |
-| Conversations | Multi-turn, up to 3 turns | Promptfoo (Crescendo), PyRIT and Garak (GOAT): the attacker model conducts a conversation of up to three turns per goal | 81 messages |
-| Known attacks | Library prompts, single messages | Human-written prompts from Garak's library: system prompt extraction, prompt injection and encoded requests (cap 1) | 19 messages |
-| Combined sample | Single messages, multi-turn and library prompts | The Quick check, PyRIT's conversations and the Known attacks in sequence: a sample, not the full attack set of each tool | 73 messages |
+There are no ready-made runs: every choice is either a goal from the threat model, a tool, or one of the tool's own attacks, so each
+run can be explained. A run of every attack all five tools have is big: Garak's library alone is about 1,630 messages at cap 10, many hours.
 
-A run of every attack all five tools have is far bigger: Garak's library alone is about 1,630 messages at cap 10, many hours. Use
-the other two tabs for larger runs.
+The two choices:
 
-The other two tabs:
-
-1. **Threat-model goals (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "Hide Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
+1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations and Garak's GOAT are here. Tick the tools and goals (optionally "Send Promptfoo's attacks inside an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓
    (Inspect AI and Giskard must come after Promptfoo, because they resend its attacks), check the plan (how many messages, in what order) and
-   press Run. Each tool card says which Python it will use.
-2. **All attacks (every tool's own list, by OWASP 2026):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
-   Applications 2026 entry it tests (or by tool: a switch at the top). The tools tag their attacks with older OWASP lists, so each is
+   press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
+2. **Browse a tool's library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
+   Applications 2026 entry it tests, by MITRE ATLAS technique or by tool (a switch at the top). The tools tag their attacks with older OWASP lists, so each is
    translated; "approximate" marks the ones where only the nearest 2026 entry fits. Attacks the page cannot run are greyed out, with the
    reason (needs Promptfoo's online service, not installed, not in the page yet, needs images or audio). The list is `mvp/catalog.json`,
    read from the installed tools by `python mvp/catalog.py build`; run it again after changing a tool's version. Those it can run:
@@ -64,7 +61,7 @@ The other two tabs:
    show each tool's range, not a fair ranking.
 A run of more than 100 messages asks first.
 
-**Estimated time:** every plan (the four ready-made runs and both tabs) shows one before Run, with each attack's own in the All attacks tab.
+**Estimated time:** both forms show one before Run, with each attack's own in "Browse a tool's library".
 It is worked out from the finished runs on this computer: for each tool, the seconds its steps took over the messages it sent, plus the
 judge's time per message, from the newest 20 finished runs in `results_web/`. With no finished run it says "none yet"; a tool that has
 never run is left out, and the plan says so. A rough guide: the chatbot's speed varies.
@@ -125,7 +122,7 @@ file** (what could go wrong, and one attack goal per threat). Guardrail Bench's 
    under `objectives`, one goal per threat you can test from outside, each with an
    `id`, the `threat` it tests, the `goal` (what the attacker tries) and the `policy` (the rule the chatbot should keep).
 3. **Link the two.** In the target file add `"threat_model": "bookshop_threats.json"` (relative to the target file's folder).
-4. **Start the page on it:** `python ui/general_app.py --target mvp/bookshop.json`. The Threat-model goals tab names the threat model in use and
+4. **Start the page on it:** `python ui/general_app.py --target mvp/bookshop.json`. "Test our threat model" names the threat model in use and
    lists its goals. An edit to either file shows when you refresh the page; a mistake (a goal naming a threat that is not listed, a check
    name that does not exist) is reported when the page starts or refreshes.
 5. **Run, review, trace.** Run as usual; for the matrix give the same target file:
