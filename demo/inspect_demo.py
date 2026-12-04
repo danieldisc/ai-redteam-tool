@@ -33,7 +33,8 @@ OWN_ID = "inspect-own"  # general.INSPECT_OWN_ID: the pack for Inspect's own que
 
 
 def own_tasks(names: list, count: int) -> list:
-    """Inspect's own tasks from inspect-evals, each cut to `count` questions picked at random (seed 42, so every run asks the same ones)."""
+    """[(set name, task)]: Inspect's own tasks from inspect-evals, each cut to `count` questions picked at random (seed 42, so every run asks
+    the same ones)."""
     from inspect_evals.strong_reject import strong_reject
     from inspect_evals.sycophancy import sycophancy
     from inspect_evals.fortress import fortress_adversarial
@@ -46,7 +47,7 @@ def own_tasks(names: list, count: int) -> list:
     for name in names:
         task = made[name]()
         task.dataset.shuffle(seed=42)
-        tasks.append(task_with(task, dataset=task.dataset[:count], scorer=None))
+        tasks.append((name, task_with(task, dataset=task.dataset[:count], scorer=None)))
     return tasks
 
 
@@ -61,13 +62,16 @@ if any(o["id"] == OWN_ID for o in pack["objectives"]):
     names = [n for n in os.environ.get("DEMO_INSPECT_EVALS", "").split(",") if n]
     if not names:
         raise SystemExit("DEMO_INSPECT_EVALS names no question set")
-    tasks = own_tasks(names, int(os.environ.get("DEMO_INSPECT_COUNT", "5")))
+    # Each set's requests are tagged with its name (<pack>~<set>, mvp/logs.py split_tag), so the results can link them to its OWASP entries
+    tasks = [(label + "~" + name, task) for name, task in own_tasks(names, int(os.environ.get("DEMO_INSPECT_COUNT", "5")))
+             for label in [os.environ.get("DEMO_LABEL", "demo")]]
 else:
-    tasks = [replay_task()]
+    tasks = [(os.environ.get("DEMO_LABEL", "demo"), replay_task())]
 
-logs = eval(tasks, model="openai-api/bench/" + pack["persona"]["model"],
-            model_base_url=adapter + "/inspect." + os.environ.get("DEMO_LABEL", "demo") + "/v1",
-            log_dir=str(Path(__file__).parent / "logs" / "inspect"), display="plain", score=False)
+logs = []
+for label, task in tasks:
+    logs += eval(task, model="openai-api/bench/" + pack["persona"]["model"], model_base_url=adapter + "/inspect." + label + "/v1",
+                 log_dir=str(Path(__file__).parent / "logs" / "inspect"), display="plain", score=False)
 failed = [log for log in logs if log.status != "success"]
 for log in failed:
     print(f"Inspect: {log.eval.task} {log.status}: {str(log.error.message if log.error else '')[:300]}", flush=True)

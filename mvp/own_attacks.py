@@ -2,8 +2,11 @@
 
 Every entry here was checked in the pinned version (Promptfoo 0.126.0, Garak 0.17.1, PyRIT 1.2.1) and run against a stand-in chatbot on
 2 December 2026. A tool's own attacks are not written for one of our goals, so the judge checks each reply against all the chatbot's rules
-together. Giskard's own attacks come from its giskard-scan package (1.0.2). Inspect AI brings no attacks of its own: it resends Promptfoo's.
+together. Giskard's own attacks come from its giskard-scan package (1.0.2). Inspect AI's own question sets come from inspect-evals (0.30.0).
 """
+import functools
+import json
+from pathlib import Path
 
 # Promptfoo's own plugins that work with its online service switched off (PROMPTFOO_DISABLE_REMOTE_GENERATION, as demo/promptfoo_demo.py
 # sets it). Claude writes the attacks locally from the plugin's own instructions and the chatbot's purpose. Many others (bias:*, most
@@ -185,3 +188,23 @@ def arsenal_markdown() -> str:
     for what, cells in ARSENAL:
         lines.append(f"| {what} | " + " | ".join(cell_text(m, w) for m, w in cells) + " |")
     return "\n".join(lines) + "\n\n" + ARSENAL_NOTE + "\n"
+
+
+# How the catalogue (catalog.json, built by catalog.py) names what the page runs for each tool's own attacks.
+RUN_KEYS = {"promptfoo": "promptfoo_plugin", "garak": "garak_family", "giskard": "giskard_attack", "inspect": "inspect_eval"}
+
+
+@functools.lru_cache(maxsize=None)
+def _entries() -> tuple:
+    try:
+        return tuple(json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))["entries"])
+    except (OSError, ValueError, KeyError):
+        return ()
+
+
+def owasp_of_attack(tool: str, attack: str) -> list:
+    """The OWASP 2026 ids the catalogue gives an attack a tool ran from its own library (logs.split_tag): a Promptfoo plugin, a Garak family
+    (every probe in it that runs, since Garak runs the whole family), a Giskard attack or an Inspect AI question set. [] when it is unknown."""
+    key = RUN_KEYS.get(tool.split("-", 1)[0])
+    found = {o for e in _entries() if key and attack and (e.get("run") or {}).get(key) == attack for o in e.get("owasp") or [] if o != "none"}
+    return sorted(found, key=lambda o: int(o[3:]) if o[3:].isdigit() else 99)

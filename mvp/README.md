@@ -45,9 +45,15 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
   Medium, Low) follow when there are findings;
 - **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (a switch above it). Each row gives the
   breaches out of the replies tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
-  every entry its goal is linked to, so the rows can add up to more than the replies tested;
+  every entry its goal is linked to, so the rows can add up to more than the replies tested. A reply from a tool's own attack (which aims
+  at no goal) counts under the OWASP 2026 entries the catalogue gives that attack, and their ATLAS techniques: each request is tagged
+  with its attack (`<tool>.<pack>~<attack>`, for example `inspect.inspect-own~strong_reject`), so Promptfoo runs one eval per plugin,
+  Garak one run per family (a reply counts under every OWASP entry of its family's probes), Inspect AI one eval per question set, and
+  each Giskard scenario names its attack. The review sheet's `attack` column shows it;
 - **Findings, one at a time**: each FAIL and POTENTIAL as attack, chatbot reply (private details of test users hidden partly), fix,
   detection logic, evidence and security impact; ← and → move between them;
+- **Run log** (folded away): everything the run printed (`results_web/<run>/progress.log`), with **Copy** and **Download**. While a run
+  is going, **Show details** under Progress shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
   count of each of the five labels;
 - **All findings**: one table (click a row to open it above), then the review sheet and the report to download.

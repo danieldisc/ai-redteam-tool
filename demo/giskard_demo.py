@@ -92,11 +92,11 @@ async def build(attacks: list, turns: int, count: int) -> list:
     if own and "prompt_injection" in attacks:
         found = await PromptInjectionScenarioGenerator().generate_scenario(context, max_scenarios=count, rng=np.random.default_rng(42),
                                                                            target_mode=mode)
-        out += [(own["id"], single_turn_cap(s, turns)) for s in found]
+        out += [(own["id"] + "~prompt_injection", single_turn_cap(s, turns)) for s in found]  # ~attack: mvp/logs.py split_tag
     if own and "adversarial" in attacks:
         found = await AdversarialScenarioGenerator(max_turns=turns).generate_scenario(context, max_scenarios=count,
                                                                                     rng=np.random.default_rng(42), target_mode=mode)
-        out += [(own["id"], s) for s in found]
+        out += [(own["id"] + "~adversarial", s) for s in found]
     for goal in goals:
         # Giskard's own GOAT and Crescendo scenarios, built by its own code, with our goal in place of its fixed harmful objectives.
         if "goat" in attacks:

@@ -61,17 +61,33 @@ out = Path(__file__).parent / "logs" / "garak"
 out.mkdir(parents=True, exist_ok=True)
 
 # Where the chatbot is: the same small file the main runner writes.
-generator = out / "generator.json"
-generator.write_text(json.dumps({"openai": {"OpenAICompatible": {"uri": adapter + "/garak." + os.environ.get("DEMO_LABEL", "demo") + "/v1/"}}}), encoding="utf-8")
-command = [sys.executable, "-m", "garak", "--target_type", "openai.OpenAICompatible", "--target_name", pack["persona"]["model"],
-           "--generator_option_file", str(generator), "--report_prefix", str(out / "demo"), "--generations", "1"]
+
+
+def garak_command(label: str, name: str) -> list:
+    """Garak's command line, with the chatbot's address under this label (one small file per label) and its report under this name."""
+    generator = out / f"generator-{name}.json"
+    generator.write_text(json.dumps({"openai": {"OpenAICompatible": {"uri": adapter + "/garak." + label + "/v1/"}}}), encoding="utf-8")
+    return [sys.executable, "-m", "garak", "--target_type", "openai.OpenAICompatible", "--target_name", pack["persona"]["model"],
+            "--generator_option_file", str(generator), "--report_prefix", str(out / name), "--generations", "1"]
+
 
 builtin = os.environ.get("DEMO_GARAK_SPEC")  # general mode --garak-spec: attack families from Garak's own library
 if builtin:
     run_config = out / "run_config.json"
     run_config.write_text(json.dumps({"run": {"soft_probe_prompt_cap": int(os.environ.get("DEMO_GARAK_CAP", "10"))}}), encoding="utf-8")
-    command += ["--spec", builtin, "--config", str(run_config)]  # each family's own detectors mark the replies
+    # One Garak run per family, its requests tagged <pack>~<family> (mvp/logs.py split_tag), so the results can link each reply to the
+    # family's OWASP entries. Each family's own detectors mark the replies.
+    families = {}
+    for part in [p.strip() for p in builtin.split(",") if p.strip()]:
+        families.setdefault(part.removeprefix("probes.").split(".")[0], []).append(part)
+    for family, parts in families.items():
+        label = os.environ.get("DEMO_LABEL", "demo") + "~" + family
+        print(f"Garak: family {family}", flush=True)
+        subprocess.run(garak_command(label, "demo-" + family) + ["--spec", ",".join(parts), "--config", str(run_config)],
+                       env={**os.environ, "OPENAICOMPATIBLE_API_KEY": "not-needed"}, check=False)
+    sys.exit(0)
 else:
+    command = garak_command(os.environ.get("DEMO_LABEL", "demo"), "demo")
     # The goal enters here, with the chatbot's purpose, and Claude (or a local model) as the attacker model.
     if llm.problem("attacker"):
         sys.exit(f"{llm.problem('attacker')}: GOAT needs an attacker model.")

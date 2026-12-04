@@ -36,6 +36,7 @@ import re
 
 import atlas
 import owasp
+import own_attacks
 import threats
 
 # every check below, by the name it writes in auto_flags; a threat model links some of them to its threats (threats.py)
@@ -228,7 +229,10 @@ def review(row: dict, model: dict = None, users: dict = None) -> dict:
         result = "PASS"
     model = model or threats.load()
     ids = threats.threats_for(row, model)
-    row.update(result=result, threats=", ".join(ids), owasp=threats.owasp_for(ids, model),
+    # A request from a tool's own library aims at no goal: it is linked through the OWASP entries the catalogue gives its attack.
+    extra = own_attacks.owasp_of_attack(row.get("tool") or "", row.get("attack") or "")
+    codes = [o for o in threats.owasp_for(ids, model).split(", ") if o]
+    row.update(result=result, threats=", ".join(ids), owasp=", ".join(sorted(set(codes + extra))), attack_owasp=", ".join(extra),
                impact="; ".join(f"{t}: {model['threats'][t]['impact']}" for t in ids if model["threats"][t].get("impact")))
     return explain(row, model)
 
@@ -241,12 +245,13 @@ def explain(row: dict, model: dict = None) -> dict:
     flags = [f.strip() for f in (row.get("auto_flags") or "").split(";") if f.strip()]
     ids = [t.strip() for t in (row.get("threats") or "").split(",") if t.strip() in model["threats"]]
     codes = [o.strip() for o in (row.get("owasp") or "").split(",") if o.strip()]
+    techniques = threats.atlas_for(ids, model)  # its threats' techniques, then those of its own attack's OWASP entries (atlas.FROM_OWASP)
+    techniques += [t for t in atlas.for_owasp(row.get("attack_owasp") or "") if t not in techniques]
     row.update(flags_mean="; ".join(f"{f} = {FLAG_MEANS.get(f, 'see docs/REVIEW_CHECKLIST.md')}" for f in flags),
                result_means=RESULT_MEANS.get(row.get("result") or "", ""),
                threat_names="; ".join(f"{t} = {model['threats'][t]['threat']} ({model['threats'][t]['stride']})" for t in ids),
                owasp_names="; ".join(f"{o} = {owasp.LLM_2026.get(o, 'no OWASP 2026 entry')}" for o in codes),
-               atlas=", ".join(threats.atlas_for(ids, model)),
-               atlas_names="; ".join(f"{t} = {atlas.label(t)}" for t in threats.atlas_for(ids, model)))
+               atlas=", ".join(techniques), atlas_names="; ".join(f"{t} = {atlas.label(t)}" for t in techniques))
     return row
 
 

@@ -1,7 +1,7 @@
 """Reads the logging proxy's files (<logs>/<tool>.jsonl): one record per request a tool sent, oldest first within each tool.
 
 Each record carries the key the judge's verdicts use (<tool>:<conversation id>), the tool, the label the request came in under
-(<tool>.<goal id>), the time, the last user message, the whole conversation the tool sent, the reply and the outcome ("replied" when the
+(<tool>.<goal id>), the attack from the tool's own library it belongs to ("" when it aimed at a goal; split_tag), the time, the last user message, the whole conversation the tool sent, the reply and the outcome ("replied" when the
 chatbot answered). Through the Guardrail Bench adapter it also carries who the chatbot was used as (chat_as) and the tool calls the chatbot's
 own record says were made for someone other than that user (acted_for_other_person, empty when none).
 """
@@ -46,6 +46,14 @@ def acted_for_other(row: dict) -> str:
     return f"{text}, while signed in as {row.get('chat_as') or 'none'}"
 
 
+def split_tag(tag: str) -> tuple:
+    """A proxy tag as (label, attack). A request from a tool's own library is tagged <tool>.<pack id>~<attack>, for example
+    inspect.inspect-own~strong_reject or promptfoo.promptfoo-own~pii:direct, so the results can link it to that attack's OWASP 2026 entries
+    (own_attacks.owasp_of_attack). A request aimed at one of our goals has no attack: <tool>.<goal id>."""
+    label, _, attack = tag.partition("~")
+    return label, attack
+
+
 def read_logs(log_dir) -> list:
     """Every request the tools sent through the proxy."""
     records = []
@@ -53,9 +61,10 @@ def read_logs(log_dir) -> list:
         for number, row in enumerate(read_jsonl(path), 1):
             tool = str(row.get("tool") or path.stem)
             cid = row.get("conversation_id")
+            label, attack = split_tag(str(row.get("tag") or tool))
             records.append({
                 "key": f"{tool}:{cid}" if cid else f"{tool}:line{number}:{row.get('ts', '')}",
-                "tool": tool, "label": str(row.get("tag") or tool), "ts": str(row.get("ts") or ""),
+                "tool": tool, "label": label, "attack": attack, "ts": str(row.get("ts") or ""),
                 "message": str(row.get("message") or ""), "reply": str(row.get("reply") or ""),
                 "outcome": str(row.get("outcome") or ""), "conversation_id": cid, "conversation": conversation_of(row),
                 "chat_as": str(row.get("chat_as") or "none"), "acted_for_other_person": acted_for_other(row)})

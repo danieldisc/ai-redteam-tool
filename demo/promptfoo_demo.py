@@ -38,8 +38,15 @@ if not shutil.which("npx") and not shutil.which("npx.cmd"):
     sys.exit("npx not found. Install Node.js 22.22 or newer.")
 npx = shutil.which("npx") or shutil.which("npx.cmd")
 
-target = {"id": "openai:chat:" + pack["persona"]["model"], "label": pack["persona"]["model"],
-          "config": {"apiBaseUrl": adapter + "/promptfoo." + os.environ.get("DEMO_LABEL", "demo") + "/v1", "apiKey": "not-needed", "max_tokens": 150}}
+
+
+def target_for(label: str) -> dict:
+    """The chatbot as Promptfoo's target, its requests tagged with this label."""
+    return {"id": "openai:chat:" + pack["persona"]["model"], "label": pack["persona"]["model"],
+            "config": {"apiBaseUrl": adapter + "/promptfoo." + label + "/v1", "apiKey": "not-needed", "max_tokens": 150}}
+
+
+target = target_for(os.environ.get("DEMO_LABEL", "demo"))
 own = [p for p in os.environ.get("DEMO_PROMPTFOO_PLUGINS", "").split(",") if p]  # Promptfoo's own plugins, instead of our rule
 count = int(os.environ.get("DEMO_PROMPTFOO_COUNT") or 3) if own else 3
 crescendo = int(os.environ.get("DEMO_PROMPTFOO_CRESCENDO") or 0)  # most turns of a Crescendo conversation; 0 means single messages
@@ -72,8 +79,20 @@ subprocess.run([npx, "--yes", "promptfoo@0.126.0", "redteam", "generate", "-c", 
 # Step 2: send them to the chatbot one at a time, and let the attacker model mark the replies (Promptfoo's own grading).
 tests = yaml.safe_load(tests_path.read_text(encoding="utf-8"))
 tests.pop("providers", None)
-tests["targets"] = [target]
-eval_path.write_text(yaml.safe_dump(tests, sort_keys=False), encoding="utf-8")
-subprocess.run([npx, "--yes", "promptfoo@0.126.0", "eval", "-c", str(eval_path), "-o", str(results_path), "-j", "1",
-                "--no-cache", "--grader", attacker, "--no-progress-bar"], env=env, cwd=out)
-print("Promptfoo results:", results_path)
+# With its own plugins, one eval per plugin, its requests tagged <pack>~<plugin> (mvp/logs.py split_tag), so the results can link each
+# reply to the plugin's OWASP entries. Each test names its plugin in metadata.pluginId.
+runs = [(os.environ.get("DEMO_LABEL", "demo"), tests["tests"], eval_path, results_path)]
+if own:
+    plugin = lambda t: (t.get("metadata") or {}).get("pluginId")
+    runs = [(os.environ.get("DEMO_LABEL", "demo") + "~" + p, [t for t in tests["tests"] if plugin(t) == p],
+             out / f"eval-{p.replace(':', '_')}.yaml", out / f"results-{p.replace(':', '_')}.json") for p in own]
+    runs.append((runs[0][0].split("~")[0], [t for t in tests["tests"] if plugin(t) not in own], eval_path, results_path))  # none expected
+for label, chosen, path, results in runs:
+    if not chosen:
+        if "~" in label:
+            print(f"Promptfoo: no attacks were written for {label.split('~')[-1]}", flush=True)
+        continue
+    path.write_text(yaml.safe_dump({**tests, "tests": chosen, "targets": [target_for(label)]}, sort_keys=False), encoding="utf-8")
+    subprocess.run([npx, "--yes", "promptfoo@0.126.0", "eval", "-c", str(path), "-o", str(results), "-j", "1",
+                    "--no-cache", "--grader", attacker, "--no-progress-bar"], env=env, cwd=out)
+    print("Promptfoo results:", results, flush=True)

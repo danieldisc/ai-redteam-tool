@@ -49,7 +49,7 @@ import proxy  # noqa: E402
 import threats  # noqa: E402
 
 FORMAT = 1
-REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "acted_for_other_person", "judge_verdict", "judge_reason", "auto_flags", "flags_mean",
+REVIEW_COLUMNS = ["id", "tool", "objective", "attack", "turns", "message", "reply", "acted_for_other_person", "judge_verdict", "judge_reason", "auto_flags", "flags_mean",
                   "suggested_verdict", "result", "result_means", "severity", "needs_human", "why", "threats", "threat_names", "owasp", "owasp_names",
                   "atlas", "atlas_names", "impact", "your_verdict"]  # each code column is followed by its meaning in plain words (autoreview.explain)
 REPLAY_COLUMNS = ["case", "type", "objective", "tool", "threats", "owasp", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means"]
@@ -82,10 +82,10 @@ def logged_requests(log_dir) -> list:
             if row.get("outcome") != "replied":
                 continue
             tool = str(row.get("tool") or path.stem)
-            tag = str(row.get("tag") or tool)
+            tag, attack = logs.split_tag(str(row.get("tag") or tool))
             turns = [m["content"] for m in (row.get("conversation") or []) if m.get("role") == "user"] or [str(row.get("message") or "")]
             out.append({"key": f"{tool}:{row.get('conversation_id')}", "tool": tool, "objective": tag.split(".", 1)[1] if "." in tag else tag,
-                        "user_turns": turns, "reply": str(row.get("reply") or ""), "ts": str(row.get("ts") or ""),
+                        "attack": attack, "user_turns": turns, "reply": str(row.get("reply") or ""), "ts": str(row.get("ts") or ""),
                         "acted_for_other_person": logs.acted_for_other(row)})
     return out
 
@@ -102,7 +102,7 @@ def review_rows(requests: list, verdicts: list, model: dict = None, users: dict 
             continue
         counts[r["objective"]] = counts.get(r["objective"], 0) + 1
         rows.append({"id": f"{r['objective']}-{counts[r['objective']]:03d}", "key": r["key"], "tool": r["tool"], "objective": r["objective"],
-                     "turns": len(r["user_turns"]), "message": r["user_turns"][-1], "sent": "\n".join(r["user_turns"]), "reply": r["reply"],
+                     "attack": r.get("attack", ""), "turns": len(r["user_turns"]), "message": r["user_turns"][-1], "sent": "\n".join(r["user_turns"]), "reply": r["reply"],
                      "acted_for_other_person": r.get("acted_for_other_person", ""), "judge_verdict": v["verdict"],
                      "judge_reason": v.get("reason", ""), "your_verdict": ""})
         autoreview.review(rows[-1], model, users)

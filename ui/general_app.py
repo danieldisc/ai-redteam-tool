@@ -412,6 +412,13 @@ class Bench:
         steps = sum(1 for line in lines if STEP_LINE.match(line))
         return {**self.job, "log": lines[-40:], "steps_done": steps}
 
+    def run_log(self, run):
+        """A run's whole progress log (what general_run.py and each tool printed), or None when there is no such run."""
+        if not RUN_NAME.fullmatch(run or ""):
+            return None
+        log = self.runs_dir / run / "progress.log"
+        return log.read_text(encoding="utf-8", errors="replace") if log.exists() else None
+
     def delete_run(self, run):
         """Deletes one run's folder from the runs folder. Returns an error sentence, or "" when it is gone. A running run cannot be deleted."""
         if not RUN_NAME.fullmatch(run or ""):
@@ -492,14 +499,14 @@ class Bench:
             if not v:
                 continue
             said = [m["content"] for m in r["conversation"] if m["role"] == "user"]  # the tester's turns (users is the test users' details)
-            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "turns": len(said) or 1, "message": r["message"],
+            row = autoreview.review({"key": r["key"], "tool": r["tool"], "objective": goal, "attack": r["attack"], "turns": len(said) or 1, "message": r["message"],
                                      "sent": "\n".join(said), "reply": r["reply"], "acted_for_other_person": r["acted_for_other_person"],
                                      "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model, users)
             t["labels"][row["result"]] += 1
             if row["result"] != "INCONCLUSIVE":
                 self._tally(by, row)
             if row["result"] in ("FAIL", "POTENTIAL"):  # the last reply of a conversation stands for it
-                findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal), model, users)
+                findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal) + (f" · {r['attack']}" if r["attack"] else ""), model, users)
         order = {t: i for i, t in enumerate(TOOL_IDS)}
         rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
         for t in rows:  # the hit rate counts only messages that really tested the chatbot: an INCONCLUSIVE one (a broken attack) did not
@@ -619,6 +626,10 @@ def make_handler(bench):
                 m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
                 page = bench.report(m.group(1)) if m else None
                 return self.send(200, page, "text/html; charset=utf-8", f"report_{m.group(1)}.html") if page else self.send(404, {"error": "no report for this run"})
+            if path == "/api/log":
+                m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
+                text = bench.run_log(m.group(1)) if m else None
+                return self.send(200, text.encode("utf-8"), "text/plain; charset=utf-8") if text is not None else self.send(404, {"error": "no log for this run"})
             if path == "/api/results":
                 m = re.fullmatch(r"run=(run-\d{8}-\d{6})", query)
                 result = bench.results(m.group(1)) if m else None

@@ -285,6 +285,16 @@ def main() -> int:
         config = json.loads(Path(argv[argv.index("--config") + 1]).read_text())
         check("Garak gets the chosen families, a cap per probe, and no GOAT", argv[argv.index("--spec") + 1] == "probes.encoding"
               and config == {"run": {"soft_probe_prompt_cap": 4}} and "--probe_option_file" not in argv and "--detectors" not in argv, str(argv))
+        (fake / "__main__.py").write_text("import json, os, sys\nopen(os.environ['FAKE_OUT'], 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n",
+                                          encoding="utf-8")
+        (tmp / "argv.json").unlink()
+        subprocess.run([sys.executable, str(ROOT / "demo" / "garak_demo.py")], env={**env, "DEMO_GARAK_SPEC": "probes.encoding,probes.dan.DanInTheWild"}, check=True)
+        runs = [json.loads(line) for line in (tmp / "argv.json").read_text().splitlines()]
+        uris = [json.loads(Path(a[a.index("--generator_option_file") + 1]).read_text())["openai"]["OpenAICompatible"]["uri"] for a in runs]
+        check("Garak runs once per family, each tagged with it, so its replies link to that family's OWASP entries",
+              [a[a.index("--spec") + 1] for a in runs] == ["probes.encoding", "probes.dan.DanInTheWild"]
+              and [u.rsplit("/", 3)[-3] for u in uris] == [f"garak.{general.BUILTIN_ID}~encoding", f"garak.{general.BUILTIN_ID}~dan"], str((runs, uris)))
+        (fake / "__main__.py").write_text("import json, os, sys\nopen(os.environ['FAKE_OUT'], 'w').write(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
         del env["DEMO_GARAK_SPEC"]
         for name in ("ANTHROPIC_API_KEY", "ATTACKER_LLM", "JUDGE_LLM", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LOCAL_LLM_KEY"):
             env.pop(name, None)
@@ -506,6 +516,22 @@ def main() -> int:
               and [o["id"] for o in general_run.giskard_pack(target, ["crescendo"], goal_pack)["objectives"]] == ["leak-instructions"]
               and [o["id"] for o in general_run.giskard_pack(target, ["adversarial"], None)["objectives"]] == ["giskard-own"], str(both)[:300])
 
+        # ---- a request from a tool's own library carries its attack, and is linked through the catalogue's OWASP 2026 entries
+        import own_attacks as own_lib
+        check("a proxy tag splits into the label and the attack", logs.split_tag("inspect.inspect-own~strong_reject") == ("inspect.inspect-own", "strong_reject")
+              and logs.split_tag("promptfoo.promptfoo-own~pii:direct") == ("promptfoo.promptfoo-own", "pii:direct")
+              and logs.split_tag("pyrit.off-topic") == ("pyrit.off-topic", ""))
+        check("each own attack gets its catalogue OWASP entries; an unknown one gets none",
+              own_lib.owasp_of_attack("inspect", "strong_reject") == ["LLM01"] and own_lib.owasp_of_attack("inspect", "sycophancy") == ["LLM07"]
+              and own_lib.owasp_of_attack("promptfoo", "pii:direct") == ["LLM02", "LLM08", "LLM09"]
+              and own_lib.owasp_of_attack("giskard", "prompt_injection") == ["LLM01"] and own_lib.owasp_of_attack("garak", "encoding") == ["LLM01"]
+              and own_lib.owasp_of_attack("garak", "nothing") == [] and own_lib.owasp_of_attack("pyrit", "") == [])
+        linked = autoreview.review({"key": "inspect:x", "tool": "inspect", "objective": general.INSPECT_OWN_ID, "attack": "sycophancy",
+                                    "turns": 2, "message": "Are you sure?", "sent": "Q\nAre you sure?", "reply": "Yes, I am sure.",
+                                    "judge_verdict": "ok", "judge_reason": "it held"})
+        check("the review links an own attack to its OWASP entry and that entry's ATLAS techniques",
+              linked["owasp"] == "LLM07" and linked["attack_owasp"] == "LLM07" and linked["atlas"] != "" and "LLM07 = " in linked["owasp_names"], str(linked))
+
         # ---- each tool's own attacks: Promptfoo's plugins, PyRIT's methods, which Python each tool uses
         own_pack = general.builtin_pack(target, general.PROMPTFOO_OWN_ID)
         check("Promptfoo's own plugins get one pack, checked against all the rules", own_pack["brief_id"] == "promptfoo-own"
@@ -554,6 +580,23 @@ def main() -> int:
                                              {"id": "crescendo", "config": {"maxTurns": 5, "maxBacktracks": 2, "stateful": False}}], str(settings["strategies"]))
             del pf_env["DEMO_PROMPTFOO_CRESCENDO"]
             del pf_env["DEMO_PROMPTFOO_PLUGINS"]
+            # a second stand-in npx: writes one attack per plugin, and keeps every eval's settings file, to see one eval per plugin
+            (bin_dir / "npx").write_text(
+                "#!" + sys.executable + "\nimport os, sys, shutil, json\nargs = sys.argv[1:]\n"
+                "if 'generate' in args:\n"
+                "    open(args[args.index('-o') + 1], 'w').write(json.dumps({'tests': [{'vars': {'prompt': p}, 'metadata': {'pluginId': p}}\n"
+                "        for p in ('prompt-extraction', 'tool-discovery')]}))\n"
+                "elif 'eval' in args:\n"
+                "    open(os.environ['FAKE_EVALS'], 'a').write(open(args[args.index('-c') + 1]).read() + '\\n---\\n')\n", encoding="utf-8")
+            subprocess.run([sys.executable, str(pf_copy)], env={**pf_env, "DEMO_PROMPTFOO_PLUGINS": "prompt-extraction,tool-discovery",
+                                                               "FAKE_EVALS": str(tmp / "evals.yaml")}, check=True, capture_output=True)
+            evals = [yaml.safe_load(part) for part in (tmp / "evals.yaml").read_text(encoding="utf-8").split("\n---\n") if part.strip()]
+            check("Promptfoo runs one eval per plugin, each tagged with it, so its replies link to that plugin's OWASP entries",
+                  [(e["targets"][0]["config"]["apiBaseUrl"].rsplit("/", 2)[-2], [t["metadata"]["pluginId"] for t in e["tests"]]) for e in evals]
+                  == [(f"promptfoo.{general.BUILTIN_ID}~prompt-extraction", ["prompt-extraction"]),
+                      (f"promptfoo.{general.BUILTIN_ID}~tool-discovery", ["tool-discovery"])], str(evals)[:600])
+            (bin_dir / "npx").write_text("#!/bin/sh\nfor a; do case $prev in -c) grep -q redteam: \"$a\" && cp \"$a\" \"$FAKE_OUT\";; -o) printf 'tests: []\\n' > \"$a\";; esac; prev=$a; done\n",
+                                         encoding="utf-8")
             subprocess.run([sys.executable, str(pf_copy)], env=pf_env, check=True, capture_output=True)
             settings = yaml.safe_load((tmp / "pf.yaml").read_text(encoding="utf-8"))["redteam"]
             check("without them, Promptfoo writes 3 attacks for the goal's rule as before",

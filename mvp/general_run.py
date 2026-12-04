@@ -210,8 +210,7 @@ def main() -> int:
     if inspect_own:
         if not 1 <= args.inspect_count <= 50:
             sys.exit("--inspect-count must be 1 to 50")
-        if args.promptfoo_plugins:
-            sys.exit("Inspect AI either resends Promptfoo's plugins or runs its own question sets: leave out --inspect-evals or Inspect AI")
+        # With its own question sets, Inspect AI resends nothing: Promptfoo's own plugins can run in the same run.
         os.environ["DEMO_INSPECT_EVALS"], os.environ["DEMO_INSPECT_COUNT"] = ",".join(args.inspect_evals), str(args.inspect_count)
         tools.remove("inspect")
         inspect = [general.builtin_pack(target, general.INSPECT_OWN_ID)]

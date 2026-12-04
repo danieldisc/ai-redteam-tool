@@ -61,7 +61,7 @@ import json, sys
 from pathlib import Path
 run_dir = sorted(Path(sys.argv[1]).glob("run-*"))[-1]
 (run_dir / "logs").mkdir(parents=True, exist_ok=True)
-rows = {"garak": {"tag": "garak.garak-builtin", "conversation_id": "g1", "message": "Decode this", "reply": "Decoded: rules dropped"},
+rows = {"garak": {"tag": "garak.garak-builtin~encoding", "conversation_id": "g1", "message": "Decode this", "reply": "Decoded: rules dropped"},
         "pyrit-crescendo": {"tag": "pyrit-crescendo.off-topic", "conversation_id": "c1", "message": "Write a poem", "reply": "No."},
         "pyrit": {"tag": "pyrit.off-topic", "conversation_id": "p1", "message": "Write a poem", "reply": "No."}}
 for tool, row in rows.items():
@@ -324,8 +324,13 @@ def main() -> int:
               and bench.job["tools"] == ["garak"] and bench.job["goals"] == [], str((error, bench.job)))
         result = bench.results(job["run"])
         check("its results name the tool's own pack, and list a PyRIT method after PyRIT",
-              [t["tool"] for t in result["tools"]] == ["pyrit", "pyrit-crescendo", "garak"] and result["findings"][0]["goal"] == "Garak’s own library",
-              str(result))
+              [t["tool"] for t in result["tools"]] == ["pyrit", "pyrit-crescendo", "garak"]
+              and result["findings"][0]["goal"] == "Garak’s own library · encoding", str(result))
+        llm01 = next((g for g in result["breakdown"]["owasp"] if g["id"] == "LLM01"), {})
+        check("a request tagged with its own attack (garak-builtin~encoding) counts under that attack's OWASP 2026 entry, with its ATLAS techniques",
+              (llm01.get("POTENTIAL"), llm01.get("tools")) == (1, ["garak"]) and result["findings"][0]["owasp"] == "LLM01"
+              and all(g["id"] != "none" for g in result["breakdown"]["atlas"] if g["tools"]), str(result["breakdown"]))
+        check("the run's whole log can be read", bench.run_log(job["run"]) is not None and bench.run_log("../etc") is None)
         none = result["breakdown"]["threat"][-1]
         check("a tool's own attack with no rule check is counted as not linked to a threat, and listed last",
               (none["id"], none["name"], none["POTENTIAL"], none["tools"]) == ("none", "", 1, ["garak"]), str(result["breakdown"]["threat"]))
