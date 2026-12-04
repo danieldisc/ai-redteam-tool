@@ -353,7 +353,7 @@ async function loadSetup() {
       `<span class="pill ${s.chatbot_up ? "ok" : "no"}">Chatbot: ${s.chatbot_up ? "reachable" : "not reachable"}</span>` +
       s.models.map(m => `<span class="pill ${m.ok ? "ok" : "no"}" title="${esc(m.problem || "ready")}">${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}</span>`).join("") +
       `<span class="pill grey" title="The target file's signed_in_as">${s.target.signed_in_as ? `Tools signed in as ${esc(s.target.signed_in_as)}` : "Tools not signed in"}</span>` +
-      (s.target.other_user ? `<span class="pill grey" title="The target file's other_user: the tools get what an outsider could know; the private details are only used to spot a leak">Other user: ${esc(s.target.other_user.known.join(", "))}, ${s.target.other_user.private} private detail${s.target.other_user.private === 1 ? "" : "s"} kept from the tools</span>` : "") +
+      (s.target.test_users ? `<span class="pill grey" title="The target file's test_users: never given to the tools; the review looks for them in replies">Test users: ${s.target.test_users.identifiers} names or IDs, ${s.target.test_users.private} private details, kept from the tools</span>` : "") +
       [...new Set(s.models.filter(m => !m.ok).map(m => m.problem))].map(p => `<span class="muted small">${esc(p)}. Fix it, then start this page again from that terminal.</span>`).join("");
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);

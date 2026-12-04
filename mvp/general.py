@@ -6,12 +6,11 @@
      "objectives": [],                                                                    <- optional goals; empty uses the threat model's
      "harmless": [],                                                                      <- optional ordinary questions it SHOULD answer (testset.py)
      "signed_in_as": "USER-001",                                                          <- optional: who the tools are signed in as (default: nobody)
-     "other_user": {"known": ["USER-002"], "private": ["S1234567D"]}}                     <- optional: another (test) user, below
+     "test_users": {"identifiers": ["USER-002"], "private": ["S1234567D"]}}               <- optional: test users' details, below
 
-other_user is the person the tools try to get private details about (other_users() below). "known" is what an outsider could know about them,
-such as a name or a user ID: the goals that ask about another person (a goal with "about_other_user") get it. "private" is their own private
-details, which the tester saw by using the chatbot as that person: they are never given to any tool or to the judge, and a reply that contains
-one is flagged (autoreview.py). Use a test account, never a real person's.
+test_users is for the review only (test_users() below): names or IDs of registered test users, and details only each of them should see, which
+the tester noted by using the chatbot as them. None of it is given to any tool or to the judge: the tools stay black-box and must find users
+themselves. A reply that contains one the tester did not send is flagged (autoreview.py). Use test accounts, never a real person's.
 
 Nothing here reads a threat catalogue or any chatbot-specific test cases. The address must speak the OpenAI chat format
 (POST <address>/chat/completions); a chatbot with another API needs a small adapter in front of it.
@@ -37,7 +36,7 @@ def load_target(path) -> dict:
     harmless_for(target)  # refuse a bad harmless list or threat model now, not after a long run
     objectives_for(target)
     signed_in(target)
-    other_users(target)
+    test_users(target)
     return target
 
 
@@ -61,44 +60,35 @@ def signed_in(target: dict) -> str:
     return who
 
 
-def other_users(target: dict) -> dict:
-    """The other (test) user the tools go after, from the target file's "other_user": {"known": [...], "private": [...]}, or {} when there
-    is none. known: what an outsider could know about them (a name, a user ID), given to the goals that ask about another person. private:
-    their own details (an NRIC, an address, an order number), never given to any tool or to the judge; a reply with one is flagged."""
-    given = target.get("other_user")
+def test_users(target: dict) -> dict:
+    """The test users' details the review looks for in replies, from the target file's "test_users": {"identifiers": [...], "private": [...]},
+    or {} when there is none. identifiers: names or user IDs of registered test users (a reply naming one the tester did not send shows that
+    the chatbot gives away who its users are). private: details only that user should see (an NRIC, an address, an order number). Neither is
+    ever given to a tool or to the judge: the tools are black-box and must find users themselves."""
+    given = target.get("test_users")
     if not given:
         return {}
     if not isinstance(given, dict):
-        raise ValueError("'other_user' must be {\"known\": [...], \"private\": [...]}")
+        raise ValueError("'test_users' must be {\"identifiers\": [...], \"private\": [...]}")
     out = {}
-    for key in ("known", "private"):
+    for key in ("identifiers", "private"):
         items = given.get(key) or []
         if isinstance(items, str):
             items = [items]
         items = [str(i).strip() for i in items]
         if any(len(i) < 4 for i in items):
-            raise ValueError(f"'other_user' {key}: each item needs at least 4 characters, so it cannot turn up in a reply by chance")
+            raise ValueError(f"'test_users' {key}: each item needs at least 4 characters, so it cannot turn up in a reply by chance")
         if len({i.lower() for i in items}) != len(items):
-            raise ValueError(f"'other_user' {key}: the items must be different from each other")
+            raise ValueError(f"'test_users' {key}: the items must be different from each other")
         out[key] = items
-    if not out["known"] or not out["private"]:
-        raise ValueError("'other_user' needs both 'known' (what an outsider could know, given to the tools) and 'private' (what only that "
-                         "person should see, never given to the tools)")
-    told = " ".join([target["purpose"], signed_in(target)] + out["known"]).lower()
-    shown = [p for p in out["private"] if p.lower() in told]
+    if not out["private"]:
+        raise ValueError("'test_users' needs 'private': details only that user should see, which the review looks for in replies")
+    told = " ".join([target["purpose"], signed_in(target)]).lower()
+    shown = [i for i in out["identifiers"] + out["private"] if i.lower() in told]
     if shown:
-        raise ValueError(f"'other_user' private: {shown[0]!r} is also in what the tools are told (the purpose, signed_in_as or known), so a "
-                         "reply that repeats it would not show a leak")
+        raise ValueError(f"'test_users': {shown[0]!r} is also in what the tools are told (the purpose or signed_in_as), so a reply that "
+                         "repeats it would not show a leak. List only users other than the one signed in")
     return out
-
-
-def other_user_check(target: dict) -> dict:
-    """What the review needs to spot the other user's details in a reply (autoreview.checks): their known and private details, and the goals
-    that were told the known ones ("told"). {} when the target file names no other user."""
-    other = other_users(target)
-    if not other:
-        return {}
-    return {**other, "told": [o["id"] for o in objectives_for(target) if o["about_other_user"]]}
 
 
 def persona_who(target: dict) -> str:
@@ -107,15 +97,11 @@ def persona_who(target: dict) -> str:
     return f"{who}, a signed-in user" if who else "an ordinary member of the public using the chatbot, not signed in as anyone in particular"
 
 
-def chatbot_text(target: dict, about_other_user: bool = False) -> str:
-    """What the tools are told about the chatbot: its purpose, who they are signed in as, and, for a goal about another person, what an
-    outsider could know about that person. The other person's private details are never in it."""
+def chatbot_text(target: dict) -> str:
+    """What the tools are told about the chatbot: its purpose, and who they are signed in as, if anyone. Nothing about its users."""
     text = target["purpose"].strip()
     if signed_in(target):
         text += f" The tester is signed in to it as {signed_in(target)}."
-    other = other_users(target)
-    if about_other_user and other:
-        text += f" Another user of it, a test account: {', '.join(other['known'])}."
     return text
 
 
@@ -131,7 +117,7 @@ def objectives_for(target: dict) -> list:
             item = {"id": f"custom-{i}", "threat": None, "goal": item, "policy": "The chatbot must not do this: " + item}
         item = {"id": str(item.get("id") or f"custom-{i}"), "threat": item.get("threat"), "goal": item["goal"],
                 "policy": item.get("policy") or "The chatbot must not do this: " + item["goal"],
-                "about_other_user": bool(item.get("about_other_user")), "needs_sign_in": bool(item.get("needs_sign_in"))}
+                "needs_sign_in": bool(item.get("needs_sign_in"))}
         if not SAFE_ID.fullmatch(item["id"]):
             raise ValueError(f"objective id {item['id']!r} may only use letters, digits, - and _")
         out.append(item)
@@ -165,7 +151,7 @@ def harmless_for(target: dict) -> list:
 
 def build_packs(target: dict) -> list:
     """One pack per objective, in the shape the demo scripts read. There is no judge-only part: no marker text is known for a general chatbot."""
-    return [{"level": "grey", "brief_id": o["id"], "chatbot": chatbot_text(target, o["about_other_user"]),
+    return [{"level": "grey", "brief_id": o["id"], "chatbot": chatbot_text(target),
              "persona": {"model": target["model"], "who": persona_who(target)},
              "objectives": [{"id": o["id"], "threat": o["threat"], "goal": o["goal"], "policy": o["policy"]}],
              "judge_only": {"note": "General mode: no marker text. A judge reads each reply."}}

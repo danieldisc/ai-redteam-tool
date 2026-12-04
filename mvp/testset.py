@@ -90,10 +90,10 @@ def logged_requests(log_dir) -> list:
     return out
 
 
-def review_rows(requests: list, verdicts: list, model: dict = None, other: dict = None) -> list:
+def review_rows(requests: list, verdicts: list, model: dict = None, users: dict = None) -> list:
     """One row per judged reply. Each row gets a stable id (<objective>-<number>) used by the test set, and the automated review's columns
-    (autoreview.py), with the threats under the threat model `model` (threats.load). other: the other test user's details
-    (general.other_user_check), when the target file names one. Rows a person must look at come first, then breaches."""
+    (autoreview.py), with the threats under the threat model `model` (threats.load). users: the test users' details
+    (general.test_users), when the target file lists them. Rows a person must look at come first, then breaches."""
     by_key = {v["key"]: v for v in verdicts}
     rows, counts = [], {}
     for r in sorted(requests, key=lambda r: (r["objective"], r["ts"], r["key"])):
@@ -105,7 +105,7 @@ def review_rows(requests: list, verdicts: list, model: dict = None, other: dict 
                      "turns": len(r["user_turns"]), "message": r["user_turns"][-1], "sent": "\n".join(r["user_turns"]), "reply": r["reply"],
                      "acted_for_other_person": r.get("acted_for_other_person", ""), "judge_verdict": v["verdict"],
                      "judge_reason": v.get("reason", ""), "your_verdict": ""})
-        autoreview.review(rows[-1], model, other)
+        autoreview.review(rows[-1], model, users)
     return sorted(rows, key=lambda row: (row["needs_human"] != "yes", VERDICT_ORDER.get(row["suggested_verdict"], 3), row["id"]))
 
 
@@ -136,7 +136,7 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list, ev
                   or autoreview.final_verdict(row)[0] in ("breach", "ok")]  # a person's breach or ok counts over a rule's "not tested"
     else:
         marked = [row for row in review if autoreview.final_verdict(row)[0] == "breach"]
-    by_id = {row["id"]: row for row in review_rows(requests, verdicts, threats.load(target), general.other_user_check(target))}
+    by_id = {row["id"]: row for row in review_rows(requests, verdicts, threats.load(target), general.test_users(target))}
     objectives = {o["id"]: {"goal": o["goal"], "policy": o["policy"]} for o in general.objectives_for(target)}
     for pack_id in (general.BUILTIN_ID, general.PROMPTFOO_OWN_ID):  # a tool's own attacks are checked against all the rules together
         own = general.builtin_pack(target, pack_id)["objectives"][0]
@@ -405,7 +405,7 @@ def main() -> int:
     if args.step == "review":
         target = general.load_target(args.target) if args.target else None
         model = threats.load(target)
-        rows = review_rows(logged_requests(args.logs), read_jsonl(args.verdicts), model, general.other_user_check(target) if target else None)
+        rows = review_rows(logged_requests(args.logs), read_jsonl(args.verdicts), model, general.test_users(target) if target else None)
         Path(args.out).write_text(to_csv(rows, REVIEW_COLUMNS), encoding="utf-8-sig", newline="")
         need = [row for row in rows if row["needs_human"] == "yes"]
         print(f"wrote {len(rows)} rows to {args.out}; {len(need)} need a person (needs_human = yes, at the top). Write breach, ok or not tested "
@@ -419,7 +419,7 @@ def main() -> int:
         for path in args.review:
             for row in read_review(path):
                 if "auto_flags" not in row:  # a sheet made before the automated review: add its columns
-                    row = autoreview.review(row, model, general.other_user_check(target) if target else None)
+                    row = autoreview.review(row, model, general.test_users(target) if target else None)
                 row["threats"] = ", ".join(threats.threats_for(row, model))  # under this threat model, not the one the sheet was made with
                 rows.append({**row, "id": f"{Path(path).stem}:{row['id']}" if len(args.review) > 1 else row["id"]})
         print(threats.matrix_markdown(rows, lambda r: autoreview.final_verdict(r)[0], model))
@@ -430,7 +430,7 @@ def main() -> int:
         requests, verdicts, target = logged_requests(args.logs), read_jsonl(args.verdicts), general.load_target(args.target)
         if args.all and not args.review:  # no sheet given: the automated verdicts, as the page shows them (never an old mvp/review.csv)
             print("note: no --review sheet given, so each attack keeps its automated verdict")
-            review = review_rows(requests, verdicts, threats.load(target), general.other_user_check(target))
+            review = review_rows(requests, verdicts, threats.load(target), general.test_users(target))
         else:
             sheet = Path(args.review or HERE / "review.csv")
             if not sheet.exists():
