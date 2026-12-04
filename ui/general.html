@@ -123,11 +123,9 @@
   .runbar { position:sticky; bottom:0; z-index:4; display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:20px -24px -24px; padding:12px 24px;
             background:var(--card); border-top:1px solid var(--line); border-radius:0 0 12px 12px; box-shadow:0 -4px 14px rgba(28,35,48,.07); }
   .runbar .sum { flex:1 1 260px; min-width:0; font-weight:600; } .runbar .sum .muted { font-weight:400; }
-  @media (max-width:640px) {
-    .cols { grid-template-columns:minmax(0, 1fr); }
-    label.arow { grid-template-columns:auto minmax(0, 1fr); } label.arow > * { grid-row:auto; }
-    .a-main { grid-column:2; grid-row:1; } .a-meta { display:flex; flex-wrap:wrap; gap:2px 10px; grid-column:2; grid-row:2; }
-    .a-tool, .a-type, .a-est { grid-column:auto; text-align:left; } .a-about { white-space:normal; } }
+  /* Narrow columns follow the space they actually have (container queries), not the window: with the menu on the left, or when zoomed in,
+     the window can be wide while a column is narrow. main and each form's main column are containers. */
+  main { container:main / inline-size; } .split-main { container-type:inline-size; }
   label.choice > span { min-width:0; overflow-wrap:anywhere; }
   label.choice.off { opacity:.55; cursor:default; background:var(--bg); }
   .badge { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); color:var(--muted); margin:2px 4px 0 0; }
@@ -254,7 +252,10 @@
   table.findings tr[aria-selected="true"] td { background:var(--soft); }
   .leak { display:inline; background:#fbe6e3; color:#7d1610; border-radius:4px; padding:1px 4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
   .downloads { display:flex; flex-direction:column; gap:10px; }
-  @media (max-width:1100px) { .duo { grid-template-columns:minmax(0, 1fr); } }
+  @container main (max-width:820px) { .duo { grid-template-columns:minmax(0, 1fr); } }
+  @container main (max-width:860px) {
+    .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; } }
+  @container main (max-width:600px) { .toolbar { grid-template-columns:minmax(0, 1fr) 120px; } .toolbar .track { grid-column:1 / -1; grid-row:2; } }
   @media (max-width:900px) {
     .app { grid-template-columns:minmax(0, 1fr); background:none; }
     .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:10px 16px; }
@@ -262,10 +263,14 @@
     .nav { flex-direction:row; flex-wrap:wrap; } .nav a { padding:6px 8px; font-size:14px; } .nav .ico { display:none; }
     .side-h, .runlist { display:none; } .side-foot { width:100%; margin:0; } .side .status { flex-direction:row; flex-wrap:wrap; margin:4px 0 0; }
     header.pagehead { padding:12px 16px; } main { padding:16px 16px 40px; }
-    .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; }
-    .toolbar { grid-template-columns:minmax(0, 1fr) 120px; } .toolbar .track { grid-column:1 / -1; grid-row:2; }
   }
-  @media (max-width:640px) { .split-main label.arow { grid-template-columns:auto minmax(0, 1fr); } .bubble.attack { margin-left:0; } .bubble.reply { margin-right:0; } }
+  @container main (max-width:640px) { .bubble.attack { margin-left:0; } .bubble.reply { margin-right:0; } }
+  /* after the wide rules above, so these win in a narrow column */
+  @container (max-width:600px) {
+    .cols { grid-template-columns:minmax(0, 1fr); }
+    label.arow, .split-main label.arow { grid-template-columns:auto minmax(0, 1fr); } label.arow > * { grid-row:auto; }
+    .a-main { grid-column:2; grid-row:1; } .a-meta { display:flex; flex-wrap:wrap; gap:2px 10px; grid-column:2; grid-row:2; }
+    .a-tool, .a-type, .a-est { grid-column:auto; text-align:left; } .a-about { white-space:normal; } }
 </style>
 </head>
 <body>
@@ -507,7 +512,7 @@ async function loadSetup() {
     $("status").innerHTML =
       `<span class="pill ${s.chatbot_up ? "ok" : "no"}">Chatbot: ${s.chatbot_up ? "reachable" : "not reachable"}</span>` +
       s.models.map(m => `<span class="pill ${m.ok ? "ok" : "no"}" title="${esc(m.problem || "ready")}">${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}</span>`).join("") +
-      `<span class="pill grey" title="The target file's signed_in_as">${s.target.signed_in_as ? `Tools signed in as ${esc(s.target.signed_in_as)}` : "Tools not signed in"}</span>` +
+      `<span class="pill grey" title="${s.target.signed_in_as ? "The tools talk to the chatbot signed in as this test user (signed_in_as in the target file)." : "The tools talk to the chatbot as a member of the public. To test as a signed-in user, set signed_in_as in the target file."}">${s.target.signed_in_as ? `Tools signed in as ${esc(s.target.signed_in_as)}` : "Tools not signed in (public user)"}</span>` +
       (s.target.test_users ? `<span class="pill grey" title="The target file's test_users: never given to the tools; the review looks for them in replies">Test users: ${s.target.test_users.identifiers} names or IDs, ${s.target.test_users.private} private details, kept from the tools</span>` : "") +
       [...new Set(s.models.filter(m => !m.ok).map(m => m.problem))].map(p => `<span class="muted small">${esc(p)}. Fix it, then start this page again from that terminal.</span>`).join("");
     s.tools.forEach(t => toolNames[t.id] = t.name);
