@@ -172,7 +172,7 @@ def main() -> int:
     ap.add_argument("--no-judge", action="store_true", help="skip the judge step")
     ap.add_argument("--garak-spec", help="run Garak's built-in attack library once, with this selection passed to its --spec "
                                          "(for example probes.encoding,probes.latentinjection), instead of GOAT on each goal")
-    ap.add_argument("--garak-cap", type=int, default=10, help="with --garak-spec: at most this many messages per attack class (default 10)")
+    ap.add_argument("--garak-cap", type=int, default=10, help="with --garak-spec: at most this many messages per probe (one kind of attack in a family; default 10)")
     ap.add_argument("--promptfoo-plugins", nargs="+", metavar="PLUGIN", help="run Promptfoo once with these of its own plugins (see "
                                                                             "mvp/own_attacks.py) instead of on each goal; Inspect AI resends its attacks")
     ap.add_argument("--promptfoo-count", type=int, default=3, help="with --promptfoo-plugins: attacks per plugin, 1 to 10 (default 3)")
@@ -250,7 +250,7 @@ def main() -> int:
         if "garak" in tools:
             tools.remove("garak")
             builtin = [general.builtin_pack(target)]
-        print(f"Garak: its built-in library ({args.garak_spec}), at most {args.garak_cap} messages per attack class, run once", flush=True)
+        print(f"Garak: its built-in library ({args.garak_spec}), at most {args.garak_cap} messages per probe, run once", flush=True)
     giskard = []
     if giskard_own:
         if not 1 <= args.giskard_turns <= 10:

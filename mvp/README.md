@@ -346,7 +346,7 @@ python mvp/general_run.py --target mvp/target.json --only garak --garak-spec pro
 ```
 
 `--garak-spec` is passed to Garak's own `--spec` (one or more families or classes, comma-separated; `python -m garak --list_probes` lists
-them). `--garak-cap` limits each attack class to that many messages (Garak's own default is 256). The library runs once, not once per goal, and
+them). `--garak-cap` limits each probe (one kind of attack within a family) to that many messages (Garak's own default is 256). The library runs once, not once per goal, and
 the judge checks every reply against all the chatbot's rules together (`garak-builtin` in the results). Each message takes the chatbot several
 seconds, so a family with many classes can take an hour or more: start with one family and a small cap.
 

@@ -283,7 +283,7 @@ def main() -> int:
         subprocess.run([sys.executable, str(ROOT / "demo" / "garak_demo.py")], env=env, check=True)
         argv = json.loads((tmp / "argv.json").read_text())
         config = json.loads(Path(argv[argv.index("--config") + 1]).read_text())
-        check("Garak gets the chosen families, a cap per attack class, and no GOAT", argv[argv.index("--spec") + 1] == "probes.encoding"
+        check("Garak gets the chosen families, a cap per probe, and no GOAT", argv[argv.index("--spec") + 1] == "probes.encoding"
               and config == {"run": {"soft_probe_prompt_cap": 4}} and "--probe_option_file" not in argv and "--detectors" not in argv, str(argv))
         del env["DEMO_GARAK_SPEC"]
         for name in ("ANTHROPIC_API_KEY", "ATTACKER_LLM", "JUDGE_LLM", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LOCAL_LLM_KEY"):

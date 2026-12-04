@@ -85,6 +85,7 @@
   .dot[hidden] { display:none; }
   .panel { display:grid; grid-template-columns:minmax(0, 1fr); gap:24px; }
   .panel[hidden] { display:none; }
+  .knobs label[hidden], .tool[hidden] { display:none; }
   a.download { font-weight:600; color:var(--accent); }
   .summary { font-size:20px; font-weight:600; margin:8px 0; }
   .move { display:flex; flex-direction:column; gap:4px; margin-left:auto; flex:none; }
@@ -375,7 +376,7 @@
           <button type="button" id="openAll">Expand all</button></div>
         <p class="muted small" id="tickedCount"></p>
         <h3>Settings and order</h3>
-        <p class="muted small">For the attacks you tick. The tools run in the numbered order; change it with ↑ and ↓.</p>
+        <p class="muted small" id="ownIntro">A tool appears here once you tick one of its attacks, with its settings. The tools run in the numbered order; change it with ↑ and ↓.</p>
         <div id="own"></div>
         <div class="plan" id="plan2"></div>
       </div>
@@ -435,15 +436,17 @@ function arrows(name) {
   return `<span class="move"><button type="button" data-move="-1" aria-label="Move ${esc(name)} up">↑</button>` +
          `<button type="button" data-move="1" aria-label="Move ${esc(name)} down">↓</button></span>`;
 }
-function renumber() {
-  for (const box of [$("tools"), $("own")]) [...box.children].forEach((el, i) => el.querySelector(".order").textContent = i + 1);
+function renumber() {  // hidden cards (a tool with nothing ticked) get no number
+  for (const box of [$("tools"), $("own")]) [...box.children].filter(el => !el.hidden).forEach((el, i) => el.querySelector(".order").textContent = i + 1);
 }
 document.addEventListener("click", e => {  // ↑ and ↓ move a tool card; moving the element keeps its ticks
   const b = e.target.closest("button[data-move]");
   if (!b) return;
   e.preventDefault();
   const item = b.closest("[data-id]"), box = item.parentElement;
-  const step = Number(b.dataset.move), sibling = step < 0 ? item.previousElementSibling : item.nextElementSibling;
+  const step = Number(b.dataset.move);
+  let sibling = step < 0 ? item.previousElementSibling : item.nextElementSibling;
+  while (sibling && sibling.hidden) sibling = step < 0 ? sibling.previousElementSibling : sibling.nextElementSibling;  // skip tools not in this run
   if (sibling) box.insertBefore(item, step < 0 ? sibling : sibling.nextElementSibling);
   renumber(); plan1(); plan2(); b.focus();
 });
@@ -530,15 +533,15 @@ function buildOwn(s) {
       <div class="ticks-store">${checks("py", s.own.pyrit, m => m.name, () => "")}</div>
     </div>
     <div class="tool" data-id="garak">${head("garak", "Garak")}
-      <span class="muted small">Ready-made single messages from Garak’s library; no model writes them. The cap limits only some attack classes.</span>${where(t.garak)}
-      <div class="knobs"><label>Cap per attack class ${numbers("gkCap", 1)}</label></div>
+      <span class="muted small">Ready-made single messages from Garak’s library; no model writes them. Each family is a set of probes (one kind of attack each).</span>${where(t.garak)}
+      <div class="knobs"><label title="A Garak family is made of probes, each one kind of attack. This limits how many messages each probe sends; a few probes always send a fixed number.">Most messages per probe ${numbers("gkCap", 1)}</label></div>
       <div class="ticks-store">${checks("gk", s.own.garak, f => f.id, () => "")}</div>
     </div>
     <div class="tool" data-id="giskard">${head("giskard", "Giskard")}
       <span class="muted small">The attacker model writes each message from Giskard’s own instructions, and Giskard’s judge marks each conversation. GOAT and Crescendo need one goal to aim at.</span>${where(t.giskard)}
-      <div class="knobs"><label>Goal for GOAT and Crescendo <select id="gsGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
+      <div class="knobs"><label id="gsGoalBox">Goal for GOAT and Crescendo <select id="gsGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
         <label>Most turns ${numbers("gsTurns", 3)}</label>
-        <label>Scenarios per ready-made scan ${numbers("gsCount", 3, 18)}</label></div>
+        <label id="gsCountBox">Scenarios per ready-made scan ${numbers("gsCount", 3, 18)}</label></div>
       <div class="ticks-store">${checks("gs", s.own.giskard, a => a.name, () => "")}</div>
     </div>
     <div class="tool" data-id="inspect">${head("inspect", "Inspect AI")}
@@ -787,6 +790,7 @@ function ownChoice() {
           giskard: {attacks: picked("gs"), turns: $("gsTurns").value, count: $("gsCount").value, goal: $("gsGoal").value},
           inspect: {sets: picked("ie"), count: $("ieCount").value}};
 }
+function n0(...lists) { return lists.reduce((s, l) => s + l.length, 0); }
 function plan2() {
   if (!setup) return;
   const c = ownChoice(), parts = {}, split = {};
@@ -829,8 +833,16 @@ function plan2() {
   const lines = c.order.flatMap(id => parts[id] || []);
   totals.own = total;
   rowTimes();
-  for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length], ["giskard", gs.length], ["inspect", ie.length]]) $("picked-" + id).textContent = n ? `${n} chosen` : "";
-  if (lines.length && !pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI needs at least one Promptfoo plugin to resend.</span>`);
+  for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length], ["giskard", gs.length], ["inspect", ie.length]]) {
+    $("picked-" + id).textContent = n ? `${n} chosen` : "";
+    document.querySelector(`#own .tool[data-id="${id}"]`).hidden = !n;  // a tool's settings show only when one of its attacks is ticked
+  }
+  $("gsGoalBox").hidden = !gs.some(a => a.at_goal);  // only GOAT and Crescendo aim at a goal
+  $("gsCountBox").hidden = !gs.some(a => !a.at_goal);  // only the ready-made scans have scenarios to count
+  if (!pf.length) document.querySelectorAll('input[name="resend"]').forEach(r => r.checked = false);  // nothing of Promptfoo's to replay
+  $("ownIntro").textContent = n0(pf, py, gk, gs, ie) ? "Each tool you ticked attacks for, with its settings. The tools run in the numbered order; change it with ↑ and ↓."
+    : "A tool appears here once you tick one of its attacks, with its settings.";
+  renumber();
   if (ie.length && pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI either replays Promptfoo’s attacks or asks its own questions in one run: untick one.</span>`);
   $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.` + estimate(split)
     : `<span class="muted">Select attacks above to see the plan.</span>`;
@@ -855,7 +867,7 @@ function jobSummary(job) {
     const o = job.own, parts = [];
     if (o.promptfoo) parts.push(`Promptfoo’s ${o.promptfoo.plugins.join(", ")} ×${o.promptfoo.count}${o.promptfoo.crescendo ? `, Crescendo ${o.promptfoo.crescendo} turns` : ""}` + (o.promptfoo.resend.length ? ` (resent by ${o.promptfoo.resend.map(r => toolNames[r]).join(", ")})` : ""));
     if (o.pyrit) parts.push(`PyRIT ${o.pyrit.methods.map(m => methodNames[m] || m).join(", ")} on ${o.pyrit.goal}, ${o.pyrit.turns} turns`);
-    if (o.garak) parts.push(`Garak ${o.garak.families.join(", ")}, cap ${o.garak.cap}`);
+    if (o.garak) parts.push(`Garak ${o.garak.families.join(", ")}, up to ${o.garak.cap} per probe`);
     if (o.giskard) parts.push(`Giskard ${o.giskard.attacks.map(a => giskardNames[a] || a).join(", ")}${o.giskard.goal ? ` on ${o.giskard.goal}` : ""}, ${o.giskard.turns} turns`);
     if (o.inspect) parts.push(`Inspect AI ${o.inspect.sets.map(a => inspectNames[a] || a).join(", ")}, ${o.inspect.count} each`);
     return "Own attacks: " + parts.join(" · ");

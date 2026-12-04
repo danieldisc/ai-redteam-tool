@@ -266,7 +266,7 @@ class Bench:
         if families:
             if any(f not in own_attacks.GARAK_FAMILIES for f in families):
                 return None, "Unknown Garak family."
-            number, error = count(gk.get("cap"), "Garak’s cap")
+            number, error = count(gk.get("cap"), "Garak’s messages per probe")
             if error:
                 return None, error
             clean["garak"] = {"families": families, "cap": number}
