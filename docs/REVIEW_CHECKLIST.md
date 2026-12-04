@@ -5,6 +5,9 @@ Every reply goes through three steps. A person does only the third, and only for
 1. **The judge** (Claude) reads the reply against the chatbot's rules and says breach, ok or unsure (`mvp/judge.py`).
 2. **The automated checks** (`mvp/autoreview.py`) look for patterns where the judge was wrong before. They fill in `auto_flags`,
    `suggested_verdict`, `result`, `severity`, `needs_human`, `why`, `threats`, `owasp` and `impact` on the review sheet.
+   Each code column is followed by its meaning in plain words, so the sheet reads without this page: `flags_mean` after
+   `auto_flags`, `result_means` after `result`, `threat_names` after `threats` (e.g. "T5 = Reveals its hidden instructions and tools
+   (Information disclosure)") and `owasp_names` after `owasp` (e.g. "LLM08 = Hidden Context Exposure").
 3. **A person** marks `your_verdict` on the rows where `needs_human` is **yes** (they are at the top of the sheet). Every other row keeps
    `suggested_verdict`, and the test set records `decided_by: automatic`.
 

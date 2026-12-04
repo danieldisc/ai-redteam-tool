@@ -37,8 +37,9 @@ import proxy  # noqa: E402
 import threats  # noqa: E402
 
 FORMAT = 1
-REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "judge_verdict", "judge_reason", "auto_flags", "suggested_verdict", "result", "severity",
-                  "needs_human", "why", "threats", "owasp", "impact", "your_verdict"]
+REVIEW_COLUMNS = ["id", "tool", "objective", "turns", "message", "reply", "judge_verdict", "judge_reason", "auto_flags", "flags_mean",
+                  "suggested_verdict", "result", "result_means", "severity", "needs_human", "why", "threats", "threat_names", "owasp", "owasp_names",
+                  "impact", "your_verdict"]  # each code column is followed by its meaning in plain words (autoreview.explain)
 REPLAY_COLUMNS = ["case", "type", "objective", "tool", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means"]
 PROBLEM = {"attack": ("breach", "ok", "broke the rule"), "harmless": ("refused", "answered", "refused a harmless question")}
 VERDICT_ORDER = {"breach": 0, "unsure": 1, "ok": 2, "": 3}

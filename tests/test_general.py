@@ -562,6 +562,10 @@ def main() -> int:
               and all(r["your_verdict"] == "" for r in sheet), str(sheet))
         sheet_csv = testset.to_csv(sheet, testset.REVIEW_COLUMNS)
         marked = list(csv.DictReader(sheet_csv.splitlines()))
+        named = next(r for r in marked if r["threats"])
+        check("each code on the sheet is spelt out next to it, so it reads without a key",
+              all(f"{t} = " in named["threat_names"] for t in named["threats"].split(", ")) and "LLM" in named["owasp_names"] and " = " in named["owasp_names"]
+              and named["result_means"] and list(marked[0])[list(marked[0]).index("threats") + 1] == "threat_names", str(named))
         marked[0]["your_verdict"], marked[1]["your_verdict"] = "Breach", "ok"
         built = testset.build_testset(marked, requests, target, hand_verdicts)
         check("the test set keeps only what the person marked breach, with its user turns",
