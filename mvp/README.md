@@ -59,6 +59,13 @@ The two choices:
    Giskard can resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal) and Garak's families (with their
    measured message counts), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
+
+Both forms are lists, one row per tool, goal or attack. A tick box at the top of each list ("All five tools", "Every goal") or on each
+group ticks every row in it; it shows a dash when only some are ticked. In "Browse a tool's library", **Select all shown** ticks every
+attack the filters show that can run here, **Clear all** unticks everything, and **Expand all** opens every group; a search opens the
+groups it matches. A bulk tick leaves out Promptfoo's Crescendo, which changes how all of Promptfoo's attacks are sent, so it is ticked on
+its own. A row shows one line about the attack; hover over it for the rest. A bar at the bottom of the screen always shows what is
+ticked, about how many messages that is, the time where a past run allows it, and Run.
 A run of more than 100 messages asks first.
 
 **Estimated time:** both forms show one before Run, with each attack's own in "Browse a tool's library".

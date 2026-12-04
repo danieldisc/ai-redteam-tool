@@ -7,6 +7,7 @@ A fake run stands in for general_run.py: it writes one proxy log and a verdicts 
 temporary folder.
 """
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -96,6 +97,42 @@ def fake_finished_run(runs, name, started, finished, steps, logs, status="finish
     for tool, n in logs.items():
         (run_dir / "logs" / f"{tool}.jsonl").write_text("".join(json.dumps({"tool": tool, "outcome": "replied"}) + "\n" for _ in range(n)),
                                                        encoding="utf-8")
+
+
+def check_lists_in_browser(port, goals):
+    """The two forms' tick boxes in a real browser: an "all" box ticks a whole list or group, Select all and Clear all, and the bar at the
+    bottom adds up the run. Skipped where Playwright is not installed; REDTEAM_CHROMIUM names a browser other than Playwright's own."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("skip Playwright is not installed here, so the browser part was not run")
+        return
+    chrome = os.environ.get("REDTEAM_CHROMIUM")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        page, errors = browser.new_page(), []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"http://127.0.0.1:{port}/#compare")
+        page.wait_for_function("document.getElementById('sum1').textContent.length > 0")
+        page.click("input[data-all=goal]")  # click, not check: a box that does not tick should fail the check below, not stop the test
+        check("'Every goal' ticks every goal, and the bar adds up the run", page.inner_text("[data-all-count=goal]") == f"{goals} of {goals} ticked"
+              and f"1 tool × {goals} goals" in page.inner_text("#sum1"), page.inner_text("#sum1"))
+        page.click("input[name=goal][value=off-topic]")
+        check("unticking one goal leaves 'Every goal' part-ticked", page.eval_on_selector("input[data-all=goal]", "i => i.indeterminate"))
+        page.goto(f"http://127.0.0.1:{port}/#explore")
+        page.wait_for_selector(".og")
+        page.click(".og[data-group=LLM08] .og-all")
+        runnable = page.eval_on_selector_all(".og[data-group=LLM08] input[data-sync]:not([data-sync=cres])", "l => l.length")
+        check("a group's tick box ticks every attack in it that can run here", runnable > 0
+              and page.inner_text(".og[data-group=LLM08] [data-picked]") == f"{runnable} ticked", page.inner_text(".og[data-group=LLM08] [data-picked]"))
+        page.click("#clearAll")
+        check("Clear all unticks everything", "Tick attacks above" in page.inner_text("#sum2") and page.inner_text("#picked-promptfoo") == "")
+        page.select_option("#fTool", "garak")
+        page.click("#selAll")
+        check("Select all shown ticks what the filters show, and nothing else", page.inner_text("#picked-garak") == f"{len(own_attacks.GARAK_FAMILIES)} chosen"
+              and page.inner_text("#picked-promptfoo") == "" and page.input_value("#pfCrescendo") == "0", page.inner_text("#sum2"))
+        check("the page runs without a script error", not errors, str(errors))
+        browser.close()
 
 
 def check_estimate(tmp, target):
@@ -283,6 +320,7 @@ def main() -> int:
         check("the page is served: a front page with two choices, the results and the breach table", code == 200
               and b"Test our threat model" in page and b"Browse a tool" in page and b'href="#results"' in page and b"What was breached" in page)
         check("the ready-made runs are gone from the page", b"Quick run" not in page and b"run-preset" not in page)
+        check_lists_in_browser(port, len(bench.goals()))
         check("the page links to the review sheet; the reviewing itself happens in Excel", b"/api/review?run=" in page and b"your_verdict" in page)
         code, raw = request(port, "/api/setup")
         setup = json.loads(raw)

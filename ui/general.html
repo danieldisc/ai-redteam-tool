@@ -38,9 +38,7 @@
   .status { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:10px; }
-  .grid.tight { grid-template-columns:repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap:6px; }
   label.choice { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; }
-  .tight label.choice { padding:6px 10px; }
   label.choice input { margin-top:4px; flex:none; }
   label.choice b, label.choice .title { display:block; }
   label.choice .title b { display:inline; }
@@ -95,14 +93,40 @@
   .est { display:block; margin-top:8px; }
   .filters { margin-top:8px; font-size:15px; } .filters label { display:flex; gap:6px; align-items:center; }
   .filters input[type=search] { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); min-width:0; width:220px; max-width:100%; }
-  details.og { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; }
-  details.og > summary { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
-  details.og > .grid { margin-top:10px; }
-  details.og .picked { font-size:13px; font-weight:600; color:var(--accent); }
-  label.choice[hidden], details.og[hidden] { display:none; }
+  label.choice[hidden], .og[hidden] { display:none; }
+  /* dashboard lists: one row per item in a bordered list, an "all" tick box on each list and group, a bar with the totals at the bottom */
+  .list { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
+  .list .head, .og-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:var(--bg); }
+  .list .head { border-bottom:1px solid var(--line); } .list .head label { display:flex; gap:10px; align-items:center; font-weight:600; cursor:pointer; }
+  .list label.choice, .og label.choice { border:none; border-top:1px solid var(--line); border-radius:0; padding:8px 12px; box-shadow:none; align-items:baseline; }
+  .list .head + div > label.choice:first-child { border-top:none; }
+  .list label.choice:hover:not(.off), .og label.choice:hover:not(.off) { background:var(--bg); box-shadow:none; }
+  .list label.choice:has(input:checked), .og label.choice:has(input:checked) { background:var(--soft); border-color:var(--line); }
+  label.choice .cols b, label.choice .a-main > b { display:inline; }
+  .cols { display:grid; grid-template-columns:minmax(0, 220px) minmax(0, 1fr); gap:2px 16px; flex:1; min-width:0; align-items:baseline; }
+  .og { border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:8px; }
+  .og-head .og-toggle { flex:1; min-width:0; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; text-align:left; border:none; background:none; padding:2px 0; }
+  .og-toggle .chev { color:var(--muted); display:inline-block; transition:transform .15s; } .og-toggle[aria-expanded="true"] .chev { transform:rotate(90deg); }
+  .og-head .picked { font-size:13px; font-weight:600; color:var(--accent); }
+  .og-body > .note { padding:6px 12px 8px 40px; margin:0; }
+  label.arow { display:grid; grid-template-columns:auto 84px minmax(0, 1fr) 100px 140px; gap:2px 12px; cursor:pointer; }
+  label.arow > * { grid-row:1; } .a-tool { grid-column:2; } .a-main { grid-column:3; } .a-meta { display:contents; } .a-type { grid-column:4; } .a-est { grid-column:5; text-align:right; }
+  .a-tool { font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
+  .a-about { display:block; color:var(--muted); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .a-type, .a-est { font-size:13px; color:var(--muted); } .a-also { font-size:12px; color:var(--muted); margin-left:6px; white-space:nowrap; }
+  .og-head > .og-all { align-self:flex-start; margin-top:5px; }
+  .bar-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .bar-tools button { padding:4px 12px; font-size:14px; }
+  .runbar { position:sticky; bottom:0; z-index:4; display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:20px -24px -24px; padding:12px 24px;
+            background:var(--card); border-top:1px solid var(--line); border-radius:0 0 12px 12px; box-shadow:0 -4px 14px rgba(28,35,48,.07); }
+  .runbar .sum { flex:1 1 260px; min-width:0; font-weight:600; } .runbar .sum .muted { font-weight:400; }
+  @media (max-width:640px) {
+    .cols { grid-template-columns:minmax(0, 1fr); }
+    label.arow { grid-template-columns:auto minmax(0, 1fr); } label.arow > * { grid-row:auto; }
+    .a-main { grid-column:2; grid-row:1; } .a-meta { display:flex; flex-wrap:wrap; gap:2px 10px; grid-column:2; grid-row:2; }
+    .a-tool, .a-type, .a-est { grid-column:auto; text-align:left; } .a-about { white-space:normal; } }
   label.choice > span { min-width:0; overflow-wrap:anywhere; }
   label.choice.off { opacity:.55; cursor:default; background:var(--bg); }
-  .tp { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
   .badge { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); color:var(--muted); margin:2px 4px 0 0; }
   .badge.off { background:var(--warn-bg); color:var(--warn); }
   code { font-size:13px; overflow-wrap:anywhere; }
@@ -184,9 +208,11 @@
       after another, in the numbered order, goal by goal; change the order with ↑ and ↓. Every attack and reply is recorded, and the judge
       model gives each reply a first verdict.</p></details>
     <h3>Tools, in the order they run</h3>
-    <div class="grid" id="tools"></div>
+    <div class="list"><div class="head"><label><input type="checkbox" data-all="tool"> All five tools</label><span class="muted small" data-all-count="tool"></span></div>
+      <div id="tools"></div></div>
     <h3>Goals, by threat</h3>
-    <div class="grid" id="goals"></div>
+    <div class="list"><div class="head"><label><input type="checkbox" data-all="goal"> Every goal</label><span class="muted small" data-all-count="goal"></span></div>
+      <div id="goals"></div></div>
     <details class="notice" id="untested" hidden></details>
     <div class="row">
       <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file (tests T3)</b>
@@ -196,10 +222,7 @@
         <span class="warn small" id="viaFileNote" hidden>Select Promptfoo above to use this option.</span></span></label>
     </div>
     <div class="plan" id="plan1"></div>
-    <div class="row">
-      <button class="primary" id="run">Run</button>
-      <span id="runMsg"></span>
-    </div>
+    <div class="runbar"><span class="sum" id="sum1"></span><span id="runMsg"></span><button class="primary" id="run">Run</button></div>
   </section>
  </div>
 
@@ -229,15 +252,14 @@
       <label><input type="checkbox" id="fConv"> Only conversations</label>
       <label>Find <input type="search" id="fText" placeholder="a word, e.g. leak"></label>
     </div>
+    <div class="bar-tools"><button type="button" id="selAll">Select all shown</button><button type="button" id="clearAll">Clear all</button>
+      <button type="button" id="openAll">Expand all</button><span class="muted small" id="tickedCount"></span></div>
     <div id="owaspMenu"></div>
     <h3>Settings and order</h3>
     <p class="muted small">For the attacks ticked above. The tools run in the numbered order; change it with ↑ and ↓.</p>
     <div id="own"></div>
     <div class="plan" id="plan2"></div>
-    <div class="row">
-      <button class="primary" id="runOwn">Run these</button>
-      <span id="ownMsg"></span>
-    </div>
+    <div class="runbar"><span class="sum" id="sum2"></span><span id="ownMsg"></span><button class="primary" id="runOwn">Run these</button></div>
   </section>
  </div>
 </main>
@@ -298,6 +320,22 @@ document.addEventListener("click", e => {  // ↑ and ↓ move a tool card; movi
   renumber(); plan1(); plan2(); b.focus();
 });
 function picked(name) { return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value); }
+function tristate(box, inputs) {  // an "all" tick box: ticked when all are, part-ticked when some are; disabled when there is nothing to tick
+  const on = inputs.filter(i => i.checked).length;
+  box.checked = !!inputs.length && on === inputs.length; box.indeterminate = on > 0 && on < inputs.length; box.disabled = !inputs.length;
+  return on;
+}
+function syncAll() {  // the tools and goals lists' "all" tick boxes, and how many of each are ticked
+  document.querySelectorAll("input[data-all]").forEach(a => {
+    const inputs = [...document.querySelectorAll(`input[name="${a.dataset.all}"]`)], on = tristate(a, inputs);
+    document.querySelector(`[data-all-count="${a.dataset.all}"]`).textContent = `${on} of ${inputs.length} ticked`;
+  });
+}
+document.addEventListener("change", e => {
+  const a = e.target.closest("input[data-all]");
+  if (a) { document.querySelectorAll(`input[name="${a.dataset.all}"]`).forEach(i => i.checked = a.checked); plan1(); }
+  if (a || ["tool", "goal"].includes(e.target.name)) syncAll();
+});
 function where(t) {
   // Promptfoo (through npx) and Garak belong in the page's own environment; PyRIT, Inspect AI and Giskard need their own (their packages clash)
   if (t.python_how !== "same Python") return `<span class="note">Python: ${esc(t.python_how)}</span>`;
@@ -318,14 +356,14 @@ async function loadSetup() {
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
-      <span class="order"></span><span><span class="title"><b>${esc(t.name)}</b>${docLink(t.doc, "documentation")}</span><span class="muted small">${esc(t.about)}</span>
-      <span class="note">Per goal: ${esc(t.per_goal)}</span>${where(t)}</span>${arrows(t.name)}</label>`).join("");
+      <span class="order"></span><span class="cols"><span><b>${esc(t.name)}</b>${docLink(t.doc)}</span><span class="muted small">${esc(t.about)} Per goal: ${esc(t.per_goal)}.${where(t)}</span></span>${arrows(t.name)}</label>`).join("");
     $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
     document.querySelectorAll(".tm-name").forEach(el => el.textContent = s.threat_model.file);
     $("untested").hidden = !s.threat_model.untested.length;
     $("untested").innerHTML = `<summary>${s.threat_model.untested.length} threat${s.threat_model.untested.length > 1 ? "s have" : " has"} no goal here, and why</summary><ul>` + s.threat_model.untested.map(u =>
       `<li><span class="tid">${esc(u.id)}</span><span><b>${esc(u.threat)}</b><span class="why">${esc(u.why.charAt(0).toUpperCase() + u.why.slice(1))}</span></span></li>`).join("") + "</ul>";
-    $("goals").innerHTML = checks("goal", s.goals, g => (g.threat ? g.threat + " · " : "") + g.id, g => esc(g.goal));
+    $("goals").innerHTML = s.goals.map(g => `<label class="choice"><input type="checkbox" name="goal" value="${esc(g.id)}">
+      <span class="cols"><b>${esc((g.threat ? g.threat + " · " : "") + g.id)}</b><span class="muted small">${esc(g.goal)}</span></span></label>`).join("");
     buildOwn(s);
     buildMenu();
     renumber();
@@ -335,7 +373,7 @@ async function loadSetup() {
         `<td>${pill[m] ? `<span class="pill ${pill[m][0]}">${pill[m][1]}</span> ` : ""}<span class="small">${esc(words)}</span></td>`).join("")}</tr>`).join("");
     $("arsenalNote").textContent = s.arsenal.note;
     document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { plan1(); plan2(); }));
-    plan1(); plan2();
+    plan1(); plan2(); syncAll();
     if (s.job) showJob(s.job);
   } catch (e) { $("target").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
 }
@@ -414,15 +452,16 @@ function buildMenu() {  // the list of all attacks, grouped by OWASP 2026, by MI
     const also = from.flatMap(([, pairs]) => pairs.slice(1)).map(([t, exact]) => `${t} ${s.atlas.techniques[t].name}${exact ? "" : " (approximate)"}`);
     const via = from.length ? `<span class="note">From OWASP ${from.map(([o, pairs]) => o + (pairs[0][1] ? "" : " (approximate)")).join(", ")}
       ${also.length ? `· also ${esc(also.join(", "))} ` : ""}· ${docLink(s.atlas.techniques[g].url, "ATLAS page")}</span>` : "";
-    return `<details class="og" data-group="${g}"><summary><b>${title}</b>
-      <span class="muted small" data-count></span><span class="picked" data-picked></span></summary>${via}
+    return `<div class="og" data-group="${g}"><div class="og-head"><input type="checkbox" class="og-all" aria-label="Tick every attack in this group that can run here">
+      <button type="button" class="og-toggle" aria-expanded="false"><b><span class="chev">▸</span> ${title}</b>
+      <span class="muted small" data-count></span><span class="picked" data-picked></span></button></div><div class="og-body" hidden>${via}
       ${goals.length ? `<span class="note">Related goals (Test our threat model): ${goals.map(x => esc((x.threat ? x.threat + " · " : "") + x.id)).join(", ")}</span>` : ""}
-      <div class="grid tight">${rows.map(r => menuRow(r, byTool || byAtlas ? null : g, gkAbout)).sort((a, b) => a.includes('class="choice off"') - b.includes('class="choice off"')).join("")}</div></details>`;
+      ${rows.map(r => menuRow(r, byTool || byAtlas ? null : g, gkAbout)).sort((a, b) => a.includes(' off"') - b.includes(' off"')).join("")}</div></div>`;
   }).join("");
   document.querySelectorAll("input[data-sync]").forEach(m => {  // a rebuilt list keeps the ticks
     m.checked = m.dataset.sync === "cres" ? $("pfCrescendo").value !== "0" : !!(baseInput(m.dataset.sync) || {}).checked;
   });
-  rowTimes(); menuFilter();
+  rowTimes(); menuFilter(); $("openAll").textContent = "Expand all";
 }
 function menuRow(r, group, gkAbout) {
   const e = r.items[0], key = r.items.some(i => i.status === "runs") ? syncKey(r.items.find(i => i.status === "runs").run) : null;
@@ -437,17 +476,19 @@ function menuRow(r, group, gkAbout) {
                                                 : `${r.items.length} probe${r.items.length > 1 ? "s" : ""}: ${probes(r.items)}`)
                           : (e.kind === "plugin" || e.kind === "strategy" ? `<code>${esc(e.id)}</code>` : esc(e.note));
   const text = [tool, title, about, ...r.items.map(i => i.id + " " + i.about)].join(" ").toLowerCase();
-  return `<label class="choice${can ? "" : " off"}" data-tool="${r.tool}" data-runs="${can ? 1 : 0}" data-multi="${multi ? 1 : 0}" data-n="${r.items.length}"
-    data-nruns="${can ? r.items.filter(i => i.status === "runs").length : 0}" data-text="${esc(text)}">
+  const tip = [about, r.family ? "" : (e.kind === "plugin" || e.kind === "strategy" ? e.id : e.note), exact ? "" : "OWASP entry approximate: " + e.owasp_source]
+    .filter(Boolean).join("\n");  // the full text on hover, as a row shows one line
+  return `<label class="choice arow${can ? "" : " off"}" data-tool="${r.tool}" data-runs="${can ? 1 : 0}" data-multi="${multi ? 1 : 0}" data-n="${r.items.length}"
+    data-nruns="${can ? r.items.filter(i => i.status === "runs").length : 0}" data-text="${esc(text)}" title="${esc(tip)}">
     <input type="checkbox" ${can ? `data-sync="${esc(key)}"` : "disabled"} aria-label="${esc(tool + " " + title)}">
-    <span><span class="title"><span class="tp">${esc(tool)} ${esc(KIND[r.kind] || r.kind)}</span><b>${esc(title)}</b>${docLink(e.doc)}</span>
-    <span class="muted small">${esc(about)}</span><span class="note">${detail}</span>${can ? `<span class="note est-row" data-est="${esc(key)}"></span>` : ""}
-    ${status ? `<span class="badge off">${esc(status)}</span>` : ""}<span class="badge">${multi ? "conversation" : "single message" + (r.items.length > 1 ? "s" : "")}</span>
-    ${owasp.length ? `<span class="badge">${group ? "also " : "OWASP "}${owasp.join(", ")}</span>` : ""}${exact ? "" : `<span class="badge" title="${esc(e.owasp_source)}">approximate</span>`}</span></label>`;
+    <span class="a-main"><b>${esc(title)}</b>${docLink(e.doc)}${owasp.length ? `<span class="a-also">${group ? "also " : ""}${owasp.join(", ")}${exact ? "" : " ≈"}</span>` : exact ? "" : `<span class="a-also">≈</span>`}
+      <span class="a-about">${esc(about)}</span>${r.family ? `<span class="note">${detail}</span>` : ""}</span>
+    <span class="a-meta"><span class="a-tool">${esc(tool)}</span><span class="a-type">${multi ? "conversation" : "single" + (r.items.length > 1 ? "s" : "")}</span>
+      <span class="a-est">${can ? `<span data-est="${esc(key)}"></span>` : `<span class="badge off">${esc(status)}</span>`}</span></span></label>`;
 }
 function menuFilter() {  // shows the rows the filters let through, and each group's counts
   const tool = $("fTool").value, onlyRuns = $("fRuns").checked, onlyConv = $("fConv").checked, words = $("fText").value.trim().toLowerCase();
-  document.querySelectorAll("details.og").forEach(d => {
+  document.querySelectorAll(".og").forEach(d => {
     let n = 0, runs = 0, ticked = 0;
     d.querySelectorAll("label.choice").forEach(l => {
       const show = (!tool || l.dataset.tool === tool) && (!onlyRuns || l.dataset.runs === "1") && (!onlyConv || l.dataset.multi === "1")
@@ -460,8 +501,35 @@ function menuFilter() {  // shows the rows the filters let through, and each gro
     d.hidden = !n;
     d.querySelector("[data-count]").textContent = `${n} attack${n === 1 ? "" : "s"} · ${runs} can run here`;
     d.querySelector("[data-picked]").textContent = ticked ? `${ticked} ticked` : "";
+    tristate(d.querySelector(".og-all"), groupInputs(d));
   });
+  const ticked = [...new Set([...document.querySelectorAll("#owaspMenu input[data-sync]:checked")].map(i => i.dataset.sync))].length;
+  $("tickedCount").textContent = ticked ? `${ticked} ticked in all` : "";
 }
+function groupInputs(scope) {  // the tick boxes a bulk tick covers: shown, can run here; not Crescendo, which changes how all of Promptfoo's attacks are sent
+  return [...scope.querySelectorAll("label.choice:not([hidden]) input[data-sync]")].filter(i => i.dataset.sync !== "cres" && !i.closest(".og[hidden]"));
+}
+function setAttacks(inputs, on) {  // ticks or unticks many attacks at once: the tick under each tool, then every copy of it in the list
+  inputs.forEach(i => { const base = baseInput(i.dataset.sync); if (base) base.checked = on; });
+  document.querySelectorAll("input[data-sync]").forEach(m => { if (m.dataset.sync !== "cres") m.checked = !!(baseInput(m.dataset.sync) || {}).checked; });
+  plan2(); menuFilter();
+}
+function openGroup(d, open) { d.querySelector(".og-body").hidden = !open; d.querySelector(".og-toggle").setAttribute("aria-expanded", open); }
+$("owaspMenu").addEventListener("click", e => {
+  const t = e.target.closest(".og-toggle");
+  if (t) openGroup(t.closest(".og"), t.getAttribute("aria-expanded") !== "true");
+});
+$("owaspMenu").addEventListener("change", e => {
+  if (e.target.classList.contains("og-all")) { e.stopPropagation(); setAttacks(groupInputs(e.target.closest(".og")), e.target.checked); }
+});
+$("selAll").onclick = () => setAttacks(groupInputs($("owaspMenu")), true);
+$("clearAll").onclick = () => { $("pfCrescendo").value = "0"; document.querySelectorAll("#owaspMenu input[data-sync=cres]").forEach(m => m.checked = false);
+                                setAttacks([...document.querySelectorAll("#own .ticks-store input")].map(i => ({dataset: {sync: i.name + "|" + i.value}})), false); };
+$("openAll").onclick = () => {
+  const open = $("openAll").textContent === "Expand all";
+  document.querySelectorAll(".og:not([hidden])").forEach(d => openGroup(d, open));
+  $("openAll").textContent = open ? "Collapse all" : "Expand all";
+};
 function rowMessages(key) {  // about how many messages one ticked attack sends, with the settings chosen under its tool
   const [name, id] = key.split("|"), turns = Number($("pyTurns").value);
   if (name === "pf") return Number($("pfCount").value) * Math.max(1, Number($("pfCrescendo").value));
@@ -475,13 +543,13 @@ function rowMessages(key) {  // about how many messages one ticked attack sends,
 function rowTimes() {  // each attack that can run: its messages and time, with the settings chosen under its tool
   document.querySelectorAll("[data-est]").forEach(el => {
     const key = el.dataset.est;
-    if (key === "cres") { el.textContent = "Turns each ticked Promptfoo plugin’s attacks into conversations (set the turns under Promptfoo)."; return; }
+    if (key === "cres") { el.textContent = "a Promptfoo setting"; el.title = "Turns each ticked Promptfoo plugin’s attacks into conversations (set the turns under Promptfoo)."; return; }
     const n = rowMessages(key), t = toolSeconds({pf: "promptfoo", gk: "garak", py: "pyrit"}[key.split("|")[0]], n);
-    el.textContent = `About ${n} message${n === 1 ? "" : "s"}` + (t === null ? ", no time estimate yet" : `, ${duration(t)}`);
+    el.textContent = `${n} msg${n === 1 ? "" : "s"}` + (t === null ? "" : ` · ${duration(t).replace("about ", "")}`);
   });
 }
 ["fTool", "fRuns", "fConv"].forEach(id => $(id).addEventListener("change", menuFilter));
-$("fText").addEventListener("input", menuFilter);
+$("fText").addEventListener("input", () => { menuFilter(); if ($("fText").value.trim()) document.querySelectorAll(".og:not([hidden])").forEach(d => openGroup(d, true)); });
 ["gOwasp", "gAtlas", "gTool"].forEach(id => $(id).addEventListener("change", buildMenu));
 document.addEventListener("change", e => {  // keeps a tick in the OWASP menu and the same tick under its tool the same
   const el = e.target;
@@ -526,6 +594,11 @@ function estimate(split) {  // split: {tool: about how many messages it sends}. 
     (missing.length ? `; ${missing.join(" and ")} not counted (no past run)` : "") + `. A rough guide: the chatbot’s speed varies.</span>`;
 }
 
+function shortTime(split) {  // "about 25 min" for the bar at the bottom, or nothing without a past run of the tools
+  const sp = setup.speeds, tools = Object.entries(split).filter(([, n]) => n > 0), known = tools.filter(([t]) => sp.tools[t] != null);
+  if (!sp.runs || !known.length) return "";
+  return duration(known.reduce((a, [t, n]) => a + toolSeconds(t, n), 0)) + (known.length < tools.length ? " (some tools not timed yet)" : "");
+}
 function plan1() {
   if (!setup) return;
   const pfOn = picked("tool").includes("promptfoo");  // the file option only changes Promptfoo's attacks
@@ -534,7 +607,10 @@ function plan1() {
   const byId = Object.fromEntries(setup.tools.map(t => [t.id, t]));
   const tools = picked("tool").map(id => byId[id]), goals = picked("goal");
   totals.compare = 0;
-  if (!tools.length || !goals.length) { $("plan1").innerHTML = `<span class="muted">Select at least one tool and one goal to see the plan.</span>`; return; }
+  if (!tools.length || !goals.length) {
+    $("plan1").innerHTML = `<span class="muted">Select at least one tool and one goal to see the plan.</span>`;
+    $("sum1").innerHTML = `<span class="muted">Tick at least one tool and one goal.</span>`; return;
+  }
   const total = totals.compare = tools.reduce((n, t) => n + t.most * goals.length, 0);
   const ids = tools.map(t => t.id), pf = ids.indexOf("promptfoo");
   const early = pf >= 0 && ids.some((id, i) => ["inspect", "giskard"].includes(id) && i < pf)
@@ -543,6 +619,9 @@ function plan1() {
     tools.map(t => `<li>${esc(t.name)}: ${esc(t.per_goal)}</li>`).join("") +
     `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go inside an attached file. " : ""}At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early +
     estimate(Object.fromEntries(tools.map(t => [t.id, t.most * goals.length])));
+  const time = shortTime(Object.fromEntries(tools.map(t => [t.id, t.most * goals.length])));
+  $("sum1").innerHTML = `${tools.length} tool${tools.length > 1 ? "s" : ""} × ${goals.length} goal${goals.length > 1 ? "s" : ""} · at most about ${total} messages` +
+    (time ? ` · ${time}` : ` <span class="muted">· no time estimate yet</span>`);
 }
 
 function ownChoice() {
@@ -584,6 +663,9 @@ function plan2() {
   if (lines.length && !pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI and Giskard need at least one Promptfoo plugin to resend.</span>`);
   $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.` + estimate(split)
     : `<span class="muted">Select attacks above to see the plan.</span>`;
+  const n = pf.length + py.length + gk.length, time = shortTime(split);
+  $("sum2").innerHTML = n ? `${n} attack${n > 1 ? "s" : ""} ticked · about ${total} messages` + (time ? ` · ${time}` : ` <span class="muted">· no time estimate yet</span>`)
+    : `<span class="muted">Tick attacks above to plan a run.</span>`;
 }
 
 async function start(path, body, msg, total) {
