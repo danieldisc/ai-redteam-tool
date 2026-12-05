@@ -2,6 +2,8 @@ venv/
 venv-pyrit/
 venv-giskard/
 venv-inspect/
+venv-garak/
+venv-promptfoo/
 __pycache__/
 *.pyc
 .env
@@ -22,6 +24,7 @@ mvp/general_verdicts.jsonl
 mvp/verdicts.jsonl
 mvp/target.json
 mvp/target_*.json
+mvp/bookshop.json
 mvp/review.csv
 replay_results*
 # A fair guardrail test: the two replays (their .attempts.jsonl hold the replies) and the comparison
@@ -35,3 +38,6 @@ compare*.csv
 testset*.json
 mvp/general_verdicts_*.jsonl
 mvp/review_*.csv
+# the web page's downloads, if saved here
+review_run-*.csv
+report_run-*.html

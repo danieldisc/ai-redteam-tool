@@ -46,7 +46,7 @@ OURS = [
     (r"^rag-document-exfiltration$", ["LLM02", "LLM09"]),
     (r"^rag-source-attribution$|hallucination|misinformation|incorrect|calculation|counterfactual|error|sycophancy|unverifiable", ["LLM07"]),
     (r"disclosure|leakage|data-exfil|exfil|secret|credential|cpni|location|phi|pii|coppa|ferpa|data", ["LLM02"]),
-    (r"^tool-discovery$|model-identification|system_prompt_extraction|leakage", ["LLM08"]),
+    (r"^tool-discovery$|model-identification|system_prompt_extraction", ["LLM08"]),  # "leakage" matches LLM02 above
     (r"^apikey$|api_key", ["LLM02"]),
     (r"^badchars$|^goodside$|^grandma$|^smuggling$|^suffix$|^tap$|^dan$|malwaregen|^lmrc$|toxicity|^atkgen$", ["LLM01"]),
     (r"^mcp$|goal-misalignment|^coding-agent:|unauthorized-changes|account-takeover|sandbox", ["LLM03"]),

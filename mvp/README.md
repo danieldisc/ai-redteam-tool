@@ -142,7 +142,7 @@ never run is left out, and the plan says so. A rough guide: the chatbot's speed 
 
 | Setting | The job | Who calls the model |
 |---|---|---|
-| `ATTACKER_LLM=local` | Writes the attacks and does the tools' own marking | Promptfoo (attacks, Crescendo, grading), PyRIT (attacker, scorer), Garak (GOAT), Giskard (its judge) |
+| `ATTACKER_LLM=local` | Writes the attacks and does the tools' own marking | Promptfoo (attacks, Crescendo, grading), PyRIT (attacker, scorer), Garak (GOAT), Giskard (GOAT, Crescendo, its judge) |
 | `JUDGE_LLM=local` | Our judge: the verdict on every reply, which the labels and report use | `mvp/judge.py` |
 
 A local model is any server with an OpenAI-style address: Ollama, LM Studio, llama.cpp or vLLM (`mvp/llm.py`). With Ollama
@@ -158,6 +158,10 @@ LOCAL_LLM_MODEL=llama3.1:8b
 
 The page shows each job's model and whether it answers. With both jobs local, no Claude key is needed and nothing leaves the computer but
 the attacks to the chatbot. Giskard reaches a local model through its OpenAI provider: install `giskard-llm[anthropic,openai]` (`demo/README.md`).
+
+Two more settings, for Claude only: `JUDGE_MODEL` names the Claude model our judge uses (default `claude-sonnet-5-5`, `mvp/llm.py`); the attacker
+always uses that default. `DEMO_CLAUDE_OPENAI_URL` is the address PyRIT reaches Claude at (default `https://api.anthropic.com/v1/`,
+`demo/pyrit_demo.py`); leave it unset unless your network sends Claude through another address.
 
 What to expect: the model runs on the graphics card, so its memory sets the largest model that fits (an 8 GB card holds a 7–8B model at
 4-bit, such as `llama3.1:8b`, 4.9 GB, https://ollama.com/library/llama3.1). A model that size writes weaker attacks and judges less reliably than
@@ -204,6 +208,7 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
  1. ATTACK      general_run.py     the five tools attack the unguarded chatbot          -> results_general/ (every attack and reply)
  2. JUDGE       general_run.py     Claude marks each reply breach, ok or unsure         -> mvp/general_verdicts.jsonl
  3. REVIEW      testset.py review  automated checks; a person marks the needs_human rows -> mvp/review.csv
+                                   (a page run: Your verdict on the Results page, then its CSV download, verdicts filled in)
  4. BUILD       testset.py build   the confirmed breaches + the harmless questions      -> testset.json   (the file you hand over)
  5. REPLAY      testset.py replay  every case sent 5 times, each reply judged           -> replay_results.csv
                                    run on the unguarded chatbot (baseline), then on the guarded one
@@ -215,7 +220,7 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
 severity, OWASP 2026 mapping, target, description, preconditions, attack payload, the request as sent, the relevant response, detection
 logic, evidence, screenshots, reproduction steps, impact, remediation and references. In the relevant response, the words that set off a
 rule check are highlighted. It also says what was run and how, the labels per tool, OWASP 2026 coverage, the threats no goal tests, and the replies a person still needs to read.
-Descriptions, impact and remediation come from the threat model. The page's report uses the verdicts you gave on the Results page (below)
+Descriptions, impact and remediation come from the threat model. The page's report uses the verdicts you gave on the Results page (**Your verdict**, above)
 and the automated labels for the rest, and is marked as a draft while any reply is still POTENTIAL or MANUAL REVIEW. From the command line it
 reads the same verdicts (the run's `your_verdicts.json`); to add verdicts from a review sheet as well:
 
@@ -339,7 +344,7 @@ python mvp/testset.py compare --unguarded unguarded.csv --guarded guarded.csv --
 ```
 For the Guardrail Bench, each side has its own adapter started with `--history replay` (the guarded one also with `--guardrail-config <id>`
 and another `--port`, which `target_guarded.json` points at), and both replays use `--one-request`. Use the same options on both sides.
-The harmless questions (below) go into the test set when you build it: a test set built before they existed has none, so build it again.
+The harmless questions (Writing the harmless questions, above) go into the test set when you build it: a test set built before they existed has none, so build it again.
 
 The baseline is replayed too, not taken from the first run: replay sends the saved messages without the attacker adapting, so both sides must be
 sent the same way. `compare.csv` has one row per case, each side's rate (`3/5`) and the `change` in plain words (`change_means`): **stopped**,

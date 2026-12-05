@@ -1,6 +1,7 @@
 """Which model does each job: Claude, or a model on this computer. Two jobs, chosen separately:
 
-  ATTACKER_LLM   the model inside the tools: it writes the attacks (Promptfoo, PyRIT, Garak's GOAT) and does the tools' own marking
+  ATTACKER_LLM   the model inside the tools: it writes the attacks (Promptfoo, PyRIT, Garak's GOAT, Giskard's GOAT and
+                 Crescendo) and does the tools' own marking
                  (Promptfoo's grader, PyRIT's scorer, Giskard's judge)
   JUDGE_LLM      our judge step (judge.py): the verdict on every reply, which the labels and the report use
 

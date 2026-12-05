@@ -550,6 +550,9 @@ def main() -> int:
         bad2 = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--only", "promptfoo", "inspect",
                                "--promptfoo-crescendo", "3"], capture_output=True, text=True)
         check("Promptfoo's conversations with Inspect AI resending them are refused", bad2.returncode != 0 and "cannot follow" in bad2.stderr, bad2.stderr)
+        bad3 = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--only", "promptfoo", "inspect",
+                               "--promptfoo-plugins", "tool-discovery", "--promptfoo-crescendo", "3"], capture_output=True, text=True)
+        check("... also when Inspect AI resends Promptfoo's own plugins", bad3.returncode != 0 and "cannot follow" in bad3.stderr, bad3.stderr)
         check("more than 10 PyRIT turns is refused", bad.returncode != 0 and "1 to 10" in bad.stderr, bad.stderr)
         if os.name != "nt" and yaml:
             # a stand-in npx: records the settings file Promptfoo would read, and writes no attacks

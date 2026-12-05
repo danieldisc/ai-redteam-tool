@@ -91,6 +91,20 @@ class Bench:
     def target(self):
         return general.load_target(self.target_path)
 
+    def run_target(self, run):
+        """The target as it was when the run started: the copy in its run folder (target.json, with its threat model beside it), so
+        editing the target file later does not change an old run's results or report. A run made before copies were kept uses the
+        current target file."""
+        path = self.runs_dir / run / "target.json"
+        return general.load_target(path) if path.exists() else self.target()
+
+    def _keep_target(self, run_dir):
+        """Copies the target file and the threat model in force into the run folder (run_target reads them back)."""
+        raw = json.loads(self.target_path.read_text(encoding="utf-8"))
+        shutil.copyfile(threats.load(self.target())["path"], run_dir / "threat_model.json")
+        raw["threat_model"] = "threat_model.json"
+        (run_dir / "target.json").write_text(json.dumps(raw, indent=1, ensure_ascii=False), encoding="utf-8")
+
     def goals(self):
         target = self.target()
         model = threats.load(target)
@@ -363,6 +377,7 @@ class Bench:
             run_dir = self.runs_dir / run
             run_dir.mkdir(parents=True, exist_ok=True)
             started = datetime.now().isoformat(timespec="seconds")
+            self._keep_target(run_dir)
             cmd = make_command(run_dir)
             log = open(run_dir / "progress.log", "w", encoding="utf-8")
             # The output goes to a file, not a terminal, so on Windows Python would write it in the old code page (cp1252), and a tool
@@ -371,7 +386,8 @@ class Bench:
             env = dict(os.environ, PYTHONIOENCODING="utf-8")
             self.proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, text=True, env=env)
             self.job = {"run": run, "status": "running", "started": started, "finished": None, "exit": None,
-                        "tools": list(tools), "goals": goals, "via_file": bool(via_file)}
+                        "tools": list(tools), "goals": goals, "via_file": bool(via_file),
+                        "judge": "" if llm.problem("judge") else llm.describe("judge")}  # the report names it
             if own:
                 self.job["own"] = own
             else:
@@ -476,7 +492,7 @@ class Bench:
         run_dir = self.runs_dir / run
         if not (run_dir / "verdicts.jsonl").exists():
             return None
-        target = self.target()
+        target = self.run_target(run)
         rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"),
                                    threats.load(target), general.test_users(target))
         marks = self.marks(run)
@@ -491,7 +507,7 @@ class Bench:
         run_dir = self.runs_dir / run
         if not (run_dir / "run.json").exists() or not (run_dir / "verdicts.jsonl").exists():
             return None
-        target = self.target()
+        target = self.run_target(run)
         catalog = self.catalog()
         return report.build(run_dir, target, threats.load(target), versions=catalog["versions"] if catalog else None,
                             marks=self.marks(run)).encode("utf-8")
@@ -510,7 +526,7 @@ class Bench:
                     verdicts[v["key"]] = v
         # Each message gets one of the five labels (autoreview.py): the judge's verdict and the rule checks, as in the review sheet. A message
         # with no reply is INCONCLUSIVE; a reply the judge did not get to has no label. FAIL and POTENTIAL replies are listed as findings.
-        target = self.target()
+        target = self.run_target(run)
         model, users = threats.load(target), general.test_users(target)
         tools, findings, sent, by, signed = {}, {}, set(), {"owasp": {}, "atlas": {}, "threat": {}}, set()
         marks = self.marks(run)
@@ -601,9 +617,12 @@ class Bench:
             jobs = json.loads(path.read_text(encoding="utf-8")).get("jobs", [])
         except (OSError, ValueError):
             return []
-        out = {}
+        out, any_sent = {}, {tool for tool, _ in sent}
         for j in jobs:
-            if j.get("status") in ("done", "failed", "skipped") and (j["tool"], j["brief"]) not in sent:
+            # a tool's own attacks label each request with the objective it served (Giskard's GOAT with the goal), so that job counts as
+            # tested if the tool sent anything at all
+            tested = j["tool"] in any_sent if j["brief"] in general.OWN_PACK_IDS else (j["tool"], j["brief"]) in sent
+            if j.get("status") in ("done", "failed", "skipped") and not tested:
                 g = out.setdefault(j["brief"], {"goal": PACK_NAMES.get(j["brief"], j["brief"]), "tools": []})
                 g["tools"].append({"tool": j["tool"], "status": j["status"]})
         return list(out.values())

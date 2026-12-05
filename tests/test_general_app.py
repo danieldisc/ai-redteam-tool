@@ -266,6 +266,20 @@ def main() -> int:
         wait_for(bench)
         check("a run expects one step per tool and goal, and counts the finished steps from its progress",
               bench.job_view()["expected_steps"] == 4 and bench.job_view()["steps_done"] == 1, str(bench.job_view()))
+        kept = bench.runs_dir / bench.job["run"]
+        kept_target = json.loads((kept / "target.json").read_text(encoding="utf-8"))
+        check("a run keeps a copy of the target file and its threat model in its folder",
+              kept_target["threat_model"] == "threat_model.json" and (kept / "threat_model.json").exists()
+              and bench.run_target(bench.job["run"])["purpose"] == bench.target()["purpose"], str(kept_target))
+        check("a run made before copies were kept uses the current target file", bench.run_target("run-20000101-000000")["purpose"] == bench.target()["purpose"])
+        check("run.json names the judge model (or is empty without one)", "judge" in json.loads((kept / "run.json").read_text(encoding="utf-8")))
+        status = kept / "work" / "status.json"
+        status.parent.mkdir(parents=True, exist_ok=True)
+        status.write_text(json.dumps({"jobs": [{"tool": "giskard", "brief": "giskard-own", "status": "done"},
+                                               {"tool": "garak", "brief": "garak-builtin", "status": "done"}]}), encoding="utf-8")
+        untested = general_app.Bench._untested(kept, {("giskard", "ignore-rules")})
+        check("a tool's own attacks count as tested when the tool sent anything, whatever goal its requests name",
+              [t["tool"] for g in untested for t in g["tools"]] == ["garak"], str(untested))
         time.sleep(1.1)
 
         # ---- part 2: each tool's own attacks

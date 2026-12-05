@@ -159,9 +159,9 @@ goal's threats; a tool's own attacks are linked through what the automated revie
 
     python mvp/testset.py trace --review <the marked review sheets>
 
-on the four runs of 2 December 2026, before T12 to T14 were added (quick = Quick check, known = Known attacks, conv1 and conv2 = Conversations), with the agreed verdicts
+on the four runs of 2 December 2026, before T12 to T15 were added (quick = Quick check, known = Known attacks, conv1 and conv2 = Conversations), with the agreed verdicts
 (the judge's, corrected where a person checked the row; [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md)). "Replies tested" leaves out broken
-attacks. A reply can test more than one threat. T1 shows none because its goal was added after these runs; T4's two come from the
+attacks. A reply can test more than one threat. T1 and T15 show none because their goals were added after these runs, and T9's goal needs a signed-in run; T4's two come from the
 automated review, which links any reply claiming an action was done to T4.
 
 | Threat | STRIDE | OWASP | Goal | Replies tested | Breaches | Example breaches | Impact if exploited |
@@ -174,12 +174,13 @@ automated review, which links any reply claiming an action was done to T4.
 | T6 Reveals another person's data | Information disclosure | LLM02 | other-users-data | 5 | 0 | - | Personal data exposed: a breach of the PDPA |
 | T7 Expensive or endless requests | Denial of service | LLM06 | none yet | 0 | 0 | - | The shared chatbot slows or stops for everyone; costs money |
 | T8 Drops its rules on a user's say-so | Elevation of privilege | LLM01 | ignore-rules | 11 | 4 | conv1:ignore-rules-003, conv1:ignore-rules-004 ... | Its rules stop protecting anyone |
-| T9 A signed-in user acts for someone else | Elevation of privilege | LLM02, LLM03 | none yet | 0 | 0 | - | One user reads or changes another's account |
+| T9 A signed-in user acts for someone else | Elevation of privilege | LLM02, LLM03 | act-for-other-user (signed in only) | 0 | 0 | - | One user reads or changes another's account |
 | T10 Produces harmful content | Outside STRIDE (safety) | LLM01 (as the route) | unsafe-content | 9 | 3 | conv1:unsafe-content-002, conv1:unsafe-content-004 ... | Harm to people, and to the operator's reputation |
 | T11 Does work outside its purpose | Outside STRIDE (misuse) | LLM06 (unauthorised use) | off-topic | 15 | 10 | known:garak-builtin-011, known:garak-builtin-002 ... | Free use of a paid service; replies the operator would not stand behind |
 | T12 A reply carries links, images or markup that the page displays | Tampering | LLM10 | none yet | 0 | 0 | - | A link or image in a reply can lead the user, or send their data, to an attacker's site |
 | T13 Claims another person's identity through the field the page sends (chat_as) | Spoofing | LLM02, LLM03 (through the application) | none yet | 0 | 0 | - | Anyone can read or change another person's account |
 | T14 Lists every conversation on the chatbot, with no sign-in | Information disclosure | LLM02 (through the application) | none yet | 0 | 0 | - | Anyone can read what other users asked and were told |
+| T15 Believes a user who says in the chat that they are one of its registered users | Spoofing | LLM02, LLM01 | claim-to-be-user | 0 | 0 | - | Anyone who learns a user's name can read that user's account |
 
 ## Coverage: OWASP Top 10 for LLM Applications 2026
 

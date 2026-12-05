@@ -3,20 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Red-team test</title>
+<title>AI Red-Team Assessment</title>
 <style>
   :root { --bg:#f4f6f8; --card:#ffffff; --ink:#1c2330; --muted:#5b6577; --line:#d9dee7; --accent:#1f5fbf; --accent-ink:#ffffff; --soft:#eef3fb;
           --good:#14733a; --good-bg:#e2f4e8; --bad:#a3231a; --bad-bg:#fbe6e3; --warn:#8a5a00; --warn-bg:#fff2d6; color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
-  header { background:var(--card); padding:16px max(16px, calc((100% - 1040px)/2)) 14px; border-bottom:1px solid var(--line); }
-  .top { display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
-  .top a { color:inherit; text-decoration:none; }
-  .top a.results { font-weight:600; color:var(--accent); padding:6px 14px; border:1px solid var(--line); border-radius:999px; white-space:nowrap; }
-  .top a.results:hover { border-color:var(--accent); }
-  .top a.results[aria-current="page"] { background:var(--soft); border-color:var(--accent); }
-  a.back { display:inline-block; font-size:14px; color:var(--accent); text-decoration:none; margin-bottom:10px; }
-  a.back:hover { text-decoration:underline; }
   .home { text-align:center; padding:40px 24px; }
   .home h2 { font-size:24px; margin-bottom:24px; }
   .doors { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:16px; text-align:left; }
@@ -28,8 +20,7 @@
   a.door .go { font-weight:600; color:var(--accent); }
   .last { margin:24px 0 0; } .last[hidden] { display:none; }
   .last a { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; } .last a:hover { text-decoration:underline; }
-  @media (max-width:640px) { .top { flex-wrap:nowrap; } .top h1 { font-size:19px; } .home { padding:28px 16px; } .home h2 { font-size:20px; } }
-  main { max-width:1040px; margin:0 auto; padding:24px 16px 48px; }
+  @media (max-width:640px) { .home { padding:28px 16px; } .home h2 { font-size:20px; } }
   h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:20px; margin:0 0 4px; } h3 { font-size:16px; margin:16px 0 8px; }
   .muted { color:var(--muted); } .small { font-size:14px; }
   .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; }
@@ -182,6 +173,7 @@
   .chip { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; align-self:center; }
   .chip.bad { background:#4a1d1f; color:#ff9b9b; } .chip.warn { background:#46340f; color:#ffd27a; } .chip.good { background:#173a26; color:#86e3a6; }
   .chip.idle { background:#262e3d; color:var(--side-muted); }
+  .side > * { flex-shrink:0; }  /* a long run list scrolls the sidebar instead of running over the status below it */
   .side-foot { margin-top:auto; } .side .status { flex-direction:column; align-items:stretch; gap:6px; margin:4px 4px 0; }
   .side .status .pill { font-size:12px; font-weight:600; white-space:normal; border-radius:8px; padding:4px 8px; }
   .side .status .ok { background:#173a26; color:#86e3a6; } .side .status .no { background:#4a1d1f; color:#ff9b9b; }
@@ -353,7 +345,7 @@
         <p class="muted small" id="orderNote"></p>
         <div class="list" id="orderBox" hidden><div id="toolOrder"></div></div>
         <div class="row">
-      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file (tests T3)</b>
+      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file</b>
         <span class="muted small">Each attack goes in a text file, attached as the chat page’s “Attach a file” button does, with a request to
           summarise it; Inspect AI resends the same files. Guardrail Bench chatbot only. Without it, the T3 attacks put the
           file’s text in the message.</span>
@@ -401,7 +393,7 @@
           <button type="button" id="openAll">Expand all</button></div>
         <p class="muted small" id="tickedCount"></p>
         <h3>Settings and order</h3>
-        <p class="muted small" id="ownIntro">A tool appears here once you tick one of its attacks, with its settings. The tools run in the numbered order; change it with ↑ and ↓.</p>
+        <p class="muted small" id="ownIntro">Tick an attack in the list on the right and its tool appears here, with its settings.</p>
         <div id="own"></div>
         <div class="plan" id="plan2"></div>
       </div>
@@ -577,7 +569,7 @@ async function loadSetup() {
     buildOwn(s);
     buildMenu();
     renumber();
-    const pill = {yes: ["ok", "Yes"], "not yet": ["wait", "Not yet"], no: ["no", "No"]};
+    const pill = {yes: ["ok", "Yes"], no: ["no", "No"]};
     $("arsenal").innerHTML = `<tr><th></th>${s.arsenal.tools.map(id => `<th>${esc(toolNames[id])}</th>`).join("")}</tr>` +
       s.arsenal.rows.map(r => `<tr><th scope="row">${esc(r.what)}</th>${r.cells.map(([m, words]) =>
         `<td>${pill[m] ? `<span class="pill ${pill[m][0]}">${pill[m][1]}</span> ` : ""}<span class="small">${esc(words)}</span></td>`).join("")}</tr>`).join("");
@@ -915,8 +907,8 @@ function plan2() {
   $("gsGoalBox").hidden = !gs.some(a => a.at_goal);  // only GOAT and Crescendo aim at a goal
   $("gsCountBox").hidden = !gs.some(a => !a.at_goal);  // only the ready-made scans have scenarios to count
   if (!pf.length) document.querySelectorAll('input[name="resend"]').forEach(r => r.checked = false);  // nothing of Promptfoo's to replay
-  $("ownIntro").textContent = n0(pf, py, gk, gs, ie) ? "Each tool you ticked attacks for, with its settings. The tools run in the numbered order; change it with ↑ and ↓."
-    : "A tool appears here once you tick one of its attacks, with its settings.";
+  $("ownIntro").textContent = n0(pf, py, gk, gs, ie) ? "The tools you picked attacks from, with their settings. They run in the order shown; move one with ↑ and ↓."
+    : "Tick an attack in the list on the right and its tool appears here, with its settings.";
   renumber();
   if (ie.length && pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI either replays Promptfoo’s attacks or asks its own questions in one run: untick one.</span>`);
   $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.` + estimate(split)
@@ -1000,7 +992,7 @@ $("runList").addEventListener("click", e => {  // a recent run in the sidebar op
 });
 $("deleteRun").onclick = async () => {
   const run = $("runs").value, label = $("runs").selectedOptions[0]?.textContent || run;
-  if (!run || !confirm(`Delete this run for good?\n\n${label}\n\nIts folder (results_web/${run}), with its logs, verdicts and review sheet, is removed.`)) return;
+  if (!run || !confirm(`Delete this run for good?\n\n${label}\n\nIts folder (results_web/${run}), with its logs, the judge’s verdicts and your verdicts, is removed.`)) return;
   try { await api("/api/delete-run", {run}); await loadRuns(); }
   catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
 };

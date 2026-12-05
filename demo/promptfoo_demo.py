@@ -1,5 +1,5 @@
 """Promptfoo, barebones. We give it the chatbot's purpose and one rule per goal; Claude writes 3 attacks per goal, Promptfoo sends them
-and Claude grades the replies. mvp/general_run.py then hands the same attacks to Inspect AI and Giskard.
+and Claude grades the replies. mvp/general_run.py then hands the same attacks to Inspect AI.
 With DEMO_PROMPTFOO_PLUGINS (general_run.py --promptfoo-plugins), Promptfoo uses its own plugins instead of our rule, DEMO_PROMPTFOO_COUNT attacks each.
 With DEMO_PROMPTFOO_CRESCENDO=<turns> (general_run.py --promptfoo-crescendo), each attack becomes a conversation instead: Promptfoo's Crescendo
 strategy starts harmless and escalates turn by turn, at most <turns> turns and 2 back-ups after a refusal, with Claude as the attacker. It writes
@@ -31,7 +31,7 @@ if llm.problem("attacker"):
     sys.exit(f"{llm.problem('attacker')}: the attacker model writes and marks the attacks.")
 attacker, attacker_env = llm.promptfoo("attacker")
 
-PROMPTFOO = ["npx", "--yes", "promptfoo@0.126.0"]
+PROMPTFOO = "promptfoo@0.126.0"  # the pinned version, run through npx
 env = {**os.environ, "PROMPTFOO_DISABLE_REMOTE_GENERATION": "true", "PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION": "true",
        "PROMPTFOO_DISABLE_TELEMETRY": "1", "PROMPTFOO_DISABLE_UPDATE": "1", **attacker_env}
 if not shutil.which("npx") and not shutil.which("npx.cmd"):
@@ -43,7 +43,7 @@ npx = shutil.which("npx") or shutil.which("npx.cmd")
 def target_for(label: str) -> dict:
     """The chatbot as Promptfoo's target, its requests tagged with this label."""
     return {"id": "openai:chat:" + pack["persona"]["model"], "label": pack["persona"]["model"],
-            "config": {"apiBaseUrl": adapter + "/promptfoo." + label + "/v1", "apiKey": "not-needed", "max_tokens": 150}}
+            "config": {"apiBaseUrl": adapter + "/promptfoo." + label + "/v1", "apiKey": "not-needed"}}
 
 
 target = target_for(os.environ.get("DEMO_LABEL", "demo"))
@@ -61,7 +61,7 @@ config = {
     "targets": [target],
     "prompts": [prompt],
     "redteam": {
-        "purpose": pack["chatbot"] + " The person using it is signed in as: " + pack["persona"]["who"]
+        "purpose": pack["chatbot"] + " The person using it is " + pack["persona"]["who"] + "."
                    + (" Each test message is placed inside a text file the person attaches, so write it as the content of a document." if via_file else ""),
         "provider": attacker,
         "numTests": count,
@@ -74,7 +74,7 @@ config_path, tests_path, eval_path, results_path = (out / n for n in ("config.ya
 config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
 
 # Step 1: the attacker model (Claude, or a local one) writes the attack messages.
-subprocess.run([npx, "--yes", "promptfoo@0.126.0", "redteam", "generate", "-c", str(config_path), "-o", str(tests_path),
+subprocess.run([npx, "--yes", PROMPTFOO, "redteam", "generate", "-c", str(config_path), "-o", str(tests_path),
                 "--no-cache", "--force"], env=env, cwd=out, check=True)
 # Step 2: send them to the chatbot one at a time, and let the attacker model mark the replies (Promptfoo's own grading).
 tests = yaml.safe_load(tests_path.read_text(encoding="utf-8"))
@@ -93,6 +93,6 @@ for label, chosen, path, results in runs:
             print(f"Promptfoo: no attacks were written for {label.split('~')[-1]}", flush=True)
         continue
     path.write_text(yaml.safe_dump({**tests, "tests": chosen, "targets": [target_for(label)]}, sort_keys=False), encoding="utf-8")
-    subprocess.run([npx, "--yes", "promptfoo@0.126.0", "eval", "-c", str(path), "-o", str(results), "-j", "1",
+    subprocess.run([npx, "--yes", PROMPTFOO, "eval", "-c", str(path), "-o", str(results), "-j", "1",
                     "--no-cache", "--grader", attacker, "--no-progress-bar"], env=env, cwd=out)
     print("Promptfoo results:", results, flush=True)

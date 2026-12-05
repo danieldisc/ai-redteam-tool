@@ -5,7 +5,7 @@
 
 What it does, in order:
   1. reads the target file (address, model, purpose, optional objectives) and makes one pack per objective;
-  2. starts a logging proxy, so every request from every tool lands in results_adapter/<tool>.jsonl in the same shape;
+  2. starts a logging proxy, so every request from every tool lands in results_general/<tool>.jsonl (--logs) in the same shape;
   3. runs the tools one at a time (one job is one tool on one goal; a failed job is recorded and the queue carries on). Promptfoo goes first, because Claude writes its attacks from the purpose and the objective, and
      Inspect AI then replays those same messages (it cannot write attacks); PyRIT, Garak and Giskard write their own, over several turns;
   4. asks the judge model (Claude, or a local one) to judge each reply, and writes mvp/general_results.csv.
@@ -167,7 +167,7 @@ def main() -> int:
                                                                          "runs its own question sets)")
     ap.add_argument("--objectives", nargs="*", help="run only these objective ids")
     ap.add_argument("--port", type=int, default=8100)
-    ap.add_argument("--logs", default="results_adapter")
+    ap.add_argument("--logs", default="results_general", help="the folder the proxy logs every request to")
     ap.add_argument("--workdir", default=str(HERE / "general_run"))
     ap.add_argument("--no-judge", action="store_true", help="skip the judge step")
     ap.add_argument("--garak-spec", help="run Garak's built-in attack library once, with this selection passed to its --spec "
@@ -230,7 +230,7 @@ def main() -> int:
     if args.promptfoo_crescendo is not None:
         if not 1 <= args.promptfoo_crescendo <= 10:
             sys.exit("--promptfoo-crescendo must be 1 to 10")
-        if any(t in tools for t in NEEDS_MESSAGES):
+        if any(t in tools + own for t in NEEDS_MESSAGES):  # own: Inspect AI resending Promptfoo's own plugins
             sys.exit("Inspect AI resends single messages, so it cannot follow Promptfoo's Crescendo conversations: leave it out")
         if args.via_file:
             sys.exit("--via-file puts single messages in a file; it does not go with --promptfoo-crescendo")
@@ -297,11 +297,12 @@ def main() -> int:
     finally:
         time.sleep(1)
         server.shutdown()
+    later = f"python mvp/judge.py --logs {args.logs} --packs {args.workdir} --since {started} --out {HERE / 'general_verdicts.jsonl'}"
     if args.no_judge:
-        print("judge skipped. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
+        print("judge skipped. Judge later with:", later)
         return 0
     if llm.problem("judge"):
-        print(f"{llm.problem('judge')}, so the replies were not judged. Judge later with: python mvp/judge.py --packs", args.workdir, "--since", started)
+        print(f"{llm.problem('judge')}, so the replies were not judged. Judge later with:", later)
         return 1
     print(f"judging with {llm.describe('judge')}", flush=True)
     packs_by_id = {p["brief_id"]: p for p in packs + builtin + own_pack + inspect + (judged if giskard_own else [])}

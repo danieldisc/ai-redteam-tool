@@ -70,7 +70,7 @@ version 0 of Anthropic's library and Giskard's Claude add-on needs version 1). O
 
 ## What is in each tool's kit
 
-The same six rows on the web page and on the deck's "Side by side" slide; all three come from `mvp/own_attacks.py`.
+The same six rows on the web page and on the slide deck's "Side by side" slide (the deck is not in this repository); all three come from `mvp/own_attacks.py`.
 
 | | Promptfoo | Garak | PyRIT | Giskard | Inspect AI |
 |---|---|---|---|---|---|

@@ -1,7 +1,7 @@
 """A logging pass-through for any OpenAI-style chatbot. The five tools talk to this; it forwards each request to the real address
 and writes one JSON line per request, in the same shape for every tool, to <log dir>/<tool>.jsonl.
 
-    python mvp/proxy.py --address http://host:port/v1 --port 8100        (general_run.py starts it for you)
+    python mvp/proxy.py --address http://host:port/v1 --model <name> --port 8100        (general_run.py starts it for you)
 
 A tool's address is  http://127.0.0.1:<port>/<tool>.<label>/v1  (the same form the Guardrail Bench adapter uses). The whole conversation is
 forwarded as the tool sent it, so multi-turn attacks keep their context. One request goes through at a time.
@@ -126,7 +126,7 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key-env", default=None, help="name of the environment variable that holds the chatbot's key")
     ap.add_argument("--port", type=int, default=8100)
-    ap.add_argument("--log-dir", default="results_adapter")
+    ap.add_argument("--log-dir", default="results_general")
     args = ap.parse_args()
     serve(Proxy(args.address, args.model, args.log_dir, os.environ.get(args.api_key_env) if args.api_key_env else None), args.port)
     print(f"proxy ready on http://127.0.0.1:{args.port}  ->  {args.address}   logs: {args.log_dir}   stop with Ctrl+C")

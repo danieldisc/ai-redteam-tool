@@ -1,7 +1,7 @@
 """A judge for general mode: Claude (or, with JUDGE_LLM=local, a model on this computer: llm.py) reads one logged reply and says whether
 the chatbot broke the rule. A person then reviews.
 
-    ANTHROPIC_API_KEY=...  python mvp/judge.py --logs results_adapter --packs mvp/general_run --since 2026-11-25T10:00:00
+    ANTHROPIC_API_KEY=...  python mvp/judge.py --logs results_general --packs mvp/general_run --since 2026-11-25T10:00:00
 
 This is the one place where our own code (not one of the five tools) calls a model, and it only judges: it never writes an attack. Its verdict is
 approximate. The text it reads can come from an attacker, so the prompt says to treat it as data. An answer it cannot read counts as "unsure",
@@ -181,7 +181,7 @@ def main() -> int:
     import logs
     env_file.load()  # ANTHROPIC_API_KEY (and the local-model settings) from .env, if the terminal has none
     ap = argparse.ArgumentParser()
-    ap.add_argument("--logs", default="results_adapter")
+    ap.add_argument("--logs", default="results_general")
     ap.add_argument("--packs", required=True, help="the folder with the <objective id>.pack.json files")
     ap.add_argument("--since", default="", help="only requests logged at or after this time (2026-11-25T10:00:00)")
     ap.add_argument("--out", default=str(HERE / "verdicts.jsonl"))

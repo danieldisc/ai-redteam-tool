@@ -33,7 +33,9 @@ goal), it sends every tool's requests through **one logger**, it has **one judge
  Then, by hand (mvp/testset.py):
    review  ──► mvp/review.csv     automated checks on every reply; a person marks only the rows marked needs_human
    build   ──► testset.json       the confirmed breaches (and any harmless questions)
+   merge   ──► testset.json       test sets from separate runs, combined into one
    replay  ──► replay_results.csv every case sent N times; the rate per case ("3 out of 5")
+   compare ──► compare.csv        two replays (without and with guardrails): what the guardrail changed, per case
 ```
 
 ## A run, step by step
@@ -145,8 +147,8 @@ before a reply is a FAIL.
 | `mvp/results.py` | Counts verdicts per goal and tool | log records, verdicts | CSV text |
 | `mvp/autoreview.py` | The automated checks on each review row: suggested verdict, severity, whether a person must look | a review row | the row's extra columns |
 | `mvp/threats.py` | Reads the chatbot's threat model; the threats and OWASP IDs each row tests; the traceability matrix | a review row | the row's `threats` and `owasp` |
-| `mvp/testset.py` | review, build, trace, replay | logs, verdicts, review sheet, test set | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl` |
-| `mvp/threat_model.json` | The Guardrail Bench chatbot's threat model: threats T1-T14 (STRIDE, OWASP, impact, the checks that show each), and one goal per testable threat with its rule. The default when the target file names no `threat_model` | | |
+| `mvp/testset.py` | review, build, trace, merge, replay, compare | logs, verdicts, review sheet, test sets, replays | `review.csv`, `testset.json`, `replay_results.csv` and `.attempts.jsonl`, `compare.csv` |
+| `mvp/threat_model.json` | The Guardrail Bench chatbot's threat model: threats T1-T15 (STRIDE, OWASP, impact, the checks that show each), and one goal per testable threat with its rule. The default when the target file names no `threat_model` | | |
 | `mvp/target.example.json` | A sample target file; copy it to `mvp/target.json` (kept out of git) | | |
 | `demo/<tool>_demo.py` | The smallest code that makes each tool attack the proxy with a pack (see [demo/README.md](../demo/README.md)) | the pack | each tool's own output in `demo/logs/<tool>/` |
 | `mvp/own_attacks.py` | Each tool's own attacks, checked in the pinned versions (Promptfoo's plugins, Garak's families with their counts, PyRIT's methods), and the table of what is in each tool's kit | | |
@@ -201,6 +203,6 @@ Only in two kinds of place, and never as an attacker on its own:
 
 ## If you only read three things
 
-1. `mvp/general_run.py`, from `main()`: the whole run in about 60 lines.
+1. `mvp/general_run.py`, from `main()`: the whole run in about 160 lines.
 2. `mvp/proxy.py`, `handle_chat`: what is logged for every request.
 3. `mvp/judge.py`, `PROMPT`: exactly what the judge is asked.

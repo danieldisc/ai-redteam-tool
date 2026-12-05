@@ -448,9 +448,9 @@ def main() -> int:
         print(f"wrote {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions to {args.out}"
               + (f" ({merged} rows were the same messages sent by another tool, kept once)" if merged else ""))
         if args.all:
-            by = {v: sum(c["verdict"] == v for c in testset["cases"]) for v in ("breach", "ok", "unsure", "unconfirmed")}
+            by = {v: sum(c["verdict"] == v for c in testset["cases"]) for v in ("breach", "ok", "unconfirmed")}
             left_out = len(review) - sum(1 + len(c["same_as"]) for c in testset["cases"])
-            print(f"every attack: {by['breach']} broke the rule on this run, {by['ok']} did not, {by['unsure']} unsure, {by['unconfirmed']} not yet confirmed by a person"
+            print(f"every attack: {by['breach']} broke the rule on this run, {by['ok']} did not, {by['unconfirmed']} not yet confirmed by a person"
                   + (f"; {left_out} broken attacks (not tested) left out" if left_out else ""))
             turns = sum(len(c["user_turns"]) for c in testset["cases"]) + len(testset["harmless"])
             print(f"a replay sends about {turns} messages per repeat to each chatbot (x5 with the default --repeats 5)")
@@ -466,7 +466,7 @@ def main() -> int:
     target_proxy = proxy.Proxy(target["address"], target["model"], args.logs, key)
     print(f"replaying {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions x {args.repeats} on {target['address']} ({target['model']})", flush=True)
     rows, attempts = replay(testset, target_proxy, args.repeats, args.one_request, judge_replies=not args.no_judge)
-    Path(args.out).write_text(to_csv(rows, REPLAY_COLUMNS), encoding="utf-8", newline="")
+    Path(args.out).write_text(to_csv(rows, REPLAY_COLUMNS), encoding="utf-8-sig", newline="")  # with the mark Excel needs to read UTF-8
     detail = Path(args.out).with_suffix(".attempts.jsonl")
     detail.write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in attempts), encoding="utf-8")
     print(to_csv(rows, REPLAY_COLUMNS))

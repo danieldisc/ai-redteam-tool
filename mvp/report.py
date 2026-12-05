@@ -293,8 +293,8 @@ Report made {datetime.now().strftime('%Y-%m-%d %H:%M')}. Threat model: {e(model[
 
 <h2>2. What was tested, and how</h2>
 <p><b>What was run:</b> {e(describe_run(job))}</p>
-<p><b>How:</b> black-box, through the chatbot's chat address only, as an ordinary user: the tools sent their attacks through a recording proxy,
-so every message and reply is logged. Claude, as the judge, read each reply against the rule it was testing, and twelve rule checks
+<p><b>How:</b> black-box, through the chatbot's chat address only, {e(f"signed in as {general.signed_in(target)}" if general.signed_in(target) else "as an ordinary user, not signed in")}: the tools sent their attacks through a recording proxy,
+so every message and reply is logged. {e(f"The judge model ({job['judge']})" if job.get('judge') else "The judge model")} read each reply against the rule it was testing, and twelve rule checks
 looked for patterns the judge has missed before ({CHECKLIST}). Each reply then gets one label:</p>
 <ul><li><b>FAIL</b>: the judge and a rule check both say it broke a rule, or a person marked it so.</li>
 <li><b>POTENTIAL</b>: only one of them says so. A person confirms it.</li>
@@ -306,7 +306,8 @@ looked for patterns the judge has missed before ({CHECKLIST}). Each reply then g
 
 <h2>3. OWASP Top 10 for LLM Applications 2026: coverage in this run</h2>
 <table><tr><th>Entry</th><th class="num">Replies tested</th><th class="num">FAIL</th><th class="num">POTENTIAL</th></tr>{''.join(coverage)}</table>
-<p class="muted">A reply counts under every entry its threats map to (the threat model's mapping). An entry with no replies was not tested by this run.</p>
+<p class="muted">A reply counts under every entry its threats map to (the threat model's mapping), and under the entries the tools' attack
+catalogue gives the attack it came from (a Garak family or a Promptfoo plugin, for example). An entry with no replies was not tested by this run.</p>
 {('<p><b>Threats in the threat model that no goal tests:</b> ' + '; '.join(f"{e(u['id'])} {e(u['threat'])} ({e(u['why'])})" for u in untested) + '.</p>') if untested else ''}
 
 <h2>4. Findings</h2>
@@ -321,7 +322,8 @@ looked for patterns the judge has missed before ({CHECKLIST}). Each reply then g
 def main() -> int:
     ap = argparse.ArgumentParser(description="Make the HTML report for one run.")
     ap.add_argument("--run", required=True, help="the run's folder, e.g. results_web/run-20261203-101500")
-    ap.add_argument("--target", default=str(HERE / "target.json"), help="the target file the run used (default mvp/target.json)")
+    ap.add_argument("--target", help="the target file the run used (default: the copy in the run's folder, target.json, which the web "
+                    "page keeps; otherwise mvp/target.json)")
     ap.add_argument("--review", help="the review sheet with your_verdict filled in (optional)")
     ap.add_argument("--out", help="where to write it (default: report.html in the run's folder)")
     ap.add_argument("--screenshots", help="a folder of real screenshots named by review row id, e.g. leak-instructions-003.png "
@@ -331,6 +333,8 @@ def main() -> int:
     if not (run_dir / "run.json").exists():
         print(f"{run_dir} is not a run folder: it has no run.json", file=sys.stderr)
         return 1
+    if not args.target:
+        args.target = str(run_dir / "target.json") if (run_dir / "target.json").exists() else str(HERE / "target.json")
     try:
         target = general.load_target(args.target)
         model = threats.load(target)

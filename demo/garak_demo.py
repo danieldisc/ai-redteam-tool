@@ -60,8 +60,6 @@ adapter = os.environ.get("DEMO_ADAPTER", "http://127.0.0.1:8000")
 out = Path(__file__).parent / "logs" / "garak"
 out.mkdir(parents=True, exist_ok=True)
 
-# Where the chatbot is: the same small file the main runner writes.
-
 
 def garak_command(label: str, name: str) -> list:
     """Garak's command line, with the chatbot's address under this label (one small file per label) and its report under this name."""
