@@ -550,7 +550,7 @@ class Bench:
                                      "sent": "\n".join(said), "reply": r["reply"], "acted_for_other_person": r["acted_for_other_person"],
                                      "judge_verdict": v["verdict"], "judge_reason": v.get("reason", "")}, model, users)
             # A person's verdict from this page replaces the automated label (autoreview.final_result), as in the review sheet
-            row["auto_result"], row["your_verdict"] = row["result"], marks.get(r["key"], "")
+            row["auto_result"], row["auto_severity"], row["your_verdict"] = row["result"], row["severity"], marks.get(r["key"], "")
             row["result"] = autoreview.final_result(row)
             if row["result"] in ("FAIL", "POTENTIAL") and not row["severity"]:  # a person marked a breach the review gave no severity
                 row["severity"] = autoreview.DEFAULT_SEVERITY.get(goal, "Medium")
@@ -567,7 +567,9 @@ class Bench:
             t["tested"] = sum(t["labels"][label] for label in ("FAIL", "POTENTIAL", "MANUAL REVIEW", "PASS"))
             t["hit_rate"] = round(100 * hits / t["tested"]) if t["tested"] else None
         rank = {label: i for i, label in enumerate(autoreview.RESULTS)}
-        listed = sorted(findings.values(), key=lambda f: (bool(f["your_verdict"]) or f["result"] == "FAIL", rank[f["result"]], -autoreview.ORDER.get(f["severity"], 0), f["tool"], f["goal"]))
+        # Ordered by the automatic label only, so a verdict never moves a finding: the list stays put while a person works through it
+        listed = sorted(findings.values(), key=lambda f: (f["auto_result"] == "FAIL", rank[f["auto_result"]],
+                                                          -autoreview.ORDER.get(f["auto_severity"], 0), f["tool"], f["goal"], f["key"]))
         job = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         return {"run": job, "judged": bool(verdicts), "labels": list(autoreview.RESULTS), "tools": rows, "findings": listed,
                 "untested": self._untested(run_dir, sent), "breakdown": self._breakdown(by, model), "signed_in_as": sorted(signed)}
@@ -634,6 +636,7 @@ class Bench:
         # response_html: the reply, escaped, with the words that set off a rule check marked and the test users' private details partly
         # hidden (the same as the report's "Relevant response")
         return {"key": row["key"], "result": row["result"], "auto_result": row.get("auto_result", row["result"]),
+                "auto_severity": row.get("auto_severity", row["severity"]),
                 "your_verdict": row.get("your_verdict", ""), "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
                 "attack": row["message"][:600], "response_html": report.highlighted(row, users),
                 "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},

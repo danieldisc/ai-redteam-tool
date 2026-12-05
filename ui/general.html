@@ -1176,6 +1176,18 @@ async function decide(box, verdict) {
   }
   await showResults(run, key);
   window.scrollTo(0, y);  // stay where the reader was
+  if (!verdict) return;  // after Undo, stay on the same finding
+  // then go on to the next finding that still needs a verdict, if any (the list keeps its order)
+  const n = shown.findings.length;
+  for (let step = 1; step < n; step++) {
+    const f = shown.findings[(shown.at + step) % n];
+    if (!f.your_verdict && f.auto_result !== "FAIL") {
+      const was = shown.at + 1;
+      showFinding((shown.at + step) % n);
+      $("fOne").insertAdjacentHTML("afterbegin", `<p class="muted small" role="status">Saved your verdict on finding ${was}. This is the next one that needs a verdict.</p>`);
+      return;
+    }
+  }
 }
 function showFinding(i) {
   const n = shown.findings.length;
