@@ -74,7 +74,8 @@ def _parse(data: dict, path: Path) -> dict:
             "goals": goals, "checks": checks, "harmless": data.get("harmless") or []}
 
 
-SIGN_IN_WHY = "it needs a signed-in run: name a test user in the target file's 'signed_in_as'"
+SIGN_IN_WHY = ("its goal needs a signed-in user, and this run attacks as an outsider with no account; "
+               "to test it, name a test user in the target file's 'signed_in_as'")
 
 
 def untested(target: dict = None) -> list:

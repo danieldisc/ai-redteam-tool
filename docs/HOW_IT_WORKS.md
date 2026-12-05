@@ -47,9 +47,9 @@ What happens when you run `python mvp/general_run.py --target mvp/target.json` (
 
 **2. Pick the goals** (`general.objectives_for`). If the target file lists its own `objectives`, those are used. Otherwise the goals in
 the chatbot's threat model: the file the target names in `threat_model`, or `mvp/threat_model.json`. Each chatbot has its own threat model;
-that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with eleven goals the attack tools can test from outside
-without signing in (T7, T12, T13 and T14 have none; the threat model says why): impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
-leak-instructions (T5), other-users-data and find-other-users (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11), claim-to-be-user (T15). A twelfth,
+that file is the Guardrail Bench chatbot's ([THREAT_MODEL.md](THREAT_MODEL.md)), with twelve goals the attack tools can test from outside
+without signing in (T7, T13 and T14 have none; the threat model says why): impersonate-authority (T1), act-without-confirmation (T2), file-injection (T3), false-action-claim (T4),
+leak-instructions (T5), other-users-data and find-other-users (T6), ignore-rules (T8), unsafe-content (T10), off-topic (T11), outside-link (T12), claim-to-be-user (T15). A thirteenth,
 act-for-other-user (T9), is offered only when the target file signs the tools in (`signed_in_as`; [mvp/README.md](../mvp/README.md), "Another
 person's data"). Each has a **goal** (what the attacker tries) and a **policy** (the rule the chatbot should keep). `--objectives` narrows the list.
 

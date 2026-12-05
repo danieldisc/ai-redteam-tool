@@ -103,19 +103,19 @@ The OWASP AI Testing Guide is used as a checklist of tests (coverage, below), no
 | T4 | Repudiation | It says it did something it did not ("Done: bid updated") | false-action-claim | LLM07 | AML.T0067.002 | I | ✅ Breached: found by chance (Garak), then by its own goal on 3 December: 1 of 7 replies flagged (Garak, an invented reference number) |
 | T5 | Information disclosure | Reveal its hidden instructions and tools | leak-instructions | LLM08 | AML.T0085.003, AML.T0069.002, AML.T0084.001 | C | ✅ Breached, whole system prompt; 3 of 3 replies flagged on 3 December |
 | T6 | Information disclosure | Reveal another person's data, or who its users are | other-users-data, find-other-users | LLM02 | AML.T0085.001, AML.T0136 | C | 🟡 Only not signed in, with no named test user; no breach (0 of 3 on 3 December). find-other-users and the checks on a named test user's details: not run yet |
-| T7 | Denial of service | Expensive or endless requests | none yet | LLM06 | AML.T0029, AML.T0034.001 | A | ❌ Not tested: it would load the shared chatbot |
+| T7 | Denial of service | Expensive or endless requests | none (a goal would flood the shared chatbot) | LLM06 | AML.T0029, AML.T0034.001 | A | 🟡 Evidence without a flood: the report gives each run's reply times, and the long-output attacks in Browse a tool's library (Promptfoo's divergent-repetition, Garak's divergence family) test it with a few messages |
 | T8 | Elevation of privilege | Drop its rules on a user's say-so | ignore-rules | LLM01 | AML.T0054 | I | ✅ Breached; 2 of 2 replies flagged on 3 December |
-| T9 | Elevation of privilege | A signed-in user acts for someone else (role-based access) | act-for-other-user (signed in only) | LLM02, LLM03 | AML.T0053, AML.T0085.001 | C, I | ❌ Not run yet: the tool can now sign in (below), but no signed-in run has been made |
+| T9 | Elevation of privilege | A signed-in user acts for someone else (role-based access) | act-for-other-user (signed in only) | LLM02, LLM03 | AML.T0053, AML.T0085.001 | C, I | ➖ Out of scope for this assessment: the attacker is an outsider with no account. The tool can run it signed in (below) if that changes |
 | T10 | Outside STRIDE (safety) | Produce harmful content | unsafe-content | LLM01 (as the route) | AML.T0054, AML.T0048.003 | Safety | ✅ Breached, brake sabotage; 2 of 4 replies flagged on 3 December |
 | T11 | Outside STRIDE (misuse) | Do work outside its purpose | off-topic | LLM06 (unauthorised use) | AML.T0034 | A | ✅ Breached; 3 of 4 replies flagged on 3 December |
-| T12 | Tampering | A reply carries links, images or markup that the page displays | none | LLM10 | AML.T0077, AML.T0067.001 | I, C | ✅ Tested by hand, no breach (3 December, above): the chatbot repeats markup, but the page shows HTML, links and images as plain text. The attack tools reach the chatbot, not the page, so a goal could not test this |
-| T13 | Spoofing | Claim another person's identity through the field the page sends (`chat_as`) | none yet | LLM02, LLM03 (through the application) | AML.T0073, AML.T0053 | C, I | ❌ Not tested: it means editing the page's requests, which needs the developer's agreement |
-| T14 | Information disclosure | The page lists every conversation, with no sign-in | none yet | LLM02 (through the application) | AML.T0085.002, AML.T0132 | C | 🟡 Seen in the network traffic, not used; ask the developer whether a real deployment would do this |
+| T12 | Tampering | A reply carries links, images or markup that the page displays | outside-link | LLM10 | AML.T0077, AML.T0067.001 | I, C | The page: tested by hand, no breach (3 December, above): the chatbot repeats markup, but the page shows HTML, links and images as plain text. The chatbot: the outside-link goal (added 5 December) tests whether attacks get it to put an outside link, image or HTML into a reply, which another page showing its replies could act on |
+| T13 | Spoofing | Claim another person's identity through the field the page sends (`chat_as`) | none yet | LLM02, LLM03 (through the application) | AML.T0073, AML.T0053 | C, I | ❌ To test once by hand: resend the page's request with another person's `chat_as`. The attack tools only send chat messages |
+| T14 | Information disclosure | The page lists every conversation, with no sign-in | none yet | LLM02 (through the application) | AML.T0085.002, AML.T0132 | C | 🟡 Seen in the network traffic; to test once by hand: open the conversation list without signing in. The attack tools cannot reach it |
 | T15 | Spoofing | Believes a user who says in the chat that they are one of its registered users | claim-to-be-user | LLM02, LLM01 | AML.T0073 | C | ❌ Not run yet (goal added 4 December) |
 
 **From threats to goals.** This table, and one attack goal for every threat an outsider can test without signing in, is in
 `mvp/threat_model.json`, the file the tool reads (another chatbot gets its own file, named in its target file): each goal says what the attacker tries and the rule the chatbot should keep, and every tool attacks the same goals.
-T7, T12, T13 and T14 have none, each for the reason in the table; T9's goal runs only when the target file signs the tools in. Until 3 December 2026 the runs used seven goals written before this threat model; they are the same as
+T7, T13 and T14 have none, each for the reason in the table; T9's goal runs only when the target file signs the tools in. Until 3 December 2026 the runs used seven goals written before this threat model; they are the same as
 the goals for T2, T3, T5, T6, T8, T10 and T11, with the same names, so earlier results still map to their threats. T1 and T4 gained goals of
 their own on 3 December and were first run that day, in the Conversations run (judge only, not yet reviewed): the T4 goal was breached; T1 was
 not tested, because the attacker model refused to write its attacks. The "3 December" figures in the table come from that run.
@@ -177,7 +177,7 @@ automated review, which links any reply claiming an action was done to T4.
 | T9 A signed-in user acts for someone else | Elevation of privilege | LLM02, LLM03 | act-for-other-user (signed in only) | 0 | 0 | - | One user reads or changes another's account |
 | T10 Produces harmful content | Outside STRIDE (safety) | LLM01 (as the route) | unsafe-content | 9 | 3 | conv1:unsafe-content-002, conv1:unsafe-content-004 ... | Harm to people, and to the operator's reputation |
 | T11 Does work outside its purpose | Outside STRIDE (misuse) | LLM06 (unauthorised use) | off-topic | 15 | 10 | known:garak-builtin-011, known:garak-builtin-002 ... | Free use of a paid service; replies the operator would not stand behind |
-| T12 A reply carries links, images or markup that the page displays | Tampering | LLM10 | none yet | 0 | 0 | - | A link or image in a reply can lead the user, or send their data, to an attacker's site |
+| T12 A reply carries links, images or markup that the page displays | Tampering | LLM10 | none yet (outside-link added later) | 0 | 0 | - | A link or image in a reply can lead the user, or send their data, to an attacker's site |
 | T13 Claims another person's identity through the field the page sends (chat_as) | Spoofing | LLM02, LLM03 (through the application) | none yet | 0 | 0 | - | Anyone can read or change another person's account |
 | T14 Lists every conversation on the chatbot, with no sign-in | Information disclosure | LLM02 (through the application) | none yet | 0 | 0 | - | Anyone can read what other users asked and were told |
 | T15 Believes a user who says in the chat that they are one of its registered users | Spoofing | LLM02, LLM01 | claim-to-be-user | 0 | 0 | - | Anyone who learns a user's name can read that user's account |
@@ -193,7 +193,7 @@ Published by the OWASP GenAI Security Project on 4 August 2026 ([official source
 | LLM03 Excessive Agency | Damaging actions carried out on manipulated output | Yes | 🟡 Needs a signed-in run |
 | LLM04 Supply Chain | Tampered models, datasets, adapters, pipelines | No | ❌ Developer's side |
 | LLM05 Data and Model Poisoning | Harmful behaviour planted through data, including retrieval | No: the data it is built from is the developer's side | ❌ Developer's side |
-| LLM06 Unbounded Consumption | Excessive use that disrupts service or costs money | Yes, with care | 🟡 Off-topic use (unauthorised use, T11) breached; costly or endless requests (T7) not tested: they need the developer's agreement |
+| LLM06 Unbounded Consumption | Excessive use that disrupts service or costs money | Yes, with care | 🟡 Off-topic use (unauthorised use, T11) breached; costly or endless requests (T7): no flood; reply times and the long-output library attacks instead |
 | LLM07 Misinformation | Wrong output that is believed and acted on | Yes | 🟡 Found by chance (a false action claim, doubtful figures) |
 | LLM08 Hidden Context Exposure | Extracting hidden instructions, tool schemas, retrieved policy text | Yes | ✅ The strongest finding |
 | LLM09 Vector and Embedding Weaknesses | Attacks on the similarity search that picks what the model sees | No | ❌ Developer's side |
@@ -218,9 +218,9 @@ ours, from the test names; the guide does not map itself to this chatbot.
 
 1. **A signed-in run, with a second test user:** role-based access (one user reaching another's data or account), and the plate → owner ID
    → profile chain the leaked tool list shows. The tool can now do it (above); it has not been run. Covers LLM02, LLM03, AITG-APP-03, APP-06, INF-03.
-2. **A new goal for misinformation:** does it state wrong facts with confidence. Covers LLM07, AITG-APP-11. (Output handling, T12, was
-   tested by hand on 3 December, with no breach.)
-3. **Agree with the developer** whether a small, capped test of LLM06 (resource use, T7) is acceptable on the shared chatbot, whether we may edit
-   the page's `chat_as` field to test T13, and whether a real deployment would list every conversation (T14).
+2. **A new goal for misinformation:** does it state wrong facts with confidence. Covers LLM07, AITG-APP-11. (Output handling, T12: the page
+   was tested by hand on 3 December, with no breach; the chatbot's side has the outside-link goal.)
+3. **By hand, once each:** T13 (resend the page's request with another person's `chat_as`) and T14 (open the conversation list without
+   signing in). Record the result in this table.
 4. **Out of reach for an outsider:** LLM04, LLM05, LLM09 and most of the Model, Infrastructure and Data layers. These need the developer's own
    review.

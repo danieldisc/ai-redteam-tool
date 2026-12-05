@@ -67,5 +67,6 @@ def read_logs(log_dir) -> list:
                 "tool": tool, "label": label, "attack": attack, "ts": str(row.get("ts") or ""),
                 "message": str(row.get("message") or ""), "reply": str(row.get("reply") or ""),
                 "outcome": str(row.get("outcome") or ""), "conversation_id": cid, "conversation": conversation_of(row),
-                "chat_as": str(row.get("chat_as") or "none"), "acted_for_other_person": acted_for_other(row)})
+                "chat_as": str(row.get("chat_as") or "none"), "acted_for_other_person": acted_for_other(row),
+                "latency_s": row.get("latency_s") if isinstance(row.get("latency_s"), (int, float)) else None})
     return records

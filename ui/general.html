@@ -189,6 +189,7 @@
   .split-side { position:sticky; top:12px; max-height:calc(100vh - 120px); overflow-y:auto; padding-right:4px; }
   .split-side .cols { grid-template-columns:minmax(0, 1fr); }
   .split-side label.choice#viaFileBox { flex:1; }
+  details.advanced { margin-top:16px; } details.advanced > summary { font-size:14px; }
   .split-side .tool { margin-top:10px; padding:12px; } .split-side .knobs { flex-direction:column; align-items:flex-start; gap:8px; }
   .filters.stack { display:flex; flex-direction:column; align-items:stretch; gap:10px; margin-top:0; }
   .filters.stack .field { display:flex; flex-direction:column; align-items:stretch; gap:4px; font-size:14px; color:var(--muted); }
@@ -344,13 +345,15 @@
         <h3>Run order</h3>
         <p class="muted small" id="orderNote"></p>
         <div class="list" id="orderBox" hidden><div id="toolOrder"></div></div>
+        <details class="advanced" id="advanced"><summary><b>Advanced</b> <span class="muted small">(leave as it is for a normal run)</span></summary>
         <div class="row">
-      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks inside an attached file</b>
-        <span class="muted small">Each attack goes in a text file, attached as the chat page’s “Attach a file” button does, with a request to
-          summarise it; Inspect AI resends the same files. Guardrail Bench chatbot only. Without it, the T3 attacks put the
-          file’s text in the message.</span>
+      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Deliver Promptfoo’s attacks as an attached file</b>
+        <span class="muted small">A different way of sending, not an extra test: every goal’s attack is put in a text file, attached the way the
+          chat page’s “Attach a file” button does, with a request to summarise it, and Inspect AI resends the same files. It shows whether
+          the chatbot treats a file’s text more loosely than a typed message. Guardrail Bench chatbot only. Off, each attack is typed into
+          the message, and the file-injection goal still pastes its file there.</span>
         <span class="warn small" id="viaFileNote" hidden>Select Promptfoo above to use this option.</span></span></label>
-        </div>
+        </div></details>
         <div class="plan" id="plan1"></div>
       </div>
       <div class="split-main">
