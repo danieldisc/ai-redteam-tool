@@ -43,6 +43,7 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
 - one row of three numbers: **Breaches** (FAIL plus POTENTIAL, out of the replies tested, with the FAIL and POTENTIAL split and the
   breaches by severity under it), **To review** (findings still waiting for your verdict) and **Sent** (messages sent). A number is red
   only when it is a breach;
+- **Not tested** (folded, under What was breached): each goal a tool ran on but sent nothing for, and which tools;
 - **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (a switch above it). Each row gives the
   breaches out of the replies tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
   every entry its goal is linked to, so the rows can add up to more than the replies tested. A reply from a tool's own attack (which aims
@@ -60,8 +61,9 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
 - **Run log** (folded away): everything the run printed (`results_web/<run>/progress.log`), with **Copy** and **Download**. While a run
   is going, **Show details** under Progress shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
-  count of each of the five labels;
-- **All findings**: one table (click a row to open it above), then the report and, optionally, every judged reply as a spreadsheet (with
+  count of each label (a label that no tool got is left out);
+- **All findings**: one table by id, with severity shown only for a breach and the words a rule check caught as evidence (click a row
+  to open it above), then the report and, optionally, every judged reply as a spreadsheet (with
   your verdicts in its `your_verdict` column) to download.
 
 The five labels are FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says

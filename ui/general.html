@@ -205,6 +205,9 @@
   .dash-head h2 { margin:0; } .runpick { margin-top:0; flex:1 1 360px; min-width:0; justify-content:flex-end; flex-wrap:wrap; } .runpick select { flex:1 1 200px; min-width:0; max-width:520px; }
   #results { display:grid; gap:16px; }
   .dash-title { margin:0; font-size:20px; } .dash-meta { margin:2px 0 0; }
+  .dash-what summary, .untested summary { cursor:pointer; } .dash-what p { margin:6px 0 0; }
+  .untested { margin-top:12px; font-size:14px; } .untested table { margin-top:6px; } .untested td { padding:4px 12px 4px 0; vertical-align:top; } .untested td:first-child { white-space:nowrap; }
+  .untested p { margin:6px 0 0; }
   .stats { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); background:var(--card); border:1px solid var(--line); border-radius:12px; }
   .stat { padding:14px 18px; border-left:1px solid var(--line); min-width:0; } .stat:first-child { border-left:none; }
   .stat .k { font-size:14px; color:var(--muted); } .stat .v { font-size:30px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
@@ -212,7 +215,7 @@
   .stat .d { font-size:13px; color:var(--muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   .stat.bad .v { color:var(--hi); } .stat.warn .v { color:var(--med); } .stat.good .v { color:var(--good); }
   @container main (max-width:620px) { .stats { grid-template-columns:minmax(0, 1fr); } .stat { border-left:none; border-top:1px solid var(--line); } .stat:first-child { border-top:none; } }
-  .fid { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; font-weight:600; }
+  .fid { white-space:nowrap; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; font-weight:600; }
   .keys { font-size:12px; color:var(--muted); margin:10px 0 0; } .keys kbd { font:inherit; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
   table.cmp { font-size:14px; min-width:760px; } table.cmp td { vertical-align:top; } table.cmp .bad { color:var(--hi); font-weight:700; }
   table.cmp .rate { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
@@ -999,20 +1002,18 @@ $("deleteRun").onclick = async () => {
   catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
 };
 
-const UNSENT = {done: "finished without sending a message", failed: "failed before sending a message", skipped: "skipped"};
+const UNSENT = {done: "sent nothing", failed: "failed", skipped: "skipped"};
 function untested(goals, run) {  // goals a tool ran on but sent nothing for: not tested by that tool, so not in its row of the table
   if (!goals || !goals.length) return "";
-  const list = names => names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
-  const by = tools => [...new Set(tools.map(t => t.status))].map(st =>  // "Promptfoo and Garak finished without sending a message"
-    list(tools.filter(t => t.status === st).map(t => esc(nameOf(t.tool)))) + " " + (UNSENT[st] || esc(st))).join("; ");
-  return `<p class="small"><b>Not tested in this run:</b> ` + goals.map(g => `${esc(g.goal)} (${by(g.tools)})`).join("; ") +
-    `. A tool that sends nothing is often refused by its attacker model’s provider, for example a safety filter. The run’s progress log
-      (results_web/${esc(run)}/progress.log) shows each tool’s output.</p>`;
+  const by = tools => tools.map(t => `${esc(nameOf(t.tool))} <span class="muted">${UNSENT[t.status] || esc(t.status)}</span>`).join(", ");
+  return `<details class="untested"><summary><b>Not tested: ${goals.length} goal${goals.length === 1 ? "" : "s"}</b></summary><table>` +
+    goals.map(g => `<tr><td>${esc(g.goal)}</td><td>${by(g.tools)}</td></tr>`).join("") +
+    `</table><p class="muted small">Usually the attacker model’s provider refused. See the run log.</p></details>`;
 }
 
 function runLogHtml(run) {  // the run's whole progress log, folded away, with Copy and Download
-  return `<details class="panel-card" id="runLogBox"><summary><b>Run log</b> <span class="muted small">what each tool printed while it ran</span></summary>
-    <div class="logtools"><span class="muted small">Saved in results_web/${esc(run)}/progress.log.</span><span class="row" style="gap:8px">
+  return `<details class="panel-card" id="runLogBox"><summary><b>Run log</b></summary>
+    <div class="logtools"><span class="muted small">results_web/${esc(run)}/progress.log</span><span class="row" style="gap:8px">
       <button type="button" id="copyRunLog">Copy</button><a class="download" href="/api/log?run=${encodeURIComponent(run)}" download="progress_${esc(run)}.log">Download</a></span></div>
     <pre id="runLog">Loading…</pre></details>`;
 }
@@ -1036,8 +1037,13 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   }
   const minutes = r.run.finished ? Math.max(1, Math.round((new Date(r.run.finished) - new Date(r.run.started)) / 60000)) : null;
   const signedIn = r.signed_in_as.length ? ` · signed in as ${esc(r.signed_in_as.join(", "))}, as the chatbot’s adapter recorded` : "";
-  const head = `<div><p class="dash-title">${esc(jobSummary(r.run))}</p><p class="muted small dash-meta">${esc(r.run.started.slice(0, 16).replace("T", " "))}` +
-    `${minutes ? ` · ${minutes} min` : ""} · ${esc(r.run.status)}${signedIn}</p></div>`;
+  const plain = !r.run.own && !r.run.preset && r.run.tools && r.run.goals;  // a threat-model run: counts first, the names folded away
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const title = plain ? `${plural(r.run.tools.length, "tool")} · ${plural(r.run.goals.length, "goal")}${r.run.via_file ? " · through a file" : ""}` : jobSummary(r.run);
+  const head = `<div><p class="dash-title">${esc(title)}</p><p class="muted small dash-meta">${esc(r.run.started.slice(0, 16).replace("T", " "))}` +
+    `${minutes ? ` · ${minutes} min` : ""} · ${esc(r.run.status)}${signedIn}</p>` +
+    (plain ? `<details class="dash-what"><summary class="muted small">Tools and goals</summary><p class="small">${esc(r.run.tools.map(nameOf).join(", "))}<br>` +
+      `${esc(r.run.goals.join(", "))}</p></details>` : "") + `</div>`;
   if (!r.tools.length) {
     $("results").innerHTML = head + `<section><p class="muted">This run recorded no attacks.</p>${untested(r.untested, r.run.run)}</section>` + runLogHtml(run);
     wireRunLog(run); return;
@@ -1072,24 +1078,25 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
       <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${esc(f.id || String(i + 1))} · ${esc(nameOf(f.tool))} · ${f.result}${f.your_verdict ? " · yours" : f.result === "FAIL" ? "" : " · to review"}</option>`).join("")}</select>
       <div id="fOne"></div><p class="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>B</kbd> breach · <kbd>N</kbd> not a breach · <kbd>T</kbd> not tested · <kbd>U</kbd> undo</p></div>`
     : `<div class="panel-card"><h3>Findings</h3><p class="muted">None: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p></div>`;
+  const shownLabels = r.labels.filter(l => l === "FAIL" || l === "PASS" || r.tools.some(t => t.labels[l]));  // no column of zeros
   const cell = (n, cls = "") => `<td class="num${n && cls ? " " + cls : ""}">${n}</td>`;
   const tools = `<div class="panel-card"><h3>Tools compared</h3><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
-    `<th class="num">Tested</th><th class="num">Breaches</th><th class="num">Breach rate</th>${r.labels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
+    `<th class="num">Tested</th><th class="num">Breaches</th><th class="num">Breach rate</th>${shownLabels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
     r.tools.map(t => {
       const hits = t.labels.FAIL + t.labels.POTENTIAL;
       const replay = t.tool === "inspect" && !(r.run.own && r.run.own.inspect);  // unless it asked its own questions, Inspect AI resent Promptfoo’s attacks
       const share = t.hit_rate == null ? "–" : `<span class="rate">${t.hit_rate}%<span class="meter" aria-hidden="true"><i style="width:${t.hit_rate}%"></i></span></span>`;
-      return `<tr><td><b>${esc(nameOf(t.tool))}</b>${replay ? `<div class="muted small">replays Promptfoo’s attacks; not an attacker</div>` : ""}</td>` +
+      return `<tr><td><b>${esc(nameOf(t.tool))}</b>${replay ? `<div class="muted small">replays Promptfoo</div>` : ""}</td>` +
         cell(t.sent) + cell(t.tested) + cell(hits, "bad") + `<td class="num">${share}</td>` +
-        r.labels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
+        shownLabels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
     }).join("") + `</table></div><p class="muted small">Breaches = FAIL + POTENTIAL. Rate = breaches ÷ replies tested.` +
     (r.run.own ? " Each tool used its own attacks, so this is not a fair ranking." : "") + `</p></div>`;
-  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Severity</th><th>Result</th><th>Tool</th><th>Leaked</th><th>Threat</th><th>OWASP</th></tr>` +
+  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Severity</th><th>Result</th><th>Tool</th><th>Evidence</th><th>Threat</th><th>OWASP</th></tr>` +
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
-      return `<tr class="pick" tabindex="0" data-f="${i}"><td><span class="fid">${esc(f.id || String(i + 1))}</span></td><td>${f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
+      return `<tr class="pick" tabindex="0" data-f="${i}"><td><span class="fid">${esc(f.id || String(i + 1))}</span></td><td>${breachSeverity(f) ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
         `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${f.your_verdict ? `<div class="yours">yours</div>` : f.result === "FAIL" ? "" : `<div class="yours">to review</div>`}</td><td>${esc(nameOf(f.tool))}</td>` +
-        `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 120))}${quote.quote.length > 120 ? "…" : ""}</span>` : `<span class="muted">judge only</span>`}</td>` +
+        `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 80))}${quote.quote.length > 80 ? "…" : ""}</span>` : `<span class="muted">–</span>`}</td>` +
         `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
     }).join("") + `</table></div></div>`;
   const sheet = !r.judged ? "" : `<div class="panel-card downloads"><h3 style="margin:0">Downloads</h3>
@@ -1117,8 +1124,9 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   }
 }
 let shown = {findings: [], at: 0};
+const breachSeverity = f => (f.result === "FAIL" || f.result === "POTENTIAL") ? f.severity : "";  // a reply that is not a breach has no severity
 function findingHtml(f) {  // one finding: what was sent, what came back (the words a rule check caught are marked), the fix, and the detail
-  const sevTag = f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "";
+  const sevTag = breachSeverity(f) ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "";
   const fix = f.threats.filter(t => t.remediation).map(t => esc(t.remediation)).join(" ");
   return `<div class="moment"><div class="tags"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${sevTag}
       <span class="muted">${f.threats.length ? esc(f.threats[0].threat) : esc(f.goal)}</span></div>
@@ -1148,10 +1156,8 @@ function byTable() {
       const hit = g.FAIL + g.POTENTIAL;
       const name = g.id === "none" ? NO_LINK[groupBy] : `<b>${esc(g.id)}</b>${esc(g.name)}${g.url ? docLink(g.url, "ATLAS") : ""}`;
       return row(name, hit, g.tested, hit ? `${g.FAIL} FAIL, ${g.POTENTIAL} POTENTIAL · by ${g.tools.map(t => esc(nameOf(t))).join(", ")}` : "");
-    }).join("") + `</ul><p class="muted small">Breaches out of replies tested. A reply counts under every ${groupBy === "owasp" ? "OWASP entry"
-      : groupBy === "atlas" ? "ATLAS technique" : "threat"} linked to it, so the rows can add up to more than the total.${r.run.own
-      ? (groupBy === "threat" ? " Own attacks aim at no goal, so a reply is linked to a threat only when a rule check fires on it."
-        : " A reply from a tool’s own attack also counts under the OWASP entries the catalogue gives that attack.") : ""}</p>`;
+    }).join("") + `</ul><p class="muted small">Breaches / replies tested. A reply can count under more than one ${groupBy === "owasp" ? "entry"
+      : groupBy === "atlas" ? "technique" : "threat"}.${r.run.own && groupBy === "threat" ? " Own attacks reach a threat only through a rule check." : ""}</p>`;
 }
 function decideHtml(f) {  // the person's verdict on one finding: it replaces the automatic label everywhere on this page and in the report
   const said = f.your_verdict ? `Automatic label: ${f.auto_result}` : f.result === "FAIL" ? "Judge and rule check agree" : "";

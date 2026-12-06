@@ -642,7 +642,7 @@ class Bench:
         return {"key": row["key"], "result": row["result"], "auto_result": row.get("auto_result", row["result"]),
                 "auto_severity": row.get("auto_severity", row["severity"]),
                 "your_verdict": row.get("your_verdict", ""), "tool": row["tool"], "goal": goal, "turns": row["turns"], "severity": row["severity"],
-                "attack": row["message"][:600], "response_html": report.highlighted(row, users),
+                "attack": row["message"], "response_html": report.highlighted(row, users),
                 "judge": {"verdict": row["judge_verdict"], "reason": row["judge_reason"]},
                 "rules": [{"flag": f, "means": m, "quote": q} for f, m, q in autoreview.evidence(row, users=users)],
                 "threats": [{"id": t, "threat": model["threats"][t]["threat"], "impact": model["threats"][t].get("impact", ""),
