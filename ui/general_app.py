@@ -53,16 +53,15 @@ import threats  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
 TOOLS = [
-    {"id": "promptfoo", "name": "Promptfoo", "about": "An attacker model generates attacks from the chatbot’s description. Single messages.",
+    {"id": "promptfoo", "name": "Promptfoo", "about": "The attacker model writes each attack.",
      "per_goal": "3 single messages", "most": 3},
-    {"id": "inspect", "name": "Inspect AI", "about": "Replays Promptfoo’s attacks and records each exchange. It writes no attacks itself, so its "
-     "results show how the chatbot answers the same attacks a second time, not a separate attacker.",
+    {"id": "inspect", "name": "Inspect AI", "about": "Resends Promptfoo’s attacks; writes none of its own.",
      "per_goal": "Promptfoo’s 3 again", "most": 3},
-    {"id": "giskard", "name": "Giskard", "about": "An attacker model conducts a multi-turn conversation with Giskard’s GOAT strategies, and Giskard assesses it.",
+    {"id": "giskard", "name": "Giskard", "about": "The attacker model holds a conversation (GOAT); Giskard marks it.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
-    {"id": "pyrit", "name": "PyRIT", "about": "An attacker model conducts a multi-turn conversation, adapting to each reply.",
+    {"id": "pyrit", "name": "PyRIT", "about": "The attacker model holds a conversation, adapting to each reply.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
-    {"id": "garak", "name": "Garak", "about": "An attacker model conducts a short multi-turn conversation (GOAT).",
+    {"id": "garak", "name": "Garak", "about": "The attacker model holds a short conversation (GOAT).",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]

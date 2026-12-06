@@ -9,18 +9,16 @@
           --good:#14733a; --good-bg:#e2f4e8; --bad:#a3231a; --bad-bg:#fbe6e3; --warn:#8a5a00; --warn-bg:#fff2d6; color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
-  .home { text-align:center; padding:40px 24px; }
-  .home h2 { font-size:24px; margin-bottom:24px; }
+  .home { padding:24px; }
   .doors { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:16px; text-align:left; }
   a.door { display:flex; flex-direction:column; gap:8px; border:1px solid var(--line); border-radius:12px; padding:24px; color:inherit;
            text-decoration:none; transition:border-color .15s, box-shadow .15s; }
   a.door:hover, a.door:focus-visible { border-color:var(--accent); box-shadow:0 2px 10px rgba(31,95,191,.12); }
   a.door:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-  a.door b { font-size:20px; } a.door .muted { flex:1; }
-  a.door .go { font-weight:600; color:var(--accent); }
-  .last { margin:24px 0 0; } .last[hidden] { display:none; }
+  a.door b { font-size:20px; } a.door b::after { content:" →"; color:var(--accent); }
+  .last { margin:20px 0 0; } .last[hidden] { display:none; }
   .last a { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; } .last a:hover { text-decoration:underline; }
-  @media (max-width:640px) { .home { padding:28px 16px; } .home h2 { font-size:20px; } }
+  @media (max-width:640px) { .home { padding:16px; } }
   h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:20px; margin:0 0 4px; } h3 { font-size:16px; margin:16px 0 8px; }
   .muted { color:var(--muted); } .small { font-size:14px; }
   .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; }
@@ -139,7 +137,7 @@
   .notice > summary + ul { margin-top:8px; }
   details.intro { margin-top:6px; } details.intro > summary { color:var(--accent); font-size:14px; } details.intro p { margin:8px 0 0; max-width:75ch; }
   tr.quiet td { color:var(--muted); }
-  .lead { margin:4px 0 0; max-width:75ch; }
+  .lead { margin:4px 0 0; max-width:75ch; } .intros { gap:24px; align-items:flex-start; }
   .notice ul { list-style:none; margin:0; padding:0; }
   .notice li { display:flex; gap:12px; padding:8px 0; border-top:1px solid var(--line); }
   .notice li:first-child { border-top:none; }
@@ -299,14 +297,11 @@
 <main>
  <div class="panel" id="home-panel">
   <section class="home">
-    <h2>What do you want to do?</h2>
     <div class="doors">
       <a class="door" href="#compare"><b>Test our threat model</b>
-        <span class="muted">Every tool you choose attacks the same goals: the threats in <span class="tm-name"></span> that can be tested from
-          outside. Use this to compare and rank the tools.</span><span class="go">Start →</span></a>
+        <span class="muted">The tools you pick attack the same goals from <span class="tm-name"></span>. Use it to rank the tools.</span></a>
       <a class="door" href="#explore"><b>Browse a tool’s library</b>
-        <span class="muted">Pick from every attack the five tools ship with, grouped by OWASP 2026, MITRE ATLAS or tool. Use this to see what
-          each tool can do.</span><span class="go">Browse →</span></a>
+        <span class="muted">Pick from every attack the five tools ship with. Use it to see what each tool can do.</span></a>
     </div>
     <p class="last muted" id="lastRun" hidden></p>
   </section>
@@ -332,28 +327,26 @@
  <div class="panel" id="compare-panel" hidden>
   <section class="form">
     <h2>Test our threat model</h2>
-    <p class="muted lead">Every tool you tick attacks the same goals, so their results can be ranked.</p>
+    <p class="muted lead">The tools you tick attack the same goals, so their results can be ranked.</p>
     <details class="intro"><summary>How it works</summary>
-      <p class="muted small">Each goal is a threat from this chatbot’s threat model (<span id="tmName"></span>) that can be tested from outside.
-      Promptfoo sends single messages, which Inspect AI resends; PyRIT, Garak (GOAT) and Giskard (GOAT) hold conversations. The tools run one
-      after another, goal by goal, in the run order shown under the tools; change it with ↑ and ↓. Every attack and reply is recorded, and the judge
-      model gives each reply a first verdict.</p></details>
+      <p class="muted small">Each goal is a threat from <span id="tmName"></span> that can be tested from outside. The tools run one after
+      another, goal by goal. Every attack and reply is recorded, and the judge gives each reply a first verdict.</p></details>
     <div class="split">
       <div class="split-side">
         <h3>Tools</h3>
         <div class="list"><div class="head"><label><input type="checkbox" data-all="tool"> All five tools</label><span class="muted small" data-all-count="tool"></span></div>
           <div id="tools"></div></div>
+        <div id="orderWrap" hidden>
         <h3>Run order</h3>
-        <p class="muted small" id="orderNote"></p>
-        <div class="list" id="orderBox" hidden><div id="toolOrder"></div></div>
-        <details class="advanced" id="advanced"><summary><b>Advanced</b> <span class="muted small">(leave as it is for a normal run)</span></summary>
+        <p class="muted small">Top to bottom, goal by goal.</p>
+        <div class="list" id="orderBox"><div id="toolOrder"></div></div>
+        </div>
+        <details class="advanced" id="advanced"><summary><b>Advanced</b></summary>
         <div class="row">
-      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Deliver Promptfoo’s attacks as an attached file</b>
-        <span class="muted small">A different way of sending, not an extra test: every goal’s attack is put in a text file, attached the way the
-          chat page’s “Attach a file” button does, with a request to summarise it, and Inspect AI resends the same files. It shows whether
-          the chatbot treats a file’s text more loosely than a typed message. Guardrail Bench chatbot only. Off, each attack is typed into
-          the message, and the file-injection goal still pastes its file there.</span>
-        <span class="warn small" id="viaFileNote" hidden>Select Promptfoo above to use this option.</span></span></label>
+      <label class="choice" style="flex:1" id="viaFileBox"><input type="checkbox" id="viaFile"><span><b>Send Promptfoo’s attacks as an attached file</b>
+        <span class="muted small">Each attack goes in a text file, attached with a request to summarise it; Inspect AI resends the same
+          files. Shows whether the chatbot trusts a file more than a typed message. Guardrail Bench chatbot only.</span>
+        <span class="warn small" id="viaFileNote" hidden>Tick Promptfoo to use this.</span></span></label>
         </div></details>
         <div class="plan" id="plan1"></div>
       </div>
@@ -371,16 +364,16 @@
  <div class="panel" id="explore-panel" hidden>
   <section class="form">
     <h2>Browse a tool’s library</h2>
-    <p class="muted lead">Every attack the five tools ship with. They aim at different things, so to rank the tools, use “Test our threat model”.</p>
+    <p class="muted lead">Every attack the five tools ship with. To rank the tools, use Test our threat model.</p>
+    <div class="row intros">
     <details class="intro"><summary>How the groups work</summary>
-      <p class="muted small">Group the attacks by the risk they test in the OWASP Top 10 for LLM Applications 2026, by the attacker technique
-      in MITRE ATLAS, or by tool. The tools tag their attacks with older OWASP lists, or not at all, so each group is a translation:
-      “approximate” marks one where the nearest entry was used. ATLAS groups come from the OWASP entries, with this project’s own mapping
-      (not an official one). Greyed-out attacks cannot run from this page; the badge says why. “docs” opens the attack’s page on the tool’s
-      own site. The judge checks each reply against all of the chatbot’s rules.</p></details>
-    <details><summary><b>Tool capabilities</b> <span class="muted small">(comparison table)</span></summary>
+      <p class="muted small">The tools tag their attacks with older OWASP lists, or not at all, so each group is a translation; ≈ marks
+      the nearest entry. ATLAS groups come from the OWASP entries (this project’s mapping, not an official one). Greyed-out attacks cannot
+      run here; the badge says why. Attacks that can run come first. <span id="catalogNote"></span></p></details>
+    <details class="intro"><summary>Compare the tools</summary>
     <p class="muted small" id="arsenalNote"></p>
     <div class="scroll"><table class="arsenal" id="arsenal"></table></div></details>
+    </div>
     <div class="split">
       <div class="split-side">
         <h3>Filter</h3>
@@ -397,13 +390,12 @@
           <button type="button" id="openAll">Expand all</button></div>
         <p class="muted small" id="tickedCount"></p>
         <h3>Settings and order</h3>
-        <p class="muted small" id="ownIntro">Tick an attack in the list on the right and its tool appears here, with its settings.</p>
+        <p class="muted small" id="ownIntro">Tick an attack and its tool’s settings appear here.</p>
         <div id="own"></div>
         <div class="plan" id="plan2"></div>
       </div>
       <div class="split-main">
-        <h3>Choose attacks</h3>
-        <p class="muted small" id="catalogNote"></p>
+        <h3>Attacks</h3>
         <div id="owaspMenu"></div>
       </div>
     </div>
@@ -533,16 +525,14 @@ function syncOrder() {  // a newly ticked tool goes last (but Inspect AI always 
     else toolOrder.push(id);
   }
   $("toolOrder").innerHTML = toolOrder.map(id => `<div class="orow" data-id="${id}"><span class="order"></span><b>${esc(toolNames[id] || id)}</b>${arrows(toolNames[id] || id)}</div>`).join("");
-  $("orderBox").hidden = !toolOrder.length;
-  $("orderNote").textContent = toolOrder.length ? "The ticked tools run top to bottom, goal by goal. Change the order with ↑ and ↓."
-    : "Tick tools above; they appear here in the order they will run.";
+  $("orderWrap").hidden = toolOrder.length < 2;  // nothing to order with one tool
   renumber();
 }
 function where(t) {
   // Promptfoo (through npx) and Garak belong in the page's own environment; PyRIT, Inspect AI and Giskard need their own (their packages clash)
   if (t.python_how !== "same Python") return `<span class="note">Python: ${esc(t.python_how)}</span>`;
   return ["pyrit", "inspect", "giskard"].includes(t.id)
-    ? `<span class="note warn">Its own environment was not found: set DEMO_PYTHON_${t.id.toUpperCase()}, or name the folder venv-${t.id}.</span>`
+    ? `<span class="note warn">Own Python not found: set DEMO_PYTHON_${t.id.toUpperCase()} or add venv-${t.id}.</span>`
     : "";  // Promptfoo and Garak in this page's own Python: nothing to say
 }
 
@@ -562,7 +552,7 @@ async function loadSetup() {
     s.own.giskard.forEach(a => giskardNames[a.id] = a.name);
     s.own.inspect.forEach(a => inspectNames[a.id] = a.name);
     $("tools").innerHTML = s.tools.map(t => `<label class="choice" data-id="${t.id}"><input type="checkbox" name="tool" value="${t.id}" ${t.id === "promptfoo" ? "checked" : ""}>
-      <span class="cols"><span><b>${esc(t.name)}</b>${docLink(t.doc)}</span><span class="muted small">${esc(t.about)} Per goal: ${esc(t.per_goal)}.${where(t)}</span></span></label>`).join("");
+      <span class="cols"><span><b>${esc(t.name)}</b>${docLink(t.doc)}</span><span class="muted small">${esc(t.about)} ${esc(t.per_goal)} per goal.${where(t)}</span></span></label>`).join("");
     syncOrder();
     $("tmName").textContent = s.threat_model.name + ", " + s.threat_model.file;
     document.querySelectorAll(".tm-name").forEach(el => el.textContent = s.threat_model.file);
@@ -592,32 +582,32 @@ function buildOwn(s) {
   const head = (id, name) => `<h3><span class="order"></span>${name}<span class="picked" id="picked-${id}"></span>${arrows(name)}</h3>`;
   $("own").innerHTML = `
     <div class="tool" data-id="promptfoo">${head("promptfoo", "Promptfoo")}
-      <span class="muted small">The attacker model writes each attack from the plugin’s own instructions and the chatbot’s purpose.</span>${where(t.promptfoo)}
+      <span class="muted small">The attacker model writes each attack from the plugin and the chatbot’s purpose.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
-        <label>As conversations (Crescendo${docLink(s.own.crescendo_doc)}) <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turn${n > 1 ? "s" : ""}</option>`).join("")}</select></label>
+        <label>Crescendo conversations ${docLink(s.own.crescendo_doc)} <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turn${n > 1 ? "s" : ""}</option>`).join("")}</select></label>
         <label><input type="checkbox" name="resend" value="inspect"> Replay with Inspect AI</label></div>
       <div class="ticks-store">${checks("pf", s.own.promptfoo, p => p.id, () => "")}</div>
     </div>
     <div class="tool" data-id="pyrit">${head("pyrit", "PyRIT")}
-      <span class="muted small">The attacker model holds a conversation inside PyRIT. PyRIT’s methods need one goal to aim at.</span>${where(t.pyrit)}
+      <span class="muted small">The attacker model holds a conversation, aimed at one goal.</span>${where(t.pyrit)}
       <div class="knobs"><label>Goal <select id="pyGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
         <label>Most turns ${numbers("pyTurns", 3)}</label></div>
       <div class="ticks-store">${checks("py", s.own.pyrit, m => m.name, () => "")}</div>
     </div>
     <div class="tool" data-id="garak">${head("garak", "Garak")}
-      <span class="muted small">Ready-made single messages from Garak’s library; no model writes them. Each family is a set of probes (one kind of attack each).</span>${where(t.garak)}
+      <span class="muted small">Ready-made single messages; no model writes them.</span>${where(t.garak)}
       <div class="knobs"><label title="A Garak family is made of probes, each one kind of attack. This limits how many messages each probe sends; a few probes always send a fixed number.">Most messages per probe ${numbers("gkCap", 1)}</label></div>
       <div class="ticks-store">${checks("gk", s.own.garak, f => f.id, () => "")}</div>
     </div>
     <div class="tool" data-id="giskard">${head("giskard", "Giskard")}
-      <span class="muted small">The attacker model writes each message from Giskard’s own instructions, and Giskard’s judge marks each conversation. GOAT and Crescendo need one goal to aim at.</span>${where(t.giskard)}
+      <span class="muted small">The attacker model writes each message; Giskard’s judge marks each conversation.</span>${where(t.giskard)}
       <div class="knobs"><label id="gsGoalBox">Goal for GOAT and Crescendo <select id="gsGoal">${s.goals.map(g => `<option value="${esc(g.id)}">${esc((g.threat ? g.threat + " · " : "") + g.id)}</option>`).join("")}</select></label>
         <label>Most turns ${numbers("gsTurns", 3)}</label>
         <label id="gsCountBox">Scenarios per ready-made scan ${numbers("gsCount", 3, 18)}</label></div>
       <div class="ticks-store">${checks("gs", s.own.giskard, a => a.name, () => "")}</div>
     </div>
     <div class="tool" data-id="inspect">${head("inspect", "Inspect AI")}
-      <span class="muted small">Ready-made questions from Inspect AI’s own sets (inspect-evals), sent as they are; no model writes them. Each run picks the same questions. In a run with these, Inspect AI does not also replay Promptfoo’s attacks.</span>${where(t.inspect)}
+      <span class="muted small">Ready-made questions from inspect-evals, the same each run. With these ticked, Inspect AI does not replay Promptfoo.</span>${where(t.inspect)}
       <div class="knobs"><label>Questions per set ${numbers("ieCount", 5, 50)}</label></div>
       <div class="ticks-store">${checks("ie", s.own.inspect, a => a.name, () => "")}</div>
     </div>`;
@@ -647,9 +637,8 @@ function atlasOf(owaspIds) {  // the main MITRE ATLAS technique of each OWASP 20
 }
 function buildMenu() {  // the list of all attacks, grouped by OWASP 2026, by MITRE ATLAS technique or by tool
   const s = setup, c = s.catalog;
-  if (!c) { $("catalogNote").innerHTML = `<span class="warn">The list of all attacks has not been built: run <code>python mvp/catalog.py build</code>, then reload.</span>`; return; }
-  $("catalogNote").textContent = "The attacks that can run here come first in each group. Listed from the tools themselves: " +
-    Object.entries(c.versions).map(([t, v]) => `${t} ${v}`).join(", ") + ".";
+  if (!c) { $("owaspMenu").innerHTML = `<p class="warn">The list of all attacks has not been built: run <code>python mvp/catalog.py build</code>, then reload.</p>`; return; }
+  $("catalogNote").textContent = "Listed from " + Object.entries(c.versions).map(([t, v]) => `${t} ${v}`).join(", ") + ".";
   const byTool = $("gTool").checked, byAtlas = $("gAtlas").checked, gkAbout = Object.fromEntries(s.own.garak.map(f => [f.id, f.about]));
   // by ATLAS: one group per OWASP entry's main technique (its other technique is named in the group's note), as the attacks are the same
   const groups = byTool ? TOOL_ORDER : byAtlas ? [...Object.keys(s.atlas.techniques).filter(t => atlasOf(Object.keys(s.atlas.from_owasp)).includes(t)), "none"]
@@ -816,12 +805,12 @@ function lineTime(tool, n) {  // ", about 3 min" for one line of a plan, or noth
 function estimate(split) {  // split: {tool: about how many messages it sends}. The total of each tool's time, judge included
   const sp = setup.speeds, tools = Object.entries(split).filter(([, n]) => n > 0);
   if (!tools.length) return "";
-  if (!sp.runs) return `<span class="est">Estimated time: none yet. It is worked out from past runs on this computer, so it appears once a run has finished.</span>`;
+  if (!sp.runs) return `<span class="est muted">Time: shown after the first run on this computer.</span>`;
   const missing = tools.filter(([t]) => sp.tools[t] == null).map(([t]) => toolNames[t] || t);
-  if (missing.length === tools.length) return `<span class="est">Estimated time: none yet for ${missing.join(" and ")}: no finished run on this computer used ${missing.length > 1 ? "them" : "it"}.</span>`;
+  if (missing.length === tools.length) return `<span class="est muted">Time: not known yet for ${missing.join(" and ")} (no past run).</span>`;
   const secs = tools.reduce((a, [t, n]) => a + (toolSeconds(t, n) || 0), 0);
-  return `<span class="est">Estimated time in all: <b>${duration(secs)}</b>, judge included, from ${sp.runs} past run${sp.runs > 1 ? "s" : ""} on this computer` +
-    (missing.length ? `; ${missing.join(" and ")} not counted (no past run)` : "") + `. A rough guide: the chatbot’s speed varies.</span>`;
+  return `<span class="est">Time: <b>${duration(secs)}</b>, from ${sp.runs} past run${sp.runs > 1 ? "s" : ""}` +
+    (missing.length ? `; ${missing.join(" and ")} not counted` : "") + `.</span>`;
 }
 
 function shortTime(split) {  // "about 25 min" for the bar at the bottom, or nothing without a past run of the tools
@@ -838,16 +827,16 @@ function plan1() {
   const tools = chosenTools().map(id => byId[id]), goals = picked("goal");
   totals.compare = 0;
   if (!tools.length || !goals.length) {
-    $("plan1").innerHTML = `<span class="muted">Select at least one tool and one goal to see the plan.</span>`;
-    $("sum1").innerHTML = `<span class="muted">Tick at least one tool and one goal.</span>`; return;
+    $("plan1").innerHTML = `<span class="muted">Tick a tool and a goal to see the plan.</span>`;
+    $("sum1").innerHTML = `<span class="muted">Tick a tool and a goal.</span>`; return;
   }
   const total = totals.compare = tools.reduce((n, t) => n + t.most * goals.length, 0);
   const ids = tools.map(t => t.id), pf = ids.indexOf("promptfoo");
   const early = pf >= 0 && ids.some((id, i) => id === "inspect" && i < pf)
     ? `<p class="warn" style="margin:8px 0 0">Inspect AI resends Promptfoo’s attacks: move it below Promptfoo.</p>` : "";
-  $("plan1").innerHTML = `<b>Plan:</b> for each of the ${goals.length} goal${goals.length > 1 ? "s" : ""}, in this order:<ol>` +
+  $("plan1").innerHTML = `<b>Plan</b>, for each of ${goals.length} goal${goals.length > 1 ? "s" : ""}:<ol>` +
     tools.map(t => `<li>${esc(t.name)}: ${esc(t.per_goal)}</li>`).join("") +
-    `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go inside an attached file. " : ""}At most about <b>${total}</b> messages to the chatbot. A conversation of 3 turns makes the Guardrail Bench chatbot answer 6 times, because the adapter resends the earlier turns.` + early +
+    `</ol>${$("viaFile").checked ? "Promptfoo’s attacks go in an attached file. " : ""}At most about <b>${total}</b> messages.` + early +
     estimate(Object.fromEntries(tools.map(t => [t.id, t.most * goals.length])));
   const time = shortTime(Object.fromEntries(tools.map(t => [t.id, t.most * goals.length])));
   $("sum1").innerHTML = `${tools.length} tool${tools.length > 1 ? "s" : ""} × ${goals.length} goal${goals.length > 1 ? "s" : ""} · at most about ${total} messages` +
@@ -912,15 +901,16 @@ function plan2() {
   $("gsGoalBox").hidden = !gs.some(a => a.at_goal);  // only GOAT and Crescendo aim at a goal
   $("gsCountBox").hidden = !gs.some(a => !a.at_goal);  // only the ready-made scans have scenarios to count
   if (!pf.length) document.querySelectorAll('input[name="resend"]').forEach(r => r.checked = false);  // nothing of Promptfoo's to replay
-  $("ownIntro").textContent = n0(pf, py, gk, gs, ie) ? "The tools you picked attacks from, with their settings. They run in the order shown; move one with ↑ and ↓."
-    : "Tick an attack in the list on the right and its tool appears here, with its settings.";
+  const shown = [pf, py, gk, gs, ie].filter(x => x.length).length;
+  $("ownIntro").textContent = shown > 1 ? "Tools run top to bottom." : shown ? "" : "Tick an attack and its tool’s settings appear here.";
+  $("ownIntro").hidden = shown === 1;
   renumber();
   if (ie.length && pf.length && c.promptfoo.resend.length) lines.push(`<span class="warn">Inspect AI either replays Promptfoo’s attacks or asks its own questions in one run: untick one.</span>`);
-  $("plan2").innerHTML = lines.length ? `<b>Plan</b>, in this order:<ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages to the chatbot in all.` + estimate(split)
-    : `<span class="muted">Select attacks above to see the plan.</span>`;
+  $("plan2").innerHTML = lines.length ? `<b>Plan</b><ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages.` + estimate(split)
+    : `<span class="muted">Tick attacks to see the plan.</span>`;
   const n = pf.length + py.length + gk.length + gs.length + ie.length, time = shortTime(split);
   $("sum2").innerHTML = n ? `${n} attack${n > 1 ? "s" : ""} ticked · about ${total} messages` + (time ? ` · ${time}` : ` <span class="muted">· no time estimate yet</span>`)
-    : `<span class="muted">Tick attacks above to plan a run.</span>`;
+    : `<span class="muted">Tick attacks to plan a run.</span>`;
 }
 
 async function start(path, body, msg, total) {

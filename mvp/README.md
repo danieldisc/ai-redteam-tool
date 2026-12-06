@@ -36,7 +36,7 @@ python ui/general_app.py
 
 Then open http://127.0.0.1:8090. A dark column on the left holds the menu (Home, Test our threat model, Browse a tool's library,
 Results), the recent runs (click one to open it) and the status of the chatbot, attacker and judge; on a narrow screen it becomes a bar
-at the top. The front page asks "What do you want to do?" with two choices, described below: **Test our threat model** and **Browse a
+at the top. The front page offers two choices, described below: **Test our threat model** and **Browse a
 tool's library**. Each form has two columns: what to choose with (tools, or the filters) on the left, the list to tick on the right, and
 a **Run** button at the bottom. Press Run and the **Results** page opens. A progress bar shows each step, then the dashboard:
 
@@ -74,7 +74,7 @@ run can be explained. A run of every attack all five tools have is big: Garak's 
 
 The two choices:
 
-1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Deliver Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows only the ticked tools
+1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Send Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows the ticked tools once two or more are ticked
    (Inspect AI must come after Promptfoo, because it resends its attacks), check the plan (how many messages, in what order) and
    press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
 2. **Browse a tool's library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM

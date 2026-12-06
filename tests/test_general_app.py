@@ -127,7 +127,7 @@ def check_lists_in_browser(port, goals):
         check("a group's tick box ticks every attack in it that can run here", runnable > 0
               and page.inner_text(".og[data-group=LLM08] [data-picked]") == f"{runnable} ticked", page.inner_text(".og[data-group=LLM08] [data-picked]"))
         page.click("#clearAll")
-        check("Clear all unticks everything", "Tick attacks above" in page.inner_text("#sum2") and page.inner_text("#picked-promptfoo") == "")
+        check("Clear all unticks everything", "Tick attacks to plan a run" in page.inner_text("#sum2") and page.inner_text("#picked-promptfoo") == "")
         page.select_option("#fTool", "garak")
         page.click("#selAll")
         check("Select all shown ticks what the filters show, and nothing else", page.inner_text("#picked-garak") == f"{len(own_attacks.GARAK_FAMILIES)} chosen"
