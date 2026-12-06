@@ -1047,7 +1047,8 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   const sent = r.tools.reduce((n, t) => n + t.sent, 0), tested = r.tools.reduce((n, t) => n + t.tested, 0);
   const fail = total("FAIL"), potential = total("POTENTIAL"), got = fail + potential, rate = tested ? Math.round(100 * got / tested) : 0;
   const sev = {High: 0, Medium: 0, Low: 0};
-  r.findings.forEach(f => { if (f.severity in sev) sev[f.severity]++; });
+  // Count breaches only: a finding a person marked ok stays in the list but is not a breach.
+  r.findings.forEach(f => { if ((f.result === "FAIL" || f.result === "POTENTIAL") && f.severity in sev) sev[f.severity]++; });
   const card = (k, v, cls = "", small = "", about = "") => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
     `${about ? `<div class="d">${about}</div>` : ""}</div>`;
   const note = r.judged ? `<ul class="means">` + LABEL_MEANS.map(([l, means]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${means}</span></li>`).join("") +
