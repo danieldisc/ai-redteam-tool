@@ -40,9 +40,9 @@ at the top. The front page asks "What do you want to do?" with two choices, desc
 tool's library**. Each form has two columns: what to choose with (tools, or the filters) on the left, the list to tick on the right, and
 a **Run** button at the bottom. Press Run and the **Results** page opens. A progress bar shows each step, then the dashboard:
 
-- cards for messages sent, replies tested, breaches (FAIL plus POTENTIAL, with their share of the replies tested when there are any),
-  FAIL and POTENTIAL, each with a line saying what it means; a number is red only when it is a breach. The findings by severity (High,
-  Medium, Low) follow when there are findings;
+- one row of three numbers: **Breaches** (FAIL plus POTENTIAL, out of the replies tested, with the FAIL and POTENTIAL split and the
+  breaches by severity under it), **To review** (findings still waiting for your verdict) and **Sent** (messages sent). A number is red
+  only when it is a breach;
 - **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (a switch above it). Each row gives the
   breaches out of the replies tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
   every entry its goal is linked to, so the rows can add up to more than the replies tested. A reply from a tool's own attack (which aims
@@ -50,11 +50,13 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
   with its attack (`<tool>.<pack>~<attack>`, for example `inspect.inspect-own~strong_reject`), so Promptfoo runs one eval per plugin,
   Garak one run per family (a reply counts under every OWASP entry of its family's probes), Inspect AI one eval per question set, and
   each Giskard scenario names its attack. The review sheet's `attack` column shows it;
-- **Findings, one at a time**: each FAIL, POTENTIAL and MANUAL REVIEW as attack, chatbot reply (private details of test users hidden
-  partly), fix, detection logic, evidence and security impact; ← and → move between them. Under each one, **Your verdict**: Breach, Not a
-  breach or Not tested. It replaces the automatic label at once (Breach makes it FAIL, Not a breach PASS, Not tested INCONCLUSIVE) on the
-  cards, the tables and the report, and is kept in the run's folder (`your_verdicts.json`); **Undo** takes it back. The findings that still
-  need a verdict come first. No spreadsheet or command is needed;
+- **Findings**: each FAIL, POTENTIAL and MANUAL REVIEW, named by the same id as the review sheet and the report (for example
+  `file-injection-003`), as attack, chatbot reply (private details of test users hidden partly), fix, detection logic, evidence and
+  security impact. Pick one from the list (typing the start of an id jumps to it) or move with ← and →. Under each one: **Breach**, **Not a
+  breach** or **Not tested** (keys B, N and T). It replaces the automatic label at once (Breach makes it FAIL, Not a breach PASS, Not
+  tested INCONCLUSIVE) on the page and in the report, and is kept in the run's folder (`your_verdicts.json`); **Undo** (U) takes it back,
+  and after a verdict the page moves to the next finding to review. The findings that still need a verdict come first. No spreadsheet or
+  command is needed;
 - **Run log** (folded away): everything the run printed (`results_web/<run>/progress.log`), with **Copy** and **Download**. While a run
   is going, **Show details** under Progress shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the

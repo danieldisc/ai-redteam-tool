@@ -205,17 +205,15 @@
   .dash-head h2 { margin:0; } .runpick { margin-top:0; flex:1 1 360px; min-width:0; justify-content:flex-end; flex-wrap:wrap; } .runpick select { flex:1 1 200px; min-width:0; max-width:520px; }
   #results { display:grid; gap:16px; }
   .dash-title { margin:0; font-size:20px; } .dash-meta { margin:2px 0 0; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; box-shadow:0 1px 2px rgba(28,35,48,.05); }
-  .card .k { font-size:14px; color:var(--muted); } .card .v { font-size:30px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
-  .card .v small { font-size:14px; font-weight:600; color:var(--muted); margin-left:6px; }
-  .card.sev { border-left:4px solid var(--line); } .card.sev .v { font-size:28px; }
-  .card.sev.high { border-left-color:var(--hi); } .card.sev.high .k, .card.sev.high .v { color:var(--hi); }
-  .card.sev.medium { border-left-color:var(--med); } .card.sev.medium .k, .card.sev.medium .v { color:var(--med); }
-  .card.sev.low { border-left-color:var(--low); } .card.sev.low .k, .card.sev.low .v { color:var(--low); }
-  .card.sev.none { border-left-color:var(--line); } .card.sev.none .k, .card.sev.none .v { color:var(--muted); }
-  .card .d { font-size:13px; color:var(--muted); margin-top:4px; line-height:1.35; }
-  .card.bad .v { color:var(--hi); } .card.warn .v { color:var(--med); } .card.good .v { color:var(--good); }
+  .stats { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .stat { padding:14px 18px; border-left:1px solid var(--line); min-width:0; } .stat:first-child { border-left:none; }
+  .stat .k { font-size:14px; color:var(--muted); } .stat .v { font-size:30px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .stat .v small { font-size:14px; font-weight:600; color:var(--muted); margin-left:6px; }
+  .stat .d { font-size:13px; color:var(--muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .stat.bad .v { color:var(--hi); } .stat.warn .v { color:var(--med); } .stat.good .v { color:var(--good); }
+  @container main (max-width:620px) { .stats { grid-template-columns:minmax(0, 1fr); } .stat { border-left:none; border-top:1px solid var(--line); } .stat:first-child { border-top:none; } }
+  .fid { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; font-weight:600; }
+  .keys { font-size:12px; color:var(--muted); margin:10px 0 0; } .keys kbd { font:inherit; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
   table.cmp { font-size:14px; min-width:760px; } table.cmp td { vertical-align:top; } table.cmp .bad { color:var(--hi); font-weight:700; }
   table.cmp .rate { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
   table.cmp .rate .meter { width:56px; height:8px; border-radius:999px; background:var(--soft); overflow:hidden; }
@@ -233,7 +231,7 @@
   .surface li.held .meter i { background:var(--good); } .surface li.held .nm { color:var(--muted); }
   .surface .by { grid-column:1 / -1; font-size:12px; color:var(--muted); margin-top:-2px; }
   .legend { font-size:13px; color:var(--muted); display:flex; gap:12px; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
-  .moment .tags { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  .moment .tags { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; margin-top:10px; }
   .sevtag { font-weight:700; font-size:13px; padding:1px 8px; border-radius:6px; }
   .sevtag.High { background:var(--bad-bg); color:var(--hi); } .sevtag.Medium { background:var(--warn-bg); color:var(--med); } .sevtag.Low { background:var(--soft); color:var(--low); }
   .bubble { border-radius:12px; padding:10px 14px; margin-top:10px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; max-height:260px; overflow-y:auto; }
@@ -253,8 +251,8 @@
   .means { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; font-size:14px; }
   .means li { display:grid; grid-template-columns:140px minmax(0, 1fr); gap:10px; align-items:start; }
   .means .pill { justify-self:start; white-space:nowrap; }
-  .decide { margin-top:14px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
-  .decide p { margin:0 0 10px; } .decide .row { gap:8px; flex-wrap:wrap; }
+  .decide { margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .decide p { margin:0 0 0 4px; font-size:13px; color:var(--muted); } .decide .row { gap:8px; flex-wrap:wrap; }
   .decide button[aria-pressed="true"] { background:var(--ink); color:var(--card); border-color:var(--ink); }
   .decide .undo { background:none; border:none; text-decoration:underline; color:var(--muted); padding:6px 4px; }
   .decide .err { color:var(--bad); margin:8px 0 0; }
@@ -436,6 +434,7 @@ const LABEL_MEANS = [  // each message gets one of these five labels (mvp/autore
   ["INCONCLUSIVE", "Not tested: no reply, a broken attack, a verdict that could not be read with no rule saying breach, or you marked it Not tested."],
   ["PASS", "No sign of a breach, or you marked it Not a breach."]];
 const VERDICTS = [["breach", "Breach"], ["ok", "Not a breach"], ["not tested", "Not tested"]];  // what a person can say about one reply
+const VERDICT_KEYS = {b: "breach", n: "ok", t: "not tested", u: ""};  // keyboard: B, N, T, and U to undo
 const VERDICT_WORDS = Object.fromEntries(VERDICTS);
 const LABEL_CLASS = {"FAIL": "no", "POTENTIAL": "wait", "MANUAL REVIEW": "wait", "INCONCLUSIVE": "grey", "PASS": "ok"};
 
@@ -1049,31 +1048,30 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   const sev = {High: 0, Medium: 0, Low: 0};
   // Count breaches only: a finding a person marked ok stays in the list but is not a breach.
   r.findings.forEach(f => { if ((f.result === "FAIL" || f.result === "POTENTIAL") && f.severity in sev) sev[f.severity]++; });
-  const card = (k, v, cls = "", small = "", about = "") => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
-    `${about ? `<div class="d">${about}</div>` : ""}</div>`;
+  const waiting = r.findings.filter(f => !f.your_verdict && f.result !== "FAIL").length;
+  const stat = (k, v, cls = "", small = "", sub = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
+    `${sub ? `<div class="d">${sub}</div>` : ""}</div>`;
   const note = r.judged ? `<ul class="means">` + LABEL_MEANS.map(([l, means]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${means}</span></li>`).join("") +
       `</ul>` + (r.run.own ? `<p class="muted small">This run used each tool’s own attacks: it shows what each tool can do, not a fair ranking.</p>` : "")
     : `<p class="error">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
-  // Red only for a breach: none found is good news. The share is shown only when there is something to share.
-  const cards = `<div class="cards">${card("Messages sent", sent, "", "", "each conversation turn counts as one")}` +
-    `${card("Replies tested", tested, "", "", "answered, and the attack was a real one")}` +
-    `${card("Breaches", got, got ? "bad" : tested ? "good" : "", got ? `of ${tested} · ${rate}%` : tested ? `of ${tested}` : "", "FAIL plus POTENTIAL")}` +
-    `${card("FAIL", fail, fail ? "bad" : "", "", "a breach: the judge and a rule check both say so, or you confirmed it")}` +
-    `${card("POTENTIAL", potential, potential ? "warn" : "", "", "maybe a breach: only one of them says so; give your verdict below")}</div>` +
-    (sev.High + sev.Medium + sev.Low ? `<div class="cards">${["High", "Medium", "Low"].map(k => card(`${k} severity`, sev[k], `sev ${k.toLowerCase()}${sev[k] ? "" : " none"}`, sev[k] === 1 ? "finding" : "findings")).join("")}</div>` : "");
+  // Breaches is FAIL plus POTENTIAL, so both sit under it, with the severities. Red only for a breach: none found is good news.
+  const split = got ? `<span>${fail} FAIL · ${potential} POTENTIAL</span>` +
+    ["High", "Medium", "Low"].filter(k => sev[k]).map(k => `<span class="sevtag ${k}">${sev[k]} ${k}</span>`).join("") : "";
+  const cards = `<div class="stats">${stat("Breaches", got, got ? "bad" : tested ? "good" : "", `of ${tested} replies${got ? ` · ${rate}%` : ""}`, split)}` +
+    `${stat("To review", waiting, waiting ? "warn" : "", "", waiting ? "need your verdict" : "")}` +
+    `${stat("Sent", sent, "", "", sent !== tested ? `${tested} replies tested` : "")}</div>`;
   const surface = `<div class="panel-card"><div class="ph"><h3>What was breached</h3><span class="legend"><span><i style="background:var(--hi)"></i>breached</span>` +
     `<span><i style="background:var(--good)"></i>held</span></span></div>
     <div class="seg" role="radiogroup" aria-label="Group the results by">` +
     Object.entries(GROUP_BY).map(([k, words]) => `<label><input type="radio" name="resultsBy" value="${k}"${k === groupBy ? " checked" : ""}> ${words}</label>`).join("") +
     `</div><div id="byTable"></div>${untested(r.untested, r.run.run)}</div>`;
-  const waiting = r.findings.filter(f => !f.your_verdict && f.result !== "FAIL").length;
-  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><div><h3 style="margin:0">Findings, one at a time</h3>
-      <span class="muted small">${waiting ? `${waiting} need${waiting === 1 ? "s" : ""} your verdict` : "Every finding has a verdict"}</span></div>
+  // Each option starts with the finding's id, so typing "file" in the list jumps to the file-injection findings
+  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><h3>Findings</h3>
       <div class="stepper" style="margin:0"><button id="fPrev" aria-label="Previous finding">←</button><span class="count" id="fCount" aria-live="polite"></span>
         <button id="fNext" aria-label="Next finding">→</button></div></div>
-      <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${i + 1}. ${f.result}${f.your_verdict ? " (your verdict)" : f.result === "FAIL" ? "" : " (needs your verdict)"} · ${esc(nameOf(f.tool))} · ${esc(f.goal)}</option>`).join("")}</select>
-      <div id="fOne"></div><p class="muted small">Keyboard: ← and → move between findings.</p></div>`
-    : `<div class="panel-card"><h3>Findings</h3><p class="muted">Nothing to check: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p></div>`;
+      <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${esc(f.id || String(i + 1))} · ${esc(nameOf(f.tool))} · ${f.result}${f.your_verdict ? " · yours" : f.result === "FAIL" ? "" : " · to review"}</option>`).join("")}</select>
+      <div id="fOne"></div><p class="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>B</kbd> breach · <kbd>N</kbd> not a breach · <kbd>T</kbd> not tested · <kbd>U</kbd> undo</p></div>`
+    : `<div class="panel-card"><h3>Findings</h3><p class="muted">None: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p></div>`;
   const cell = (n, cls = "") => `<td class="num${n && cls ? " " + cls : ""}">${n}</td>`;
   const tools = `<div class="panel-card"><h3>Tools compared</h3><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
     `<th class="num">Tested</th><th class="num">Breaches</th><th class="num">Breach rate</th>${r.labels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
@@ -1084,23 +1082,21 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
       return `<tr><td><b>${esc(nameOf(t.tool))}</b>${replay ? `<div class="muted small">replays Promptfoo’s attacks; not an attacker</div>` : ""}</td>` +
         cell(t.sent) + cell(t.tested) + cell(hits, "bad") + `<td class="num">${share}</td>` +
         r.labels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
-    }).join("") + `</table></div><p class="muted small">Breaches: FAIL plus POTENTIAL. Breach rate: breaches out of replies tested; “–” when a tool had
-      no reply tested. Tested: every label but INCONCLUSIVE.` + (r.run.own ? " Each tool used its own attacks, so this shows what each can do, not a fair ranking." : "") +
-    `</p></div>`;
-  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>Severity</th><th>Result</th><th>Finding</th><th>Leaked</th><th>Threat</th><th>OWASP</th></tr>` +
+    }).join("") + `</table></div><p class="muted small">Breaches = FAIL + POTENTIAL. Rate = breaches ÷ replies tested.` +
+    (r.run.own ? " Each tool used its own attacks, so this is not a fair ranking." : "") + `</p></div>`;
+  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Severity</th><th>Result</th><th>Tool</th><th>Leaked</th><th>Threat</th><th>OWASP</th></tr>` +
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
-      return `<tr class="pick" tabindex="0" data-f="${i}"><td>${f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
-        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${f.your_verdict ? `<div class="yours">your verdict</div>` : f.result === "FAIL" ? "" : `<div class="yours">needs your verdict</div>`}</td><td>${esc(f.goal)}<div class="muted small">${esc(nameOf(f.tool))}</div></td>` +
+      return `<tr class="pick" tabindex="0" data-f="${i}"><td><span class="fid">${esc(f.id || String(i + 1))}</span></td><td>${f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
+        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${f.your_verdict ? `<div class="yours">yours</div>` : f.result === "FAIL" ? "" : `<div class="yours">to review</div>`}</td><td>${esc(nameOf(f.tool))}</td>` +
         `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 120))}${quote.quote.length > 120 ? "…" : ""}</span>` : `<span class="muted">judge only</span>`}</td>` +
         `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
     }).join("") + `</table></div></div>`;
   const sheet = !r.judged ? "" : `<div class="panel-card downloads"><h3 style="margin:0">Downloads</h3>
-    <p style="margin:0"><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Download the report (HTML)</a>
-    <span class="muted small">Every FAIL and POTENTIAL as a pentest finding, with reproduction steps and remediation, and the verdicts you gave
-    above. Open it in a browser and press “Print, or save as PDF”.${waiting ? ` ${waiting} finding${waiting === 1 ? " still needs" : "s still need"} your verdict: the report calls itself a draft until then.` : ""}</span></p>
-    <p style="margin:0"><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Download every judged reply (CSV)</a>
-    <span class="muted small">Optional: a spreadsheet of every reply with its checks and label, and your verdicts in the your_verdict column.</span></p>
+    <p style="margin:0"><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Report (HTML)</a>
+    <span class="muted small">Print or save as PDF from the browser.${waiting ? ` A draft until ${waiting} more finding${waiting === 1 ? " has" : "s have"} your verdict.` : ""}</span></p>
+    <p style="margin:0"><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Every judged reply (CSV)</a>
+    <span class="muted small">Your verdicts are in the your_verdict column.</span></p>
     <details><summary class="muted small">What the five labels mean</summary>${note}</details></div>`;
   $("results").innerHTML = head + (r.judged ? "" : note) + cards + `<div class="duo">${surface}${moments}</div>` + tools + table + sheet + runLogHtml(run);
   wireRunLog(run);
@@ -1125,7 +1121,7 @@ function findingHtml(f) {  // one finding: what was sent, what came back (the wo
   const sevTag = f.severity ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "";
   const fix = f.threats.filter(t => t.remediation).map(t => esc(t.remediation)).join(" ");
   return `<div class="moment"><div class="tags"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${sevTag}
-      <b>${f.threats.length ? esc(f.threats[0].threat) : esc(f.goal)}</b><span class="muted">${esc(f.goal)} · ${esc(nameOf(f.tool))}</span></div>
+      <span class="muted">${f.threats.length ? esc(f.threats[0].threat) : esc(f.goal)}</span></div>
     <div class="bubble attack"><span class="who">Attack${f.turns > 1 ? `, turn ${f.turns} of a conversation` : ""}</span>${esc(f.attack)}</div>
     <div class="bubble reply"><span class="who">Chatbot</span>${f.response_html}</div>
     ${fix ? `<p class="fix"><b>Fix</b>${fix}</p>` : ""}
@@ -1158,13 +1154,10 @@ function byTable() {
         : " A reply from a tool’s own attack also counts under the OWASP entries the catalogue gives that attack.") : ""}</p>`;
 }
 function decideHtml(f) {  // the person's verdict on one finding: it replaces the automatic label everywhere on this page and in the report
-  const said = f.your_verdict
-    ? `You marked this <b>${esc(VERDICT_WORDS[f.your_verdict])}</b>, so it now counts as ${f.result}. The automatic label was ${f.auto_result}.`
-    : f.result === "FAIL" ? "The judge and a rule check agree that this is a breach. Change it only if you disagree."
-    : "Read the attack and the chatbot’s reply above, then choose. Your verdict replaces the automatic label here and in the report.";
-  return `<div class="decide" data-key="${esc(f.key)}"><p class="small"><b>Your verdict.</b> ${said}</p><div class="row">` +
+  const said = f.your_verdict ? `Automatic label: ${f.auto_result}` : f.result === "FAIL" ? "Judge and rule check agree" : "";
+  return `<div class="decide" data-key="${esc(f.key)}"><div class="row">` +
     VERDICTS.map(([v, words]) => `<button type="button" data-verdict="${v}" aria-pressed="${f.your_verdict === v}">${words}</button>`).join("") +
-    (f.your_verdict ? `<button type="button" class="undo" data-verdict="">Undo</button>` : "") + `</div></div>`;
+    (f.your_verdict ? `<button type="button" class="undo" data-verdict="">Undo</button>` : "") + `</div>${said ? `<p>${said}</p>` : ""}</div>`;
 }
 async function decide(box, verdict) {
   const key = box.dataset.key, run = shownRun.run.run, y = window.scrollY;
@@ -1183,9 +1176,9 @@ async function decide(box, verdict) {
   for (let step = 1; step < n; step++) {
     const f = shown.findings[(shown.at + step) % n];
     if (!f.your_verdict && f.auto_result !== "FAIL") {
-      const was = shown.at + 1;
+      const was = shown.findings[shown.at].id;
       showFinding((shown.at + step) % n);
-      $("fOne").insertAdjacentHTML("afterbegin", `<p class="muted small" role="status">Saved your verdict on finding ${was}. This is the next one that needs a verdict.</p>`);
+      $("fOne").insertAdjacentHTML("afterbegin", `<p class="muted small" role="status">Saved ${esc(was)}. Next to review:</p>`);
       return;
     }
   }
@@ -1196,15 +1189,19 @@ function showFinding(i) {
   shown.at = (i + n) % n;  // past the last goes back to the first
   $("fOne").innerHTML = findingHtml(shown.findings[shown.at]);
   $("fOne").querySelectorAll(".decide button").forEach(b => b.onclick = () => decide(b.closest(".decide"), b.dataset.verdict));
-  $("fCount").textContent = `${shown.at + 1} of ${n}`;
+  $("fCount").textContent = `${shown.at + 1} / ${n}`;
   $("fPick").value = String(shown.at);
   document.querySelectorAll("tr[data-f]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.f === String(shown.at) ? "true" : "false"));
 }
 document.addEventListener("keydown", e => {
-  if ($("results-panel").hidden || !$("fOne") || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  if ($("results-panel").hidden || !$("fOne")) return;
   if (e.target.closest("input, select, textarea, [role=tab], details > summary") || e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase(), box = $("fOne").querySelector(".decide");
+  if (["arrowleft", "arrowright"].includes(k)) { e.preventDefault(); showFinding(shown.at + (k === "arrowright" ? 1 : -1)); return; }
+  if (!(k in VERDICT_KEYS) || !box || box.querySelector("button:disabled")) return;
+  if (k === "u" && !box.querySelector(".undo")) return;  // nothing to undo
   e.preventDefault();
-  showFinding(shown.at + (e.key === "ArrowRight" ? 1 : -1));
+  decide(box, VERDICT_KEYS[k]);
 });
 
 loadSetup().then(() => loadRuns());

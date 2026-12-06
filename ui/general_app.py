@@ -528,6 +528,9 @@ class Bench:
         # with no reply is INCONCLUSIVE; a reply the judge did not get to has no label. FAIL and POTENTIAL replies are listed as findings.
         target = self.run_target(run)
         model, users = threats.load(target), general.test_users(target)
+        # each reply's id in the review sheet (<goal>-<number>), so the page, the spreadsheet and the report name a finding the same way
+        ids = {row["key"]: row["id"] for row in testset.review_rows(testset.logged_requests(run_dir / "logs"), list(verdicts.values()),
+                                                                    model, users)} if verdicts else {}
         tools, findings, sent, by, signed = {}, {}, set(), {"owasp": {}, "atlas": {}, "threat": {}}, set()
         marks = self.marks(run)
         for r in logs.read_logs(run_dir / "logs"):
@@ -559,7 +562,8 @@ class Bench:
                 self._tally(by, row)
             # Listed: everything a person should look at (FAIL, POTENTIAL, MANUAL REVIEW), and anything a person decided, so it can be undone
             if row["auto_result"] in ("FAIL", "POTENTIAL", "MANUAL REVIEW") or row["your_verdict"]:
-                findings[r["key"]] = self._finding(row, PACK_NAMES.get(goal, goal) + (f" · {r['attack']}" if r["attack"] else ""), model, users)
+                findings[r["key"]] = {**self._finding(row, PACK_NAMES.get(goal, goal) + (f" · {r['attack']}" if r["attack"] else ""), model, users),
+                                      "id": ids.get(r["key"], "")}
         order = {t: i for i, t in enumerate(TOOL_IDS)}
         rows = sorted(tools.values(), key=lambda t: (order.get(t["tool"].split("-", 1)[0], 99), t["tool"]))  # pyrit-crescendo after pyrit
         for t in rows:  # the hit rate counts only messages that really tested the chatbot: an INCONCLUSIVE one (a broken attack) did not
