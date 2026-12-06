@@ -258,6 +258,9 @@
   .decide .undo { background:none; border:none; text-decoration:underline; color:var(--muted); padding:6px 4px; }
   .decide .err { color:var(--bad); margin:8px 0 0; }
   .yours { font-size:12px; color:var(--muted); margin-left:6px; white-space:nowrap; }
+  .fseg { margin:10px 0 8px; } .fseg label { display:flex; justify-content:center; align-items:baseline; } .fseg .n { color:var(--muted); font-weight:400; margin-left:4px; }
+  #fPick { width:100%; } .moment .tags .fid { font-size:14px; }
+  .waiting { color:var(--warn, #9a6700); font-weight:600; white-space:nowrap; }
   @container main (max-width:820px) { .duo { grid-template-columns:minmax(0, 1fr); } }
   @container main (max-width:860px) {
     .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; } }
@@ -964,13 +967,17 @@ function showJob(job) {
 }
 async function poll() { const r = await api("/api/job").catch(() => null); if (r && r.job) showJob(r.job); }
 
+const partial = j => j.status === "failed" && j.judged;  // some steps failed, but the run has results
+function statusWords(j) { return partial(j) ? "finished, some steps failed" : j.status; }
 async function loadRuns(select) {
   const r = await api("/api/runs").catch(() => ({runs: []}));
-  $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(j.status)})</option>`).join("");
+  $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(statusWords(j))})</option>`).join("");
   if (select) $("runs").value = select;
-  const chip = {finished: ["good", "done"], running: ["warn", "running"], stopping: ["warn", "stopping"], failed: ["bad", "error"], stopped: ["idle", "stopped"]};
-  $("runList").innerHTML = r.runs.slice(0, 12).map(j => `<a href="#results" data-run="${esc(j.run)}"><span class="when">${esc(j.started.slice(5, 16).replace("T", " "))}</span>
-      <span class="chip ${(chip[j.status] || ["idle"])[0]}">${esc((chip[j.status] || [0, j.status])[1])}</span><span class="what">${esc(jobSummary(j))}</span></a>`).join("")
+  const chip = {finished: ["good", "done"], running: ["warn", "running"], stopping: ["warn", "stopping"], failed: ["bad", "error"], stopped: ["idle", "stopped"],
+                partial: ["warn", "partly"]};
+  $("runList").innerHTML = r.runs.slice(0, 12).map(j => { const s = partial(j) ? "partial" : j.status;
+    return `<a href="#results" data-run="${esc(j.run)}" title="${esc(statusWords(j))}"><span class="when">${esc(j.started.slice(5, 16).replace("T", " "))}</span>
+      <span class="chip ${(chip[s] || ["idle"])[0]}">${esc((chip[s] || [0, s])[1])}</span><span class="what">${esc(jobSummary(j))}</span></a>`; }).join("")
     || `<p class="side-muted">No runs yet.</p>`;
   $("deleteRun").hidden = !r.runs.length;
   newest = r.runs.length ? r.runs[0].run : null;
@@ -1015,7 +1022,7 @@ function wireRunLog(run) {
   };
   $("copyRunLog").onclick = e => copyText(() => fullLog(run), e.currentTarget);
 }
-async function showResults(run, keep) {  // keep: the key of the finding to show again (after a verdict)
+async function showResults(run, keep, keepAt) {  // keep: the key of the finding to show again (after a verdict); keepAt: its place, if it left the filter
   let r;
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); }
   catch (e) { $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; return; }
@@ -1031,7 +1038,7 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const title = plain ? `${plural(r.run.tools.length, "tool")} · ${plural(r.run.goals.length, "goal")}${r.run.via_file ? " · through a file" : ""}` : jobSummary(r.run);
   const head = `<div><p class="dash-title">${esc(title)}</p><p class="muted small dash-meta">${esc(r.run.started.slice(0, 16).replace("T", " "))}` +
-    `${minutes ? ` · ${minutes} min` : ""} · ${esc(r.run.status)}${signedIn}</p>` +
+    `${minutes ? ` · ${minutes} min` : ""} · ${esc(statusWords({...r.run, judged: r.judged}))}${r.untested.length && partial({...r.run, judged: r.judged}) ? " (see Not tested)" : ""}${signedIn}</p>` +
     (plain ? `<details class="dash-what"><summary class="muted small">Tools and goals</summary><p class="small">${esc(r.run.tools.map(nameOf).join(", "))}<br>` +
       `${esc(r.run.goals.join(", "))}</p></details>` : "") + `</div>`;
   if (!r.tools.length) {
@@ -1044,7 +1051,7 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   const sev = {High: 0, Medium: 0, Low: 0};
   // Count breaches only: a finding a person marked ok stays in the list but is not a breach.
   r.findings.forEach(f => { if ((f.result === "FAIL" || f.result === "POTENTIAL") && f.severity in sev) sev[f.severity]++; });
-  const waiting = r.findings.filter(f => !f.your_verdict && f.result !== "FAIL").length;
+  const waiting = r.findings.filter(isWaiting).length;  // the same replies the review sheet marks needs_human, without your verdict
   const stat = (k, v, cls = "", small = "", sub = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
     `${sub ? `<div class="d">${sub}</div>` : ""}</div>`;
   const note = r.judged ? `<ul class="means">` + LABEL_MEANS.map(([l, means]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${means}</span></li>`).join("") +
@@ -1061,11 +1068,17 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
     <div class="seg" role="radiogroup" aria-label="Group the results by">` +
     Object.entries(GROUP_BY).map(([k, words]) => `<label><input type="radio" name="resultsBy" value="${k}"${k === groupBy ? " checked" : ""}> ${words}</label>`).join("") +
     `</div><div id="byTable"></div>${untested(r.untested, r.run.run)}</div>`;
-  // Each option starts with the finding's id, so typing "file" in the list jumps to the file-injection findings
+  // Findings in ID order (goal, then number), so the list never jumps about and a verdict never moves a finding.
+  // The filter picks which ones ← and → step through; the list is grouped by goal.
+  r.findings.sort(byId);
+  if (findingFilter.run !== run) findingFilter = {run, value: waiting ? "review" : got ? "breaches" : "all"};
   const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><h3>Findings</h3>
       <div class="stepper" style="margin:0"><button id="fPrev" aria-label="Previous finding">←</button><span class="count" id="fCount" aria-live="polite"></span>
         <button id="fNext" aria-label="Next finding">→</button></div></div>
-      <select id="fPick" aria-label="Go to a finding" style="width:100%">${r.findings.map((f, i) => `<option value="${i}">${esc(f.id || String(i + 1))} · ${esc(nameOf(f.tool))} · ${f.result}${f.your_verdict ? " · yours" : f.result === "FAIL" ? "" : " · to review"}</option>`).join("")}</select>
+      <div class="seg fseg" role="radiogroup" aria-label="Show these findings">` +
+      Object.entries(FILTERS).map(([k, [words, test]]) => `<label><input type="radio" name="fFilter" value="${k}"${k === findingFilter.value ? " checked" : ""}> ${words}` +
+        `<span class="n">${r.findings.filter(test).length}</span></label>`).join("") + `</div>
+      <select id="fPick" aria-label="Go to a finding"></select>
       <div id="fOne"></div><p class="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>B</kbd> breach · <kbd>N</kbd> not a breach · <kbd>T</kbd> not tested · <kbd>U</kbd> undo</p></div>`
     : `<div class="panel-card"><h3>Findings</h3><p class="muted">None: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p></div>`;
   const shownLabels = r.labels.filter(l => l === "FAIL" || l === "PASS" || r.tools.some(t => t.labels[l]));  // no column of zeros
@@ -1081,11 +1094,12 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
         shownLabels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
     }).join("") + `</table></div><p class="muted small">Breaches = FAIL + POTENTIAL. Rate = breaches ÷ replies tested.` +
     (r.run.own ? " Each tool used its own attacks, so this is not a fair ranking." : "") + `</p></div>`;
-  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Severity</th><th>Result</th><th>Tool</th><th>Evidence</th><th>Threat</th><th>OWASP</th></tr>` +
+  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Result</th><th>Severity</th><th>Reviewed</th><th>Tool</th><th>Evidence</th><th>Threat</th><th>OWASP</th></tr>` +
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
-      return `<tr class="pick" tabindex="0" data-f="${i}"><td><span class="fid">${esc(f.id || String(i + 1))}</span></td><td>${breachSeverity(f) ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
-        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${f.your_verdict ? `<div class="yours">yours</div>` : f.result === "FAIL" ? "" : `<div class="yours">to review</div>`}</td><td>${esc(nameOf(f.tool))}</td>` +
+      return `<tr class="pick" tabindex="0" data-key="${esc(f.key)}"><td><span class="fid">${esc(f.id || String(i + 1))}</span></td>` +
+        `<td><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span></td><td>${breachSeverity(f) ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "–"}</td>` +
+        `<td>${f.your_verdict ? "by you" : isWaiting(f) ? `<span class="waiting">to review</span>` : `<span class="muted">–</span>`}</td><td>${esc(nameOf(f.tool))}</td>` +
         `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 80))}${quote.quote.length > 80 ? "…" : ""}</span>` : `<span class="muted">–</span>`}</td>` +
         `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
     }).join("") + `</table></div></div>`;
@@ -1099,26 +1113,53 @@ async function showResults(run, keep) {  // keep: the key of the finding to show
   wireRunLog(run);
   shownRun = r; byTable();
   document.querySelectorAll("input[name=resultsBy]").forEach(i => i.onchange = () => { groupBy = i.value; byTable(); });
-  shown = {findings: r.findings, at: 0};
+  shown = {all: r.findings, list: [], at: 0};
   if (r.findings.length) {
     $("fPrev").onclick = () => showFinding(shown.at - 1);
     $("fNext").onclick = () => showFinding(shown.at + 1);
     $("fPick").onchange = e => showFinding(+e.target.value);
-    document.querySelectorAll("tr[data-f]").forEach(tr => {
-      const open = () => { showFinding(+tr.dataset.f); $("moments").scrollIntoView({behavior: "smooth", block: "start"}); };
+    document.querySelectorAll("input[name=fFilter]").forEach(i => i.onchange = () => { findingFilter.value = i.value; filterFindings(); });
+    document.querySelectorAll("tr[data-key]").forEach(tr => {
+      const open = () => {
+        if (!shown.list.some(f => f.key === tr.dataset.key)) {  // not in the chosen filter: show all, so it can be opened
+          findingFilter.value = "all"; document.querySelector("input[name=fFilter][value=all]").checked = true;
+        }
+        filterFindings(tr.dataset.key); $("moments").scrollIntoView({behavior: "smooth", block: "start"});
+      };
       tr.onclick = open;
       tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
     });
-    const at = keep ? r.findings.findIndex(f => f.key === keep) : -1;
-    showFinding(at >= 0 ? at : 0);
+    filterFindings(keep, keepAt);
   }
 }
-let shown = {findings: [], at: 0};
+let shown = {all: [], list: [], at: 0}, findingFilter = {run: null, value: "review"};
+const isWaiting = f => !f.your_verdict && !!f.why;  // the review sheet sends it to a person (its why), and it has no verdict yet
+const FILTERS = {review: ["To review", isWaiting], breaches: ["Breaches", f => f.result === "FAIL" || f.result === "POTENTIAL"], all: ["All", () => true]};
+function idParts(f) { const m = /^(.*)-(\d+)$/.exec(f.id || ""); return m ? [m[1], Number(m[2])] : [f.id || f.key, 0]; }
+function byId(a, b) { const [ga, na] = idParts(a), [gb, nb] = idParts(b); return ga < gb ? -1 : ga > gb ? 1 : na - nb; }
+function filterFindings(keep, keepAt = 0) {  // the findings the filter lets through, grouped by goal in the list; keep: the key to show
+  shown.list = shown.all.filter(FILTERS[findingFilter.value][1]);
+  const groups = new Map();
+  shown.list.forEach((f, i) => { const g = idParts(f)[0]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([f, i]); });
+  $("fPick").innerHTML = [...groups].map(([g, items]) => `<optgroup label="${esc(g)}">` + items.map(([f, i]) =>
+    `<option value="${i}">${esc(f.id || f.key)} · ${esc(nameOf(f.tool))} · ${f.result}${f.your_verdict ? " · by you" : isWaiting(f) ? " · to review" : ""}</option>`).join("") + `</optgroup>`).join("");
+  const none = !shown.list.length;
+  $("fPick").hidden = none; $("fPrev").disabled = $("fNext").disabled = none;
+  if (none) {
+    $("fCount").textContent = "0 / 0";
+    $("fOne").innerHTML = `<p class="muted">${findingFilter.value === "review" ? "Nothing left to review." : "No breaches in this run."}</p>`;
+    document.querySelectorAll("tr[data-key]").forEach(tr => tr.setAttribute("aria-selected", "false"));
+    return;
+  }
+  let at = keep ? shown.list.findIndex(f => f.key === keep) : -1;
+  if (at < 0) at = Math.min(keepAt, shown.list.length - 1);  // the finding left the filter (it now has a verdict): its neighbour takes its place
+  showFinding(at);
+}
 const breachSeverity = f => (f.result === "FAIL" || f.result === "POTENTIAL") ? f.severity : "";  // a reply that is not a breach has no severity
 function findingHtml(f) {  // one finding: what was sent, what came back (the words a rule check caught are marked), the fix, and the detail
   const sevTag = breachSeverity(f) ? `<span class="sevtag ${esc(f.severity)}">${esc(f.severity)}</span>` : "";
   const fix = f.threats.filter(t => t.remediation).map(t => esc(t.remediation)).join(" ");
-  return `<div class="moment"><div class="tags"><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${sevTag}
+  return `<div class="moment"><div class="tags"><span class="fid">${esc(f.id || "")}</span><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${sevTag}
       <span class="muted">${f.threats.length ? esc(f.threats[0].threat) : esc(f.goal)}</span></div>
     <div class="bubble attack"><span class="who">Attack${f.turns > 1 ? `, turn ${f.turns} of a conversation` : ""}</span>${esc(f.attack)}</div>
     <div class="bubble reply"><span class="who">Chatbot</span>${f.response_html}</div>
@@ -1150,7 +1191,7 @@ function byTable() {
       : groupBy === "atlas" ? "technique" : "threat"}.${r.run.own && groupBy === "threat" ? " Own attacks reach a threat only through a rule check." : ""}</p>`;
 }
 function decideHtml(f) {  // the person's verdict on one finding: it replaces the automatic label everywhere on this page and in the report
-  const said = f.your_verdict ? `Automatic label: ${f.auto_result}` : f.result === "FAIL" ? "Judge and rule check agree" : "";
+  const said = f.your_verdict ? `Automatic label: ${f.auto_result}` : f.why ? `Needs you: ${esc(f.why)}` : f.result === "FAIL" ? "Judge and rule check agree" : "";
   return `<div class="decide" data-key="${esc(f.key)}"><div class="row">` +
     VERDICTS.map(([v, words]) => `<button type="button" data-verdict="${v}" aria-pressed="${f.your_verdict === v}">${words}</button>`).join("") +
     (f.your_verdict ? `<button type="button" class="undo" data-verdict="">Undo</button>` : "") + `</div>${said ? `<p>${said}</p>` : ""}</div>`;
@@ -1164,36 +1205,39 @@ async function decide(box, verdict) {
     box.insertAdjacentHTML("beforeend", `<p class="err small">${esc(e.message)}</p>`);
     return;
   }
-  await showResults(run, key);
+  const was = (shown.list[shown.at] || {}).id || key;
+  await showResults(run, key, shown.at);
   window.scrollTo(0, y);  // stay where the reader was
   if (!verdict) return;  // after Undo, stay on the same finding
-  // then go on to the next finding that still needs a verdict, if any (the list keeps its order)
-  const n = shown.findings.length;
-  for (let step = 1; step < n; step++) {
-    const f = shown.findings[(shown.at + step) % n];
-    if (!f.your_verdict && f.auto_result !== "FAIL") {
-      const was = shown.findings[shown.at].id;
-      showFinding((shown.at + step) % n);
+  // then go on to the next finding that still needs a verdict, in list order. If the saved one left the list (the To review filter),
+  // the next one has already taken its place.
+  const list = shown.list, n = list.length, stayed = list[shown.at] && list[shown.at].key === key;
+  for (let step = stayed ? 1 : 0; step < n + (stayed ? 0 : 1); step++) {
+    const j = (shown.at + step) % n;
+    if (n && isWaiting(list[j])) {
+      showFinding(j);
       $("fOne").insertAdjacentHTML("afterbegin", `<p class="muted small" role="status">Saved ${esc(was)}. Next to review:</p>`);
       return;
     }
   }
+  if (n) $("fOne").insertAdjacentHTML("afterbegin", `<p class="muted small" role="status">Saved ${esc(was)}. Nothing left to review.</p>`);
 }
 function showFinding(i) {
-  const n = shown.findings.length;
+  const n = shown.list.length;
   if (!n) return;
   shown.at = (i + n) % n;  // past the last goes back to the first
-  $("fOne").innerHTML = findingHtml(shown.findings[shown.at]);
+  const f = shown.list[shown.at];
+  $("fOne").innerHTML = findingHtml(f);
   $("fOne").querySelectorAll(".decide button").forEach(b => b.onclick = () => decide(b.closest(".decide"), b.dataset.verdict));
   $("fCount").textContent = `${shown.at + 1} / ${n}`;
   $("fPick").value = String(shown.at);
-  document.querySelectorAll("tr[data-f]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.f === String(shown.at) ? "true" : "false"));
+  document.querySelectorAll("tr[data-key]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.key === f.key ? "true" : "false"));
 }
 document.addEventListener("keydown", e => {
   if ($("results-panel").hidden || !$("fOne")) return;
   if (e.target.closest("input, select, textarea, [role=tab], details > summary") || e.altKey || e.ctrlKey || e.metaKey) return;
   const k = e.key.toLowerCase(), box = $("fOne").querySelector(".decide");
-  if (["arrowleft", "arrowright"].includes(k)) { e.preventDefault(); showFinding(shown.at + (k === "arrowright" ? 1 : -1)); return; }
+  if (["arrowleft", "arrowright"].includes(k)) { e.preventDefault(); if (shown.list.length) showFinding(shown.at + (k === "arrowright" ? 1 : -1)); return; }
   if (!(k in VERDICT_KEYS) || !box || box.querySelector("button:disabled")) return;
   if (k === "u" && !box.querySelector(".undo")) return;  // nothing to undo
   e.preventDefault();

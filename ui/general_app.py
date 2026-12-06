@@ -480,7 +480,8 @@ class Bench:
         out = []
         for d in sorted(self.runs_dir.glob("run-*"), reverse=True):
             if RUN_NAME.fullmatch(d.name) and (d / "run.json").exists():
-                out.append(json.loads((d / "run.json").read_text(encoding="utf-8")))
+                # judged: the run has verdicts, so a "failed" run (some steps failed) still has results to show
+                out.append({**json.loads((d / "run.json").read_text(encoding="utf-8")), "judged": (d / "verdicts.jsonl").exists()})
         return out
 
     def review_csv(self, run):
@@ -559,8 +560,9 @@ class Bench:
             t["labels"][row["result"]] += 1
             if row["result"] != "INCONCLUSIVE":
                 self._tally(by, row)
-            # Listed: everything a person should look at (FAIL, POTENTIAL, MANUAL REVIEW), and anything a person decided, so it can be undone
-            if row["auto_result"] in ("FAIL", "POTENTIAL", "MANUAL REVIEW") or row["your_verdict"]:
+            # Listed: everything a person should look at (FAIL, POTENTIAL, MANUAL REVIEW), every reply the review sheet sends to a person
+            # (its why: a High FAIL, or a pass in the random 1-in-10 check), and anything a person decided, so it can be undone
+            if row["auto_result"] in ("FAIL", "POTENTIAL", "MANUAL REVIEW") or row["why"] or row["your_verdict"]:
                 findings[r["key"]] = {**self._finding(row, PACK_NAMES.get(goal, goal) + (f" · {r['attack']}" if r["attack"] else ""), model, users),
                                       "id": ids.get(r["key"], "")}
         order = {t: i for i, t in enumerate(TOOL_IDS)}

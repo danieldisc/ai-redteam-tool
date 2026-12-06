@@ -41,7 +41,7 @@ tool's library**. Each form has two columns: what to choose with (tools, or the 
 a **Run** button at the bottom. Press Run and the **Results** page opens. A progress bar shows each step, then the dashboard:
 
 - one row of three numbers: **Breaches** (FAIL plus POTENTIAL, out of the replies tested, with the FAIL and POTENTIAL split and the
-  breaches by severity under it), **To review** (findings still waiting for your verdict) and **Sent** (messages sent). A number is red
+  breaches by severity under it), **To review** (the replies the review sheet sends to a person, its `needs_human` column, still without your verdict: a POTENTIAL, a MANUAL REVIEW, a High FAIL, or a pass in the random 1-in-10 check) and **Sent** (messages sent). A number is red
   only when it is a breach;
 - **Not tested** (folded, under What was breached): each goal a tool ran on but sent nothing for, and which tools;
 - **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (a switch above it). Each row gives the
@@ -51,13 +51,15 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
   with its attack (`<tool>.<pack>~<attack>`, for example `inspect.inspect-own~strong_reject`), so Promptfoo runs one eval per plugin,
   Garak one run per family (a reply counts under every OWASP entry of its family's probes), Inspect AI one eval per question set, and
   each Giskard scenario names its attack. The review sheet's `attack` column shows it;
-- **Findings**: each FAIL, POTENTIAL and MANUAL REVIEW, named by the same id as the review sheet and the report (for example
-  `file-injection-003`), as attack, chatbot reply (private details of test users hidden partly), fix, detection logic, evidence and
-  security impact. Pick one from the list (typing the start of an id jumps to it) or move with ← and →. Under each one: **Breach**, **Not a
+- **Findings**: each FAIL, POTENTIAL and MANUAL REVIEW, and each pass the review sheet sends to a person, named by the same id as the
+  review sheet and the report (for example `file-injection-003`), in id order (goal, then number), so the list never moves. Each shows the
+  attack, chatbot reply (private details of test users hidden partly), fix, detection logic, evidence and security impact. A switch picks
+  which ones ← and → step through: **To review** (first, while any is left), **Breaches** or **All**; the list beside it is grouped by goal,
+  and the **All findings** table below has every one, with a **Reviewed** column (clicking a row opens it). Under each one: **Breach**, **Not a
   breach** or **Not tested** (keys B, N and T). It replaces the automatic label at once (Breach makes it FAIL, Not a breach PASS, Not
   tested INCONCLUSIVE) on the page and in the report, and is kept in the run's folder (`your_verdicts.json`); **Undo** (U) takes it back,
-  and after a verdict the page moves to the next finding to review. The findings that still need a verdict come first. No spreadsheet or
-  command is needed;
+  and after a verdict the page moves to the next finding to review. A run where some steps failed but replies were judged reads
+  "finished, some steps failed" (the sidebar chip: "partly"), with the gaps under Not tested. No spreadsheet or command is needed;
 - **Run log** (folded away): everything the run printed (`results_web/<run>/progress.log`), with **Copy** and **Download**. While a run
   is going, **Show details** under Progress shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
