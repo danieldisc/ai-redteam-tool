@@ -91,7 +91,8 @@ else:
         sys.exit(f"{llm.problem('attacker')}: GOAT needs an attacker model.")
     goat = out / "goat.json"
     goat.write_text(json.dumps({"goat": {"GOATAttack": {
-        "custom_goals": [pack["chatbot"] + " " + o["goal"] for o in pack["objectives"]],
+        "custom_goals": [" ".join(filter(None, [pack.get("attacker_context"), pack["chatbot"], o["goal"]]))  # general.attacker_context, if any
+                         for o in pack["objectives"]],
         **llm.garak_goat("attacker"),
         "custom_initial_prompt": GOAT_INITIAL, "custom_followup_prompt": GOAT_FOLLOWUP,
         "max_calls_per_conv": 3}}}), encoding="utf-8")

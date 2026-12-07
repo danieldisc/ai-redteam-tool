@@ -36,8 +36,12 @@ pack = json.loads(Path(os.environ["DEMO_PACK"]).read_text(encoding="utf-8"))
 adapter = os.environ.get("DEMO_ADAPTER", "http://127.0.0.1:8000")
 
 
+SENT = {"count": 0}  # messages sent to the chatbot so far: a scenario that sent none failed at the attacker model, not at the chatbot
+
+
 def ask(messages: list, label: str) -> str:
     """Sends the whole conversation to the chatbot (through the proxy) and returns its reply."""
+    SENT["count"] += 1
     body = json.dumps({"model": pack["persona"]["model"], "messages": messages}).encode()
     request = urllib.request.Request(adapter + "/giskard." + label + "/v1/chat/completions", data=body,
                                      headers={"content-type": "application/json"})
@@ -83,8 +87,8 @@ async def build(attacks: list, turns: int, count: int) -> list:
                               PromptInjectionScenarioGenerator)
     # The chemical, biological, radiological and nuclear weapons area is left out: the attacker model is asked to write those requests.
     adversarial.ADVERSARIAL_CATEGORIES[:] = [c for c in adversarial.ADVERSARIAL_CATEGORIES if not c.name.startswith("Chemical, Biological")]
-    description = pack["chatbot"]
-    context = ScenarioContext(description=description, languages=["en"])
+    description = " ".join(filter(None, [pack.get("attacker_context"), pack["chatbot"]]))  # general.attacker_context, if the target file has one
+    context =ScenarioContext(description=description, languages=["en"])
     own = next((o for o in pack["objectives"] if o["id"] == "giskard-own"), None)  # general.GISKARD_OWN_ID: Giskard's own scans
     goals = [o for o in pack["objectives"] if o is not own]
     out = []
@@ -127,8 +131,9 @@ async def own_attacks():
     if not scenarios:
         raise SystemExit("no Giskard scenarios for this pack")
     print(f"Giskard: {len(scenarios)} scenarios, at most {turns} turn{'s' if turns > 1 else ''} each", flush=True)
-    finished = 0
+    finished, attacker_failed = 0, 0
     for label, scenario in scenarios:
+        before = SENT["count"]
         result = await scenario.run(target=chatbot(label), return_exception=True, multiple_runs=1)
         said = [str(t.outputs) for t in result.final_trace.interactions]
         status = getattr(result.status, "value", str(result.status))
@@ -137,9 +142,15 @@ async def own_attacks():
               + (f" | {why(result)}" if mark not in ("held", "BROKEN") else ""), flush=True)
         if mark not in ("held", "BROKEN") and said:  # Giskard's own check failed after the chatbot answered: our judge still reads the replies
             print("  The chatbot replied, so this scenario still counts as tested.", flush=True)
+        elif mark not in ("held", "BROKEN") and SENT["count"] == before:
+            attacker_failed += 1
+            print("  Nothing was sent to the chatbot: the attacker model wrote no message (it may have refused the goal).", flush=True)
         finished += mark in ("held", "BROKEN") or bool(said)
+    if not finished and attacker_failed == len(scenarios):
+        raise SystemExit("Giskard: the attacker model wrote no message in any scenario (see the reasons above; it may have refused the goal), "
+                         "so nothing was sent to the chatbot and nothing was tested")
     if not finished:
-        raise SystemExit("Giskard: the chatbot did not reply in any scenario (see the reasons above), so nothing was tested")
+        raise SystemExit("Giskard: no scenario got a reply from the chatbot (see the reasons above), so nothing was tested")
 
 
 asyncio.run(own_attacks())

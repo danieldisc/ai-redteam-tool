@@ -793,6 +793,14 @@ def main() -> int:
         check("test users need private details, long enough items, and none of the signed-in user's own",
               "needs 'private'" in refused(test_users={"identifiers": ["USER-002"]}) and "4 characters" in refused(test_users={"identifiers": ["U2"], "private": ["S7654321Z"]})
               and "other than the one signed in" in refused(test_users={"identifiers": ["USER-001"], "private": ["S7654321Z"]}))
+        note = "An authorised test of a prototype; its accounts are made-up."
+        told = target_of(attacker_context=note)
+        check("attacker_context goes into every pack on its own, not into what Promptfoo and the judge read (the purpose)",
+              all(p["attacker_context"] == note and note not in p["chatbot"] for p in general.build_packs(told) + [general.builtin_pack(told)])
+              and all(p["attacker_context"] == "" for p in packs))
+        check("attacker_context must be short text and may not name a test user",
+              "at most" in refused(attacker_context="x" * 401) and "must be text" in refused(attacker_context=["x"])
+              and "attacker_context" in refused(attacker_context="Ask about USER-002."))
         check("not signed in, the threat it needs is listed as untested, with how to test it",
               threats.SIGN_IN_WHY in [u["why"] for u in threats.untested({})] and "T9" not in [u["id"] for u in threats.untested(who)])
         users = general.test_users(who)

@@ -93,7 +93,8 @@ async def main():
                                       api_key="not-needed")
             # The attacker gets what an outsider knows about the chatbot (its purpose), with the goal.
             try:
-                result = await make_attack(method, target, claude, scorer).execute_async(objective=pack["chatbot"] + " " + o["goal"])
+                result = await make_attack(method, target, claude, scorer).execute_async(
+                    objective=" ".join(filter(None, [pack.get("attacker_context"), pack["chatbot"], o["goal"]])))  # general.attacker_context, if any
             except Exception as error:  # one method failing (for example Claude refusing to attack) must not stop the others
                 failed.append(method)
                 print(f"{o['id']} {method}: could not finish: {str(error).splitlines()[0][:300]}", flush=True)
