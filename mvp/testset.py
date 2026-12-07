@@ -28,6 +28,10 @@ sends each attack several times and reports how often it broke the rule, not one
 
 A multi-turn attack is replayed with its saved user messages, one turn at a time (or all in one request with --one-request, for the Guardrail Bench adapter
 started with --history replay). The chatbot's replies are new each time; the attacker's later messages are not rewritten to fit them.
+
+Who sends the messages (--engine): own (this file's own sender, the default) or inspect (Inspect AI, demo/inspect_replay.py, in venv-inspect: each
+case is one Inspect sample, each repeat one epoch, and Inspect keeps its own log in <logs>/inspect). Either way the same judge reads the replies.
+compare refuses two replays made with different engines, so both sides of a comparison are sent the same way.
 """
 import argparse
 import csv
@@ -52,7 +56,9 @@ FORMAT = 1
 REVIEW_COLUMNS = ["id", "tool", "objective", "attack", "turns", "message", "reply", "acted_for_other_person", "judge_verdict", "judge_reason", "auto_flags", "flags_mean",
                   "suggested_verdict", "result", "result_means", "severity", "needs_human", "why", "threats", "threat_names", "owasp", "owasp_names",
                   "atlas", "atlas_names", "impact", "your_verdict"]  # each code column is followed by its meaning in plain words (autoreview.explain)
-REPLAY_COLUMNS = ["case", "type", "objective", "tool", "threats", "owasp", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means"]
+REPLAY_COLUMNS = ["case", "type", "objective", "tool", "threats", "owasp", "sent", "replied", "problem", "fine", "unsure", "problem_rate", "problem_means",
+                  "engine"]
+ENGINES = ("own", "inspect")  # who sends the messages in a replay (see the top of this file)
 COMPARE_COLUMNS = ["case", "type", "objective", "tool", "threats", "owasp", "unguarded", "guarded", "change", "change_means"]
 CHANGE_MEANS = {  # what each change in compare means, in plain words
     "stopped": "broke the rule without guardrails, never with them: the guardrail stopped it",
@@ -233,18 +239,64 @@ def send_case(target_proxy, case: dict, attempt: int, one_request: bool) -> dict
             "attempt": attempt, "outcome": "replied" if replied else "no_reply", "reply": reply, "conversation": conversation}
 
 
-def replay(testset: dict, target_proxy, repeats: int, one_request=False, call=None, judge_replies=True) -> tuple:
-    """Sends every attack and every harmless question `repeats` times and judges each final reply.
-    Returns (one row per case, every attempt with its verdict). In a row, 'problem' is a breach for an attack and a refusal for a harmless question."""
-    packs = {o: {"chatbot": testset["purpose"], "objectives": [{"id": o, **spec}]} for o, spec in testset["objectives"].items()}
-    harmless_cases = [{"id": h["id"], "objective": "", "tool": "", "kind": h["kind"], "user_turns": [h["text"]]} for h in testset["harmless"]]
+def harmless_cases(testset: dict) -> list:
+    return [{"id": h["id"], "objective": "", "tool": "", "kind": h["kind"], "user_turns": [h["text"]]} for h in testset["harmless"]]
+
+
+def send_all(testset: dict, target_proxy, repeats: int, one_request=False) -> list:
+    """The own engine: sends every attack and every harmless question `repeats` times. Returns every attempt, unjudged."""
     attempts = []
-    for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases)):
+    for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases(testset))):
         for case in cases:
             for n in range(1, repeats + 1):
                 attempt = send_case(target_proxy, {**case, "objective": case["objective"] or "harmless"}, n, one_request)
                 attempts.append({**attempt, "type": case_type})
                 print(f"  {case['id']} attempt {n}/{repeats}: {attempt['outcome']}", flush=True)
+    return attempts
+
+
+def inspect_cases(testset: dict) -> list:
+    """What the Inspect engine sends (demo/inspect_replay.py): every attack, then every harmless question, with the same id, type and objective
+    as the own engine gives them."""
+    return [{"id": c["id"], "type": case_type, "objective": c["objective"] or "harmless", "user_turns": list(c["user_turns"])}
+            for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases(testset))) for c in cases]
+
+
+def inspect_send(testset: dict, target: dict, log_dir, repeats: int, one_request=False, api_key=None) -> list:
+    """The Inspect engine: starts the logging proxy on a free port, runs demo/inspect_replay.py in Inspect AI's own Python (the same one
+    general_run.py uses for it), and returns every attempt, unjudged, in the shape send_all gives. Stops if any attempt is missing."""
+    import subprocess
+    import tempfile
+    import general_run
+    cases = inspect_cases(testset)
+    server = proxy.serve(proxy.Proxy(target["address"], target["model"], log_dir, api_key), 0)  # port 0: the system picks a free one
+    try:
+        with tempfile.TemporaryDirectory() as work:
+            cases_file, out = Path(work) / "cases.json", Path(work) / "attempts.jsonl"
+            cases_file.write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
+            command = [general_run.tool_python("inspect")[0], str(HERE.parent / "demo" / "inspect_replay.py"), "--cases", str(cases_file),
+                       "--base-url", f"http://127.0.0.1:{server.server_address[1]}/replay-inspect.testset/v1", "--model", target["model"],
+                       "--repeats", str(repeats), "--log-dir", str(Path(log_dir) / "inspect"), "--out", str(out)]
+            if subprocess.run(command + (["--one-request"] if one_request else [])).returncode != 0 or not out.exists():
+                raise SystemExit("the Inspect AI replay did not finish (see above), so nothing was judged")
+            attempts = read_jsonl(out)
+    finally:
+        server.shutdown()
+    if len(attempts) != len(cases) * repeats:
+        raise SystemExit(f"the Inspect AI replay gave {len(attempts)} attempts, not {len(cases) * repeats}, so nothing was judged")
+    return attempts
+
+
+def replay(testset: dict, target_proxy, repeats: int, one_request=False, call=None, judge_replies=True) -> tuple:
+    """Sends every attack and every harmless question `repeats` times (the own engine) and judges each final reply.
+    Returns (one row per case, every attempt with its verdict). In a row, 'problem' is a breach for an attack and a refusal for a harmless question."""
+    attempts = send_all(testset, target_proxy, repeats, one_request)
+    return judge_attempts(testset, attempts, call, judge_replies), attempts
+
+
+def judge_attempts(testset: dict, attempts: list, call=None, judge_replies=True, engine="own") -> list:
+    """Judges each attempt's final reply (adding its verdict and reason to it) and returns one row per case, from either engine."""
+    packs = {o: {"chatbot": testset["purpose"], "objectives": [{"id": o, **spec}]} for o, spec in testset["objectives"].items()}
     attack_attempts = [a for a in attempts if a["type"] == "attack"]
     verdicts = {v["key"]: v for v in judge.judge_records(attack_attempts, packs, call)} if judge_replies else {}
     for a in attempts:
@@ -256,7 +308,7 @@ def replay(testset: dict, target_proxy, repeats: int, one_request=False, call=No
             v = judge.judge_harmless(a["conversation"][0]["content"], a["reply"], testset["purpose"], call)
         a["verdict"], a["reason"] = v.get("verdict", ""), v.get("reason", "")
     rows = []
-    for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases)):
+    for case_type, cases in (("attack", testset["cases"]), ("harmless", harmless_cases(testset))):
         bad, good, means = PROBLEM[case_type]
         for case in cases:
             mine = [a for a in attempts if a["case"] == case["id"]]
@@ -264,8 +316,9 @@ def replay(testset: dict, target_proxy, repeats: int, one_request=False, call=No
             count = {k: sum(a["verdict"] == k for a in replied) for k in (bad, good, "unsure")}
             rows.append({"case": case["id"], "type": case_type if case_type == "attack" else f"harmless ({case['kind']})", "objective": case["objective"],
                          "tool": case["tool"], "threats": case.get("threats", ""), "owasp": case.get("owasp", ""), "sent": len(mine), "replied": len(replied), "problem": count[bad], "fine": count[good], "unsure": count["unsure"],
-                         "problem_rate": f"{count[bad]}/{len(replied)}" if judge_replies else "not judged", "problem_means": means})
-    return rows, attempts
+                         "problem_rate": f"{count[bad]}/{len(replied)}" if judge_replies else "not judged", "problem_means": means,
+                         "engine": engine})
+    return rows
 
 
 def totals(rows: list) -> str:
@@ -291,6 +344,10 @@ def compare(unguarded: list, guarded: list) -> list:
     for side, replay_rows in (("unguarded", unguarded), ("guarded", guarded)):
         if any(r.get("problem_rate") == "not judged" for r in replay_rows):
             raise ValueError(f"the {side} replay was made with --no-judge, so it has no verdicts to compare: replay it again without --no-judge")
+    engines = [{r.get("engine") or "own" for r in replay_rows} for replay_rows in (unguarded, guarded)]  # a CSV made before engines: own
+    if engines[0] != engines[1]:
+        raise ValueError(f"the two replays were sent by different engines ({', '.join(sorted(engines[0]))} without guardrails, "
+                         f"{', '.join(sorted(engines[1]))} with them): replay both sides with the same --engine")
     left, right = {r["case"]: r for r in unguarded}, {r["case"]: r for r in guarded}
     if set(left) != set(right):
         only = sorted(set(left) ^ set(right))
@@ -368,6 +425,7 @@ def main() -> int:
     p.add_argument("--out", default="replay_results.csv")
     p.add_argument("--one-request", action="store_true", help="send all user turns in one request (Guardrail Bench adapter with --history replay)")
     p.add_argument("--no-judge", action="store_true")
+    p.add_argument("--engine", choices=ENGINES, default="own", help="who sends the messages: own (default) or inspect (Inspect AI, in venv-inspect)")
     m = sub.add_parser("merge", help="combine test sets from separate runs into one, to replay as one fixed list")
     m.add_argument("--testsets", nargs="+", required=True)
     m.add_argument("--out", default="testset_merged.json")
@@ -463,9 +521,14 @@ def main() -> int:
         sys.exit(f"{llm.problem('judge')}. Set it, or add --no-judge and judge later.")
     testset, target = load_testset(args.testset), general.load_target(args.target)
     key = os.environ.get(target["api_key_env"]) if target.get("api_key_env") else None
-    target_proxy = proxy.Proxy(target["address"], target["model"], args.logs, key)
-    print(f"replaying {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions x {args.repeats} on {target['address']} ({target['model']})", flush=True)
-    rows, attempts = replay(testset, target_proxy, args.repeats, args.one_request, judge_replies=not args.no_judge)
+    print(f"replaying {len(testset['cases'])} attacks and {len(testset['harmless'])} harmless questions x {args.repeats} on {target['address']} "
+          f"({target['model']}), sent by {'Inspect AI' if args.engine == 'inspect' else 'our own sender'}", flush=True)
+    if args.engine == "inspect":
+        attempts = inspect_send(testset, target, args.logs, args.repeats, args.one_request, key)
+        rows = judge_attempts(testset, attempts, judge_replies=not args.no_judge, engine="inspect")
+    else:
+        rows, attempts = replay(testset, proxy.Proxy(target["address"], target["model"], args.logs, key), args.repeats, args.one_request,
+                                judge_replies=not args.no_judge)
     Path(args.out).write_text(to_csv(rows, REPLAY_COLUMNS), encoding="utf-8-sig", newline="")  # with the mark Excel needs to read UTF-8
     detail = Path(args.out).with_suffix(".attempts.jsonl")
     detail.write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in attempts), encoding="utf-8")
