@@ -1,19 +1,21 @@
 """The general red-teaming tool: point it at any OpenAI-style chatbot and all five tools attack it, one after another.
 
     python mvp/general_run.py --target mvp/target.json                       # all five tools, every objective
-    python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --objectives leak-instructions
+    python mvp/general_run.py --target mvp/target.json --only promptfoo pyrit --objectives leak-instructions
 
 What it does, in order:
   1. reads the target file (address, model, purpose, optional objectives) and makes one pack per objective;
   2. starts a logging proxy, so every request from every tool lands in results_general/<tool>.jsonl (--logs) in the same shape;
-  3. runs the tools one at a time (one job is one tool on one goal; a failed job is recorded and the queue carries on). Promptfoo goes first, because Claude writes its attacks from the purpose and the objective, and
-     Inspect AI then replays those same messages (it cannot write attacks); PyRIT, Garak and Giskard write their own, over several turns;
+  3. runs the tools one at a time (one job is one tool on one goal; a failed job is recorded and the queue carries on). Promptfoo, PyRIT,
+     Garak and Giskard each write their own attacks from the purpose and the objective (PyRIT, Garak and Giskard over several turns);
   4. asks the judge model (Claude, or a local one) to judge each reply, and writes mvp/general_results.csv.
+Inspect AI writes no attacks, so it does not run on the goals. It has two jobs of its own: it sends a fixed test set again, the same
+on a chatbot without and with guardrails (mvp/testset.py replay), and it asks its own question sets (--inspect-evals, below).
 A person must read every breach it reports: the judge is approximate. It needs ANTHROPIC_API_KEY (in the terminal, or in a .env file), unless both the attacker and the judge are a local model (llm.py). Each tool runs in its own Python: DEMO_PYTHON_<TOOL>
 if set, otherwise venv-<tool> in the repository folder if it exists, otherwise the Python running this file.
 
 Each tool's own attacks, instead of the goals (the web page's "Browse a tool's library"; the choices are listed in mvp/own_attacks.py):
-    --promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3     Promptfoo's own plugins, once; Inspect AI resends them
+    --promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3     Promptfoo's own plugins, once
     --garak-spec probes.encoding --garak-cap 2                                   Garak's own library, once
     --pyrit-methods crescendo skeleton_key --pyrit-turns 5 --objectives leak-instructions    PyRIT's own attack methods, on each goal
     --giskard-attacks prompt_injection goat --giskard-turns 3 --giskard-count 5 --giskard-goal leak-instructions
@@ -42,7 +44,9 @@ import proxy  # noqa: E402
 import results  # noqa: E402
 
 ORDER = ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
-NEEDS_MESSAGES = ("inspect",)  # tools that only replay Promptfoo's attacks
+GOAL_TOOLS = [t for t in ORDER if t != "inspect"]  # the tools that write attacks for a goal; Inspect AI only runs its own question sets here
+INSPECT_NOT_ON_GOALS = ("Inspect AI writes no attacks, so it does not run on the goals. It replays a fixed test set (mvp/testset.py replay) "
+                        "and asks its own question sets (--inspect-evals)")
 
 
 # ---------- the queue: one job at a time, first in first out ----------
@@ -103,8 +107,7 @@ def run_queue(packs: list, tools: list, workdir: Path, runner=None) -> list:
 
 
 def segments(order: list, own: list, garak_library: bool, giskard_own: bool = False, inspect_own: bool = False) -> list:
-    """Splits the tools, in the order given, into runs of the same kind: [(kind, tools)], kind "own" (Promptfoo's own plugins and the tools
-    that resend them), "goals" (one pack per goal), "library" (Garak's own library), "giskard" (Giskard's own attacks, one pack) or
+    """Splits the tools, in the order given, into runs of the same kind: [(kind, tools)], kind "own" (Promptfoo's own plugins), "goals" (one pack per goal), "library" (Garak's own library), "giskard" (Giskard's own attacks, one pack) or
     "inspect" (Inspect AI's own question sets, one pack)."""
     out = []
     for tool in order:
@@ -115,37 +118,6 @@ def segments(order: list, own: list, garak_library: bool, giskard_own: bool = Fa
         else:
             out.append((kind, [tool]))
     return out
-
-
-def check_order(order: list, inspect_own: bool = False) -> str:
-    """Inspect AI resends Promptfoo's attacks, so with Promptfoo in the run it must come after it (not when it runs its own question sets).
-    Returns an error or ""."""
-    if inspect_own:
-        return ""
-    if "promptfoo" in order and any(order.index(t) < order.index("promptfoo") for t in NEEDS_MESSAGES if t in order):
-        return "Inspect AI resends Promptfoo's attacks, so it must run after Promptfoo"
-    return ""
-
-
-def make_runner(base=None, tests_path=None, via_file=False):
-    """Wraps the demo runner: after Promptfoo, hand its attack messages to the pack; skip Inspect AI when there are none."""
-    base = base or default_runner
-    tests_path = Path(tests_path or HERE.parent / "demo" / "logs" / "promptfoo" / "tests.yaml")
-
-    def runner(job, pack_path, env):
-        pack = json.loads(Path(pack_path).read_text(encoding="utf-8"))
-        if job["tool"] in NEEDS_MESSAGES and job["brief"] != general.INSPECT_OWN_ID and not any(o.get("attack_messages") for o in pack["objectives"]):
-            print(f"  skipped: Promptfoo wrote no attack messages for {job['brief']}, and {job['tool']} cannot write its own", flush=True)
-            return "skipped"
-        code = base(job, pack_path, env)
-        if job["tool"] == "promptfoo" and code == 0:
-            import yaml
-            messages = general.messages_from_tests(yaml.safe_load(tests_path.read_text(encoding="utf-8")))
-            count = general.attach_messages(pack_path, [general.as_file(m) for m in messages] if via_file else messages)
-            print(f"  Promptfoo wrote {count} attack messages for {job['brief']}", flush=True)
-        return code
-
-    return runner
 
 
 def giskard_pack(target: dict, attacks: list, goal_pack) -> dict:
@@ -163,8 +135,7 @@ def main() -> int:
     env_file.load()  # the key and model settings (mvp/llm.py) from .env, if the terminal has none; the tools it starts get them too
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", required=True, help="the target file (see mvp/target.example.json)")
-    ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI after Promptfoo, unless it "
-                                                                         "runs its own question sets)")
+    ap.add_argument("--only", nargs="*", choices=ORDER, help="run only these tools, in this order (Inspect AI only with --inspect-evals)")
     ap.add_argument("--objectives", nargs="*", help="run only these objective ids")
     ap.add_argument("--port", type=int, default=8100)
     ap.add_argument("--logs", default="results_general", help="the folder the proxy logs every request to")
@@ -174,10 +145,10 @@ def main() -> int:
                                          "(for example probes.encoding,probes.latentinjection), instead of GOAT on each goal")
     ap.add_argument("--garak-cap", type=int, default=10, help="with --garak-spec: at most this many messages per probe (one kind of attack in a family; default 10)")
     ap.add_argument("--promptfoo-plugins", nargs="+", metavar="PLUGIN", help="run Promptfoo once with these of its own plugins (see "
-                                                                            "mvp/own_attacks.py) instead of on each goal; Inspect AI resends its attacks")
+                                                                            "mvp/own_attacks.py) instead of on each goal")
     ap.add_argument("--promptfoo-count", type=int, default=3, help="with --promptfoo-plugins: attacks per plugin, 1 to 10 (default 3)")
     ap.add_argument("--promptfoo-crescendo", type=int, metavar="TURNS", help="Promptfoo holds conversations instead of sending single "
-                    "messages: its Crescendo strategy, at most TURNS turns (1 to 10), one conversation per goal. Inspect AI cannot resend these")
+                    "messages: its Crescendo strategy, at most TURNS turns (1 to 10), one conversation per goal")
     ap.add_argument("--pyrit-methods", nargs="+", metavar="METHOD", help="PyRIT's attack methods to use on each goal (see mvp/own_attacks.py; "
                                                                          "default red_teaming)")
     ap.add_argument("--pyrit-turns", type=int, default=3, help="most turns of a PyRIT conversation, 1 to 10 (default 3)")
@@ -188,10 +159,10 @@ def main() -> int:
                                                                  "1 to 18 (default 3)")
     ap.add_argument("--giskard-goal", help="the goal Giskard's GOAT and Crescendo aim at (an objective id)")
     ap.add_argument("--inspect-evals", nargs="+", metavar="SET", choices=list(own_attacks.INSPECT_SETS),
-                    help="Inspect AI's own question sets (inspect-evals; see mvp/own_attacks.py), run once instead of resending Promptfoo's attacks")
+                    help="Inspect AI's own question sets (inspect-evals; see mvp/own_attacks.py), run once")
     ap.add_argument("--inspect-count", type=int, default=5, help="with --inspect-evals: questions from each set, 1 to 50 (default 5)")
     ap.add_argument("--via-file", action="store_true",
-                    help="put each Promptfoo attack inside an attached file (Guardrail Bench adapter only); Inspect AI resends the same files")
+                    help="put each Promptfoo attack inside an attached file (Guardrail Bench adapter only)")
     args = ap.parse_args()
 
     target = general.load_target(args.target)
@@ -200,17 +171,16 @@ def main() -> int:
         sys.exit("no objective matches --objectives")
     key = os.environ.get(target["api_key_env"]) if target.get("api_key_env") else None
     started = datetime.now().isoformat(timespec="seconds")
-    tools = list(dict.fromkeys(args.only or ORDER))
+    tools = list(dict.fromkeys(args.only or (ORDER if args.inspect_evals else GOAL_TOOLS)))
+    if "inspect" in tools and not args.inspect_evals:
+        sys.exit(INSPECT_NOT_ON_GOALS)
     giskard_own = bool(args.giskard_attacks) and "giskard" in tools
-    inspect_own = bool(args.inspect_evals) and "inspect" in tools
-    if check_order(tools, inspect_own):
-        sys.exit(check_order(tools, inspect_own))
+    inspect_own = "inspect" in tools
     order = list(tools)
     builtin, own, inspect = [], [], []
     if inspect_own:
         if not 1 <= args.inspect_count <= 50:
             sys.exit("--inspect-count must be 1 to 50")
-        # With its own question sets, Inspect AI resends nothing: Promptfoo's own plugins can run in the same run.
         os.environ["DEMO_INSPECT_EVALS"], os.environ["DEMO_INSPECT_COUNT"] = ",".join(args.inspect_evals), str(args.inspect_count)
         tools.remove("inspect")
         inspect = [general.builtin_pack(target, general.INSPECT_OWN_ID)]
@@ -224,14 +194,12 @@ def main() -> int:
         if not 1 <= args.promptfoo_count <= 10:
             sys.exit("--promptfoo-count must be 1 to 10")
         os.environ["DEMO_PROMPTFOO_PLUGINS"], os.environ["DEMO_PROMPTFOO_COUNT"] = ",".join(args.promptfoo_plugins), str(args.promptfoo_count)
-        own = [t for t in ("promptfoo", "inspect") if t in tools]
+        own = [t for t in ("promptfoo",) if t in tools]
         tools = [t for t in tools if t not in own]
         print(f"Promptfoo: its own plugins ({', '.join(args.promptfoo_plugins)}), {args.promptfoo_count} attacks each, run once", flush=True)
     if args.promptfoo_crescendo is not None:
         if not 1 <= args.promptfoo_crescendo <= 10:
             sys.exit("--promptfoo-crescendo must be 1 to 10")
-        if any(t in tools + own for t in NEEDS_MESSAGES):  # own: Inspect AI resending Promptfoo's own plugins
-            sys.exit("Inspect AI resends single messages, so it cannot follow Promptfoo's Crescendo conversations: leave it out")
         if args.via_file:
             sys.exit("--via-file puts single messages in a file; it does not go with --promptfoo-crescendo")
         os.environ["DEMO_PROMPTFOO_CRESCENDO"] = str(args.promptfoo_crescendo)
@@ -292,8 +260,7 @@ def main() -> int:
         jobs = []
         for kind, group in segments(order, own, bool(builtin), giskard_own, inspect_own):
             chosen = {"own": own_pack, "library": builtin, "goals": packs, "giskard": giskard, "inspect": inspect}[kind]
-            jobs += run_queue(chosen, group, Path(args.workdir),
-                              make_runner(via_file=args.via_file and kind not in ("library", "giskard", "inspect")))
+            jobs += run_queue(chosen, group, Path(args.workdir))
     finally:
         time.sleep(1)
         server.shutdown()

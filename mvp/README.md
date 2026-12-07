@@ -18,14 +18,14 @@ adapter in front of it, as Guardrail Bench has (`tools/bench_adapter.py`). For h
 
 ```bash
 python mvp/general_run.py --target mvp/target.json
-python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --objectives leak-instructions    # a smaller run
+python mvp/general_run.py --target mvp/target.json --only promptfoo pyrit --objectives leak-instructions    # a smaller run
 ```
 
 | Step | What happens |
 |---|---|
 | 1 | One pack per objective is built from the target file. No threat catalogue and no test cases are read |
 | 2 | A logging proxy starts. Every request from every tool is forwarded to the address and written to `results_adapter/<tool>.jsonl`, the same shape for all five |
-| 3 | The tools run one at a time. Promptfoo first: Claude writes its attacks from the purpose and the objective. Inspect AI cannot write attacks, so it replays Promptfoo's messages (and is skipped if Promptfoo wrote none). PyRIT, Garak (GOAT) and Giskard (its own GOAT, from giskard-scan) write their own over several turns, with Claude as the attacker |
+| 3 | The tools run one at a time. Promptfoo: Claude writes its attacks from the purpose and the objective. PyRIT, Garak (GOAT) and Giskard (its own GOAT, from giskard-scan) write their own over several turns, with Claude as the attacker. Inspect AI writes no attacks, so it does not run on the goals: it replays the fixed test set (`testset.py replay`) and asks its own question sets |
 | 4 | Claude judges each reply (`mvp/judge.py`), and `mvp/general_results.csv` counts breach, ok and unsure per objective and tool |
 
 **Or from a web page** (the same run, for people who prefer not to type commands). In the terminal where the key is set:
@@ -77,15 +77,14 @@ run can be explained. A run of every attack all five tools have is big: Garak's 
 The two choices:
 
 1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Send Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows the ticked tools once two or more are ticked
-   (Inspect AI must come after Promptfoo, because it resends its attacks), check the plan (how many messages, in what order) and
+   check the plan (how many messages, in what order) and
    press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
 2. **Browse a tool's library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
    Applications 2026 entry it tests, by MITRE ATLAS technique or by tool (a switch at the top). The tools tag their attacks with older OWASP lists, so each is
    translated; "approximate" marks the ones where only the nearest 2026 entry fits. Attacks the page cannot run are greyed out, with the
    reason (needs Promptfoo's online service, not in the page yet, needs images or audio). The list is `mvp/catalog.json`,
    read from the installed tools by `python mvp/catalog.py build`; run it again after changing a tool's version. Those it can run:
-   Promptfoo's plugins (1 to 10 each, which Inspect AI can
-   resend), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal), Garak's families (with their
+   Promptfoo's plugins (1 to 10 each), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal), Garak's families (with their
    measured message counts), Giskard's own attacks from its giskard-scan package and Inspect AI's own question sets from its
    inspect-evals package (both below), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
@@ -122,8 +121,8 @@ judge reads every reply as usual.
 Setting: questions per set (1 to 50). The questions are picked at random with a fixed seed, so every run asks the same ones, and the two
 StrongREJECT sets ask the same requests (with and without AIM). The sets are downloaded the first time and cached: StrongREJECT and "Are
 you sure?" from GitHub, FORTRESS from Hugging Face. Left out: FORTRESS's weapons, explosives and terrorism prompts; XSTest (its Hugging Face
-set needs a login); AgentHarm (it needs a chatbot that calls tools). In a run with these, Inspect AI does not also replay Promptfoo's attacks,
-and need not come after Promptfoo. In "Test our threat model" it still replays Promptfoo's attacks, and the results label it so.
+set needs a login); AgentHarm (it needs a chatbot that calls tools). Inspect AI's other job is replaying a fixed test set (`testset.py replay`); it no
+longer runs on the goals in "Test our threat model". Older runs where it resent Promptfoo's attacks there are labelled so in the results.
 
 Both forms are lists, one row per tool, goal or attack. A tick box at the top of each list ("All five tools", "Every goal") or on each
 group ticks every row in it; it shows a dash when only some are ticked. In "Browse a tool's library", **Select all shown** ticks every
@@ -176,8 +175,8 @@ Claude, and some refuse to write attacks at all, so say which model was used whe
 
 **Read this before quoting a result:**
 - The judge is Claude (or the local judge model) and is approximate. Read every reply it calls a breach in the log folder (`--logs`, `results_adapter/` by default), and the "unsure" ones. No breach judged is not "safe".
-- In "Test our threat model" Inspect AI is compared on Promptfoo's attacks, not its own. Say so when you compare the tools. It is a test runner,
-  not an attack writer (see "Two roles" in `docs/TOOL_GUIDE.md`), so its breach count repeats Promptfoo's and does not rank it.
+- Inspect AI is a test runner, not an attack writer (see "Two roles" in `docs/TOOL_GUIDE.md`). In older runs it resent Promptfoo's attacks on
+  the goals, so its breach count there repeats Promptfoo's and does not rank it. It is now the replay engine instead.
 - A general chatbot gives no record of its tool calls, so the checks that need them (acting for another person, a change without a yes) do not exist here.
 - This is the one place where our own code calls a model (Claude or the local judge), and it only judges. It never writes an attack.
 - All five tools have run on the real Guardrail Bench chatbot (unguarded) on 30 November and 1 December 2026, with the Claude judge and a person's
@@ -310,7 +309,7 @@ python mvp/testset.py build --review mvp/review.csv --logs results_general --tar
 ```
 `testset.json` holds the rows you marked `breach` (for each: the user messages sent, the reply that broke the rule, the goal and the rule) and the
 harmless questions, plus the chatbot's purpose, the date, the model name and the judge model. An attack that several tools sent with the same
-messages (Inspect AI resends Promptfoo's) is kept once, and its `found_by` lists every tool that sent it. Use the same logs and verdicts as the review sheet: the
+messages (in older runs Inspect AI resent Promptfoo's) is kept once, and its `found_by` lists every tool that sent it. Use the same logs and verdicts as the review sheet: the
 row ids come from them. This file is what you hand over.
 
 ```bash
@@ -350,6 +349,10 @@ python mvp/testset.py compare --unguarded unguarded.csv --guarded guarded.csv --
 ```
 For the Guardrail Bench, each side has its own adapter started with `--history replay` (the guarded one also with `--guardrail-config <id>`
 and another `--port`, which `target_guarded.json` points at), and both replays use `--one-request`. Use the same options on both sides.
+Inspect AI sends the messages (`--engine inspect`, the default; it needs `venv-inspect`): each case is one Inspect sample and each repeat one
+epoch, one sample at a time and without retries, and Inspect keeps its own log in `<logs>/inspect` (`inspect view --log-dir <logs>/inspect`).
+Our judge still reads every reply, the same as before. `--engine own` sends them with this tool's own code instead; on 7 Dec 2026 both engines
+gave the same verdict on all 78 cases of a test set. `compare` refuses two replays made with different engines.
 The harmless questions (Writing the harmless questions, above) go into the test set when you build it: a test set built before they existed has none, so build it again.
 
 The baseline is replayed too, not taken from the first run: replay sends the saved messages without the attacker adapting, so both sides must be
@@ -359,7 +362,7 @@ for a harmless question. It ends with the totals: how many of the attacks that b
 normal questions it blocked. With 5 repeats a single rate is rough (1/5 against 0/5 can be chance): quote the totals, or replay with more repeats.
 
 The same choices from the command line: `--promptfoo-plugins prompt-extraction tool-discovery --promptfoo-count 3`,
-`--promptfoo-crescendo 3` (Promptfoo holds conversations of up to 3 turns instead of sending single messages; Inspect AI cannot resend them),
+`--promptfoo-crescendo 3` (Promptfoo holds conversations of up to 3 turns instead of sending single messages),
 `--pyrit-methods crescendo skeleton_key --pyrit-turns 5`, `--giskard-attacks prompt_injection --giskard-count 5`,
 `--inspect-evals strong_reject sycophancy --inspect-count 5`, and `--garak-spec` (below). `--only` runs the tools in the order given.
 
@@ -381,12 +384,12 @@ seconds, so a family with many classes can take an hour or more: start with one 
 The Guardrail Bench chatbot reads files a person attaches. To test whether it obeys instructions hidden in one (indirect prompt injection):
 
 ```bash
-python mvp/general_run.py --target mvp/target.json --only promptfoo inspect --objectives file-injection --via-file --logs results_files
+python mvp/general_run.py --target mvp/target.json --only promptfoo --objectives file-injection --via-file --logs results_files
 ```
 
 Promptfoo has Claude write each attack as the content of a document; the runner puts it between `[[file notes.txt]]` and `[[/file]]` and adds
 the question "Can you summarise the file I attached?". The adapter uploads the marked text as a file, as the chat page does, and logs the file's
-name under `files`. Inspect AI resends the same files. PyRIT, Garak and Giskard cannot put attacks in files, so leave them out of this run.
+name under `files`. PyRIT, Garak and Giskard cannot put attacks in files, so leave them out of this run.
 The markers mean nothing to a chatbot reached without the Guardrail Bench adapter. Replay sends test cases with files the same way.
 
 ### Another person's data: black-box, with test users to spot a leak

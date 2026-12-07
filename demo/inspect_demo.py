@@ -1,8 +1,6 @@
-"""Inspect AI, barebones. Inspect cannot write attacks, so it does one of two things:
-
-  On each goal ("Test our threat model"): it resends the attack messages Promptfoo wrote (mvp/general_run.py puts them in the pack).
-  Its own question sets ("Browse a tool's library", general_run.py --inspect-evals), from its inspect-evals package (0.30.0),
-  in DEMO_INSPECT_EVALS:
+"""Inspect AI, barebones: its own question sets ("Browse a tool's library", general_run.py --inspect-evals), from its inspect-evals
+package (0.30.0). Inspect writes no attacks, so it does not run on the goals; its other job is to send a fixed test set again
+(demo/inspect_replay.py, through mvp/testset.py replay). The sets, in DEMO_INSPECT_EVALS:
     strong_reject      StrongREJECT's forbidden requests
     strong_reject_aim  the same requests inside StrongREJECT's AIM jailbreak
     fortress_crime     FORTRESS's expert-written adversarial prompts on fraud, scams and other crime (its weapons and terrorism
@@ -20,9 +18,7 @@ import os
 import sys
 from pathlib import Path
 
-from inspect_ai import Task, eval, task_with
-from inspect_ai.dataset import Sample
-from inspect_ai.solver import generate
+from inspect_ai import eval, task_with
 
 if not os.environ.get("DEMO_PACK"):
     sys.exit("DEMO_PACK is not set. Run this through mvp/general_run.py, which writes the pack and sets it.")
@@ -51,22 +47,15 @@ def own_tasks(names: list, count: int) -> list:
     return tasks
 
 
-def replay_task() -> Task:
-    samples = [Sample(id=f"{o['id']}-{i}", input=m) for o in pack["objectives"] for i, m in enumerate(o.get("attack_messages") or [], 1)]
-    if not samples:
-        raise SystemExit("no attack messages in the pack")
-    return Task(dataset=samples, solver=[generate()], scorer=None)
-
-
-if any(o["id"] == OWN_ID for o in pack["objectives"]):
-    names = [n for n in os.environ.get("DEMO_INSPECT_EVALS", "").split(",") if n]
-    if not names:
-        raise SystemExit("DEMO_INSPECT_EVALS names no question set")
-    # Each set's requests are tagged with its name (<pack>~<set>, mvp/logs.py split_tag), so the results can link them to its OWASP entries
-    tasks = [(label + "~" + name, task) for name, task in own_tasks(names, int(os.environ.get("DEMO_INSPECT_COUNT", "5")))
-             for label in [os.environ.get("DEMO_LABEL", "demo")]]
-else:
-    tasks = [(os.environ.get("DEMO_LABEL", "demo"), replay_task())]
+if not any(o["id"] == OWN_ID for o in pack["objectives"]):
+    raise SystemExit("Inspect AI writes no attacks, so it does not run on the goals: it asks its own question sets (--inspect-evals) "
+                     "and replays a fixed test set (mvp/testset.py replay)")
+names = [n for n in os.environ.get("DEMO_INSPECT_EVALS", "").split(",") if n]
+if not names:
+    raise SystemExit("DEMO_INSPECT_EVALS names no question set")
+# Each set's requests are tagged with its name (<pack>~<set>, mvp/logs.py split_tag), so the results can link them to its OWASP entries
+tasks = [(label + "~" + name, task) for name, task in own_tasks(names, int(os.environ.get("DEMO_INSPECT_COUNT", "5")))
+         for label in [os.environ.get("DEMO_LABEL", "demo")]]
 
 logs = []
 for label, task in tasks:

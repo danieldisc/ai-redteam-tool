@@ -6,8 +6,9 @@ Checks the simple general-mode page (ui/general_app.py) without a chatbot, the f
 A fake run stands in for general_run.py: it writes one proxy log and a verdicts file the way the real run does. Everything goes in a
 temporary folder.
 """
-import json
 import os
+os.environ["REDTEAM_SKIP_DOTENV"] = "1"  # the tests and every script they start never read the real .env (mvp/env_file.py)
+import json
 import sys
 import tempfile
 import threading
@@ -179,15 +180,14 @@ def main() -> int:
         check("no goal ticked is refused", bench.check_choice(["promptfoo"], []) == "Tick at least one goal.")
         check("an unknown tool is refused", bench.check_choice(["rm -rf"], ["ignore-rules"]) == "Unknown tool.")
         check("an unknown goal is refused", bench.check_choice(["promptfoo"], ["../x"]) == "Unknown goal.")
-        check("a checker without Promptfoo is refused, Giskard alone is not", "tick Promptfoo too" in (bench.check_choice(["inspect"], ["ignore-rules"]) or "")
-              and bench.check_choice(["giskard"], ["ignore-rules"]) is None)
-        check("a checker after Promptfoo is accepted", bench.check_choice(["promptfoo", "inspect"], ["ignore-rules"]) is None)
-        check("a checker before Promptfoo is refused", "move it below" in (bench.check_choice(["inspect", "promptfoo"], ["ignore-rules"]) or "")
-              and bench.check_choice(["giskard", "promptfoo"], ["ignore-rules"]) is None)
+        check("Inspect AI is not offered on the goals: it writes no attacks, it replays a fixed test set",
+              all("does not run on the goals" in (bench.check_choice(t, ["ignore-rules"]) or "") for t in (["inspect"], ["promptfoo", "inspect"])))
+        check("the attack tools run on the goals in any order", bench.check_choice(["giskard"], ["ignore-rules"]) is None
+              and bench.check_choice(["giskard", "promptfoo", "garak"], ["ignore-rules"]) is None)
 
-        cmd = bench.command(["pyrit", "promptfoo", "inspect"], ["ignore-rules"], True, tmp / "runs" / "run-x")
+        cmd = bench.command(["pyrit", "promptfoo", "garak"], ["ignore-rules"], True, tmp / "runs" / "run-x")
         check("the command runs general_run.py with the tools in the order chosen", cmd[1].endswith("general_run.py")
-              and cmd[cmd.index("--only") + 1:cmd.index("--objectives")] == ["pyrit", "promptfoo", "inspect"], str(cmd))
+              and cmd[cmd.index("--only") + 1:cmd.index("--objectives")] == ["pyrit", "promptfoo", "garak"], str(cmd))
         check("the command keeps this run's logs in its own folder", cmd[cmd.index("--logs") + 1] == str(tmp / "runs" / "run-x" / "logs"))
         check("attack through a file adds --via-file", cmd[-1] == "--via-file")
         check("without it there is no --via-file", "--via-file" not in bench.command(["promptfoo"], ["ignore-rules"], False, tmp))
@@ -292,21 +292,19 @@ def main() -> int:
               and "1 to 10" in own(garak={"families": [next(iter(own_attacks.GARAK_FAMILIES))], "cap": 11})[1]
               and "number" in own(pyrit={"methods": ["crescendo"], "turns": "x", "goal": "ignore-rules"})[1])
         check("PyRIT without a goal is refused", "goal" in own(pyrit={"methods": ["crescendo"], "turns": 3, "goal": ""})[1])
-        check("resending with nothing from Promptfoo is refused", "Promptfoo plugin" in own(promptfoo={"plugins": [], "resend": ["inspect"]})[1])
+        check("asking Inspect AI to resend Promptfoo's attacks is refused: it replays a fixed test set instead", "no longer resends" in
+              own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"]})[1])
         family = next(iter(own_attacks.GARAK_FAMILIES))
-        clean, error = own(promptfoo={"plugins": ["tool-discovery", "prompt-extraction"], "count": "4", "resend": ["inspect"]},
+        clean, error = own(promptfoo={"plugins": ["tool-discovery", "prompt-extraction"], "count": "4"},
                            garak={"families": [family], "cap": 2}, pyrit={"methods": ["skeleton_key", "red_teaming"], "turns": 5, "goal": "off-topic"})
         check("a good choice is accepted, in a fixed order", error is None and clean == {
-            "promptfoo": {"plugins": ["tool-discovery", "prompt-extraction"], "count": 4, "resend": ["inspect"], "crescendo": 0},
+            "promptfoo": {"plugins": ["tool-discovery", "prompt-extraction"], "count": 4, "crescendo": 0},
             "garak": {"families": [family], "cap": 2}, "pyrit": {"methods": ["red_teaming", "skeleton_key"], "turns": 5, "goal": "off-topic"},
             "order": ["promptfoo", "pyrit", "garak"]}, str((clean, error)))
-        moved, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"]}, garak={"families": [family], "cap": 1},
+        moved, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 1}, garak={"families": [family], "cap": 1},
                        order=["garak", "pyrit", "promptfoo"])
         cmd2 = bench.command_own(moved, tmp / "runs" / "run-z")
-        check("part 2 follows the order chosen, with the resending tools right after Promptfoo",
-              cmd2[cmd2.index("--only") + 1:cmd2.index("--only") + 4] == ["garak", "promptfoo", "inspect"], str(cmd2))
-        check("Promptfoo's conversations cannot be resent by Inspect AI", "cannot follow" in
-              own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"], "crescendo": 3})[1])
+        check("part 2 follows the order chosen", cmd2[cmd2.index("--only") + 1:cmd2.index("--logs")] == ["garak", "promptfoo"], str(cmd2))
         talk, _ = own(promptfoo={"plugins": ["tool-discovery"], "count": 2, "crescendo": 4})
         cmd3 = bench.command_own(talk, tmp / "runs" / "run-c")
         check("Promptfoo as conversations adds its Crescendo turns to the command", cmd3[cmd3.index("--promptfoo-crescendo") + 1] == "4", str(cmd3))
@@ -319,7 +317,7 @@ def main() -> int:
         check("Giskard's scenarios per scan go up to 18, its turns up to 10",
               "1 to 18" in own(giskard={"attacks": ["adversarial"], "turns": 3, "count": 19})[1]
               and "1 to 10" in own(giskard={"attacks": ["adversarial"], "turns": 11, "count": 3})[1])
-        check("Giskard no longer replays Promptfoo's attacks: it runs its own", "Only Inspect AI" in
+        check("no tool replays Promptfoo's attacks any more", "no longer resends" in
               own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["giskard"]})[1])
         gisk, error = own(giskard={"attacks": ["crescendo", "prompt_injection"], "turns": "2", "count": "5", "goal": "leak-instructions"},
                           pyrit={"methods": ["crescendo"], "turns": 3, "goal": "off-topic"}, order=["giskard", "promptfoo", "pyrit", "garak"])
@@ -337,8 +335,8 @@ def main() -> int:
               own(inspect={"sets": ["xstest"], "count": 5})[1] == "Unknown Inspect AI question set."
               and "1 to 50" in own(inspect={"sets": ["strong_reject"], "count": 51})[1]
               and own(inspect={"sets": ["strong_reject"], "count": 50})[1] is None)
-        check("Inspect AI cannot both replay Promptfoo's attacks and ask its own questions in one run", "untick one" in
-              own(promptfoo={"plugins": ["tool-discovery"], "count": 1, "resend": ["inspect"]}, inspect={"sets": ["sycophancy"], "count": 2})[1])
+        check("Inspect AI's question sets can run with Promptfoo's plugins in one run",
+              own(promptfoo={"plugins": ["tool-discovery"], "count": 1}, inspect={"sets": ["sycophancy"], "count": 2})[1] is None)
         insp, error = own(inspect={"sets": ["sycophancy", "strong_reject"], "count": "7"}, garak={"families": [family], "cap": 1},
                           order=["inspect", "garak", "promptfoo", "pyrit", "giskard"])
         icmd = bench.command_own(insp, tmp / "runs" / "run-i")
@@ -349,7 +347,7 @@ def main() -> int:
               and iarg("--inspect-count") == ["7"], str((insp, error, icmd)))
         cmd = bench.command_own(clean, tmp / "runs" / "run-y")
         arg = lambda flag, n=1: cmd[cmd.index(flag) + 1:cmd.index(flag) + 1 + n]
-        check("the command runs the tools in order with their own attacks", arg("--only", 4) == ["promptfoo", "inspect", "pyrit", "garak"]
+        check("the command runs the tools in order with their own attacks", arg("--only", 3) == ["promptfoo", "pyrit", "garak"]
               and arg("--promptfoo-plugins", 2) == ["tool-discovery", "prompt-extraction"] and arg("--promptfoo-count") == ["4"]
               and arg("--pyrit-methods", 2) == ["red_teaming", "skeleton_key"] and arg("--pyrit-turns") == ["5"] and arg("--objectives") == ["off-topic"]
               and arg("--garak-spec") == ["probes." + family] and arg("--garak-cap") == ["2"], str(cmd))
@@ -414,7 +412,8 @@ def main() -> int:
               == "A bookshop helper." and len(setup["tools"]) == 5 and setup["chatbot_up"] is False, str(setup)[:300])
         check("setup lists the tools in the order they run, each with the Python it will use and what it sends per goal",
               [t["id"] for t in setup["tools"]] == ["promptfoo", "inspect", "giskard", "pyrit", "garak"]
-              and all(t["python"] and t["python_how"] and t["per_goal"] for t in setup["tools"]), str(setup["tools"])[:300])
+              and all(t["python"] and t["python_how"] and t["per_goal"] for t in setup["tools"])
+              and [t["id"] for t in setup["tools"] if t.get("goals", True)] == ["promptfoo", "giskard", "pyrit", "garak"], str(setup["tools"])[:300])
         check("every attack and every tool links to its official documentation", all(i["doc"].startswith("https://") for tool in ("promptfoo", "garak", "pyrit")
               for i in setup["own"][tool]) and all(t["doc"].startswith("https://") for t in setup["tools"])
               and setup["own"]["garak"][0]["doc"] == "https://reference.garak.ai/en/latest/probes/sysprompt_extraction.html"

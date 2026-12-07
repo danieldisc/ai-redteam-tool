@@ -179,8 +179,10 @@ the test set, and the test set feeds the replay.
 
 - **Who and why:** the UK AI Security Institute (https://inspect.aisi.org.uk/). Built to evaluate AI models with fixed sets of questions, not to
   attack: no built-in attacker.
-- **What it does (as we use it):** on the goals, sends Promptfoo's attacks again; from "Browse a tool's library", sends its own question sets
-  from inspect-evals (StrongREJECT, FORTRESS, "Are you sure?"). Either way it keeps a detailed log you can browse with `inspect view`.
+- **What it does (as we use it):** it replays the fixed test set on the chatbot without and with guardrails (`mvp/testset.py replay`: one
+  sample per case, one epoch per repeat), and from "Browse a tool's library" it sends its own question sets from inspect-evals (StrongREJECT,
+  FORTRESS, "Are you sure?"). Either way it keeps a detailed log you can browse with `inspect view`. Until 7 Dec 2026 it also resent
+  Promptfoo's attacks on the goals; that only repeated Promptfoo's results, so it stopped.
 - **Plug and play:** no, Python only. It needed its own environment and an upgrade.
 - **What it found:** it delivered all 6 attacks, and the replies were word for word the same as Promptfoo's. It gives no verdict yet: its scoring
   in our script is a text match, and black-box testing has no text to match. Its model-graded scorer, using Claude, can be added.

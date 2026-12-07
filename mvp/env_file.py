@@ -4,15 +4,20 @@
     JUDGE_LLM=local                     (and the other local-model settings in mvp/llm.py)
 
 .env is in .gitignore, so git never commits it. It is still plain text on the disk. A setting already made in the terminal wins over the file.
+With REDTEAM_SKIP_DOTENV=1 the repository's .env is not read at all (the tests set it, so running them never touches it).
 """
 import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SKIP = "REDTEAM_SKIP_DOTENV"
 
 
 def load(path=None) -> list:
-    """Sets each NAME=value line of the file that is not already set. Returns the names it set; a missing file sets nothing."""
+    """Sets each NAME=value line of the file that is not already set. Returns the names it set; a missing file sets nothing.
+    With no path and REDTEAM_SKIP_DOTENV=1, nothing is read."""
+    if path is None and os.environ.get(SKIP) == "1":
+        return []
     path = Path(path) if path else ROOT / ".env"
     try:
         lines = path.read_text(encoding="utf-8-sig").splitlines()

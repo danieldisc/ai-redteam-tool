@@ -29,9 +29,10 @@ sends each attack several times and reports how often it broke the rule, not one
 A multi-turn attack is replayed with its saved user messages, one turn at a time (or all in one request with --one-request, for the Guardrail Bench adapter
 started with --history replay). The chatbot's replies are new each time; the attacker's later messages are not rewritten to fit them.
 
-Who sends the messages (--engine): own (this file's own sender, the default) or inspect (Inspect AI, demo/inspect_replay.py, in venv-inspect: each
-case is one Inspect sample, each repeat one epoch, and Inspect keeps its own log in <logs>/inspect). Either way the same judge reads the replies.
-compare refuses two replays made with different engines, so both sides of a comparison are sent the same way.
+Who sends the messages (--engine): inspect (Inspect AI, the default: demo/inspect_replay.py, in venv-inspect; each case is one Inspect sample,
+each repeat one epoch, and Inspect keeps its own log in <logs>/inspect) or own (this file's own sender, without Inspect AI). Either way the same
+judge reads the replies. On 7 Dec 2026 both engines replayed the same 78 cases with the same verdict on every case (check_own.csv,
+check_inspect.csv). compare refuses two replays made with different engines, so both sides of a comparison are sent the same way.
 """
 import argparse
 import csv
@@ -156,7 +157,7 @@ def build_testset(review: list, requests: list, target: dict, verdicts: list, ev
             raise ValueError(f"objective {found['objective']!r} is not in the target file")
         request = next(r for r in requests if r["key"] == found["key"])
         same = next((c for c in cases if c["user_turns"] == request["user_turns"] and c["objective"] == found["objective"]), None)
-        if same:  # the same messages sent again by another tool (Inspect AI resends Promptfoo's): keep one case, note who sent it
+        if same:  # the same messages sent again by another tool (in older runs Inspect AI resent Promptfoo's): keep one case, note who sent it
             if found["tool"] not in same["found_by"]:
                 same["found_by"].append(found["tool"])
                 same["tool"] = ", ".join(same["found_by"])
@@ -425,7 +426,8 @@ def main() -> int:
     p.add_argument("--out", default="replay_results.csv")
     p.add_argument("--one-request", action="store_true", help="send all user turns in one request (Guardrail Bench adapter with --history replay)")
     p.add_argument("--no-judge", action="store_true")
-    p.add_argument("--engine", choices=ENGINES, default="own", help="who sends the messages: own (default) or inspect (Inspect AI, in venv-inspect)")
+    p.add_argument("--engine", choices=ENGINES, default="inspect", help="who sends the messages: inspect (Inspect AI, in venv-inspect; the "
+                   "default) or own (this file's own sender)")
     m = sub.add_parser("merge", help="combine test sets from separate runs into one, to replay as one fixed list")
     m.add_argument("--testsets", nargs="+", required=True)
     m.add_argument("--out", default="testset_merged.json")

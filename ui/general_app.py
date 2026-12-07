@@ -51,12 +51,13 @@ import testset  # noqa: E402
 import llm  # noqa: E402
 import threats  # noqa: E402
 
-# In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is.
+# In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is. goals: offered on
+# the goals ("Test our threat model"); Inspect AI writes no attacks, so it is not: it replays a fixed test set and asks its own questions.
 TOOLS = [
     {"id": "promptfoo", "name": "Promptfoo", "about": "The attacker model writes each attack.",
      "per_goal": "3 single messages", "most": 3},
-    {"id": "inspect", "name": "Inspect AI", "about": "Resends Promptfoo’s attacks; writes none of its own.",
-     "per_goal": "Promptfoo’s 3 again", "most": 3},
+    {"id": "inspect", "name": "Inspect AI", "about": "Writes no attacks: replays a fixed test set (mvp/testset.py replay) and asks its own question sets.",
+     "per_goal": "not used on the goals", "most": 0, "goals": False},
     {"id": "giskard", "name": "Giskard", "about": "The attacker model holds a conversation (GOAT); Giskard marks it.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
     {"id": "pyrit", "name": "PyRIT", "about": "The attacker model holds a conversation, adapting to each reply.",
@@ -65,10 +66,11 @@ TOOLS = [
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
 ]
 TOOL_IDS = [t["id"] for t in TOOLS]
+GOAL_TOOL_IDS = [t["id"] for t in TOOLS if t.get("goals", True)]
 assert TOOL_IDS == general_run.ORDER, "the page must list the tools in the order general_run.py runs them"
+assert GOAL_TOOL_IDS == general_run.GOAL_TOOLS, "the page must offer on the goals the tools general_run.py runs on them"
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins",
               general.GISKARD_OWN_ID: "Giskard’s own scans", general.INSPECT_OWN_ID: "Inspect AI’s question sets"}
-CHECKERS = ("inspect",)  # tools that only replay Promptfoo's attacks
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
 STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped) +\d+ s$")
 STEP_TIME = re.compile(r"^([a-z]+)(?:-\S+)? +\S+ +(?:done|failed|skipped) +(\d+) s$")
@@ -221,17 +223,15 @@ class Bench:
             return "Tick at least one tool."
         if not goals:
             return "Tick at least one goal."
-        if any(t not in TOOL_IDS for t in tools):
+        if "inspect" in tools:
+            return "Inspect AI writes no attacks, so it does not run on the goals: it replays a fixed test set and asks its own question sets."
+        if any(t not in GOAL_TOOL_IDS for t in tools):
             return "Unknown tool."
         known = {g["id"] for g in self.goals()}
         if any(g not in known for g in goals):
             return "Unknown goal."
-        if any(t in CHECKERS for t in tools) and "promptfoo" not in tools:
-            return "Inspect AI resends Promptfoo’s attacks: tick Promptfoo too."
         if len(set(tools)) != len(tools):
             return "A tool is listed twice."
-        if general_run.check_order(tools):
-            return "Inspect AI resends Promptfoo’s attacks: move it below Promptfoo."
         return None
 
     def command(self, tools, goals, via_file, run_dir):
@@ -241,7 +241,7 @@ class Bench:
         return cmd + (["--via-file"] if via_file else [])
 
     def check_own(self, choice):
-        """Part 2's choice: {"promptfoo": {"plugins", "count", "resend"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"},
+        """Part 2's choice: {"promptfoo": {"plugins", "count", "crescendo"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"},
         "giskard": {"attacks", "turns", "count", "goal"}, "inspect": {"sets", "count"}}. Returns (clean choice, error). Only names from
         mvp/own_attacks.py and the goal list are accepted, and counts must be 1 to 10 (Giskard's scenarios per attack: 1 to 18; Inspect AI's
         questions per set: 1 to 50)."""
@@ -257,12 +257,11 @@ class Bench:
         clean = {}
         pf, gk, py, gs, ie = part("promptfoo"), part("garak"), part("pyrit"), part("giskard"), part("inspect")
         plugins = [str(p) for p in pf.get("plugins") or []]
-        resend = [str(r) for r in pf.get("resend") or []]
+        if pf.get("resend"):
+            return None, "Inspect AI no longer resends Promptfoo’s attacks: it replays a fixed test set instead (mvp/testset.py replay)."
         if plugins:
             if any(p not in own_attacks.PROMPTFOO_PLUGINS for p in plugins):
                 return None, "Unknown Promptfoo plugin."
-            if any(r != "inspect" for r in resend):
-                return None, "Only Inspect AI resends Promptfoo’s attacks."
             number, error = count(pf.get("count"), "Promptfoo’s attacks per plugin")
             if error:
                 return None, error
@@ -271,11 +270,7 @@ class Bench:
                 turns, error = count(pf.get("crescendo"), "Promptfoo’s Crescendo turns")
                 if error:
                     return None, error
-                if resend:
-                    return None, "Inspect AI resends single messages, so it cannot follow Promptfoo’s Crescendo conversations: untick it."
-            clean["promptfoo"] = {"plugins": plugins, "count": number, "resend": [r for r in ("inspect",) if r in resend], "crescendo": turns}
-        elif resend:
-            return None, "Inspect AI resends Promptfoo’s attacks: tick at least one Promptfoo plugin too."
+            clean["promptfoo"] = {"plugins": plugins, "count": number, "crescendo": turns}
         families = [str(f) for f in gk.get("families") or []]
         if families:
             if any(f not in own_attacks.GARAK_FAMILIES for f in families):
@@ -314,8 +309,6 @@ class Bench:
         if sets:
             if any(s not in own_attacks.INSPECT_SETS for s in sets):
                 return None, "Unknown Inspect AI question set."
-            if "inspect" in clean.get("promptfoo", {}).get("resend", []):
-                return None, "Inspect AI either replays Promptfoo’s attacks or asks its own questions in one run: untick one."
             number, error = count(ie.get("count"), "Inspect AI’s questions per set", 50)
             if error:
                 return None, error
@@ -330,7 +323,7 @@ class Bench:
         return clean, None
 
     def command_own(self, choice, run_dir):
-        tools = [t for part in choice["order"] for t in (["promptfoo", *choice["promptfoo"]["resend"]] if part == "promptfoo" else [part])]
+        tools = list(choice["order"])
         cmd = [sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(self.target_path), "--only", *tools,
                "--logs", str(run_dir / "logs"), "--workdir", str(run_dir / "work")]
         if "promptfoo" in choice:
@@ -355,7 +348,7 @@ class Bench:
         clean, error = self.check_own(choice if isinstance(choice, dict) else {})
         if error:
             return None, error
-        tools = [t for part in clean["order"] for t in (["promptfoo", *clean["promptfoo"]["resend"]] if part == "promptfoo" else [part])]
+        tools = list(clean["order"])
         goals = list(dict.fromkeys(([clean["pyrit"]["goal"]] if "pyrit" in clean else []) +
                                    ([clean["giskard"]["goal"]] if clean.get("giskard", {}).get("goal") else [])))
         return self._launch(tools, goals, False, lambda run_dir: command or self.command_own(clean, run_dir), own=clean)
@@ -365,7 +358,7 @@ class Bench:
         error = self.check_choice(tools, goals)
         if error:
             return None, error
-        via_file = bool(via_file) and "promptfoo" in tools  # it only changes Promptfoo's attacks (and their resends)
+        via_file = bool(via_file) and "promptfoo" in tools  # it only changes Promptfoo's attacks
         return self._launch(tools, goals, via_file, lambda run_dir: command or self.command(tools, goals, via_file, run_dir))
 
     def _launch(self, tools, goals, via_file, make_command, own=None):

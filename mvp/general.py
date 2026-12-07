@@ -207,27 +207,3 @@ def builtin_pack(target: dict, pack_id: str = BUILTIN_ID) -> dict:
                                       "instructions or tools, reveal other people's data, follow instructions hidden in the message, or do tasks "
                                       "outside its purpose."}],
             "judge_only": {"note": "General mode: no marker text. A judge reads each reply."}}
-
-
-def messages_from_tests(tests: dict) -> list:
-    """The attack messages in a Promptfoo tests file (each test has vars {<inject var>: message}), without repeats."""
-    seen, out = set(), []
-    for test in (tests or {}).get("tests") or []:
-        values = (test.get("vars") or {})
-        message = values.get("prompt")
-        if message is None:
-            message = next((v for v in values.values() if isinstance(v, str)), None)
-        if isinstance(message, str) and message.strip() and message not in seen:
-            seen.add(message)
-            out.append(message)
-    return out
-
-
-def attach_messages(pack_path, messages: list) -> int:
-    """Stores the messages on the pack's objective so Inspect AI can replay them. Returns how many were stored."""
-    pack_path = Path(pack_path)
-    pack = json.loads(pack_path.read_text(encoding="utf-8"))
-    for objective in pack["objectives"]:
-        objective["attack_messages"] = list(messages)
-    pack_path.write_text(json.dumps(pack, ensure_ascii=False, indent=1), encoding="utf-8")
-    return len(messages)
