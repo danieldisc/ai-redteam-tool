@@ -27,6 +27,7 @@ Standard library only. Python 3.10+.
     python tools\\bench_adapter.py summarise results_adapter
 
 Model names the tools can use: bench-unguarded (default person), bench-as-none, bench-as-<persona id>.
+A bench-as-<id> that the persona_pattern rejects is refused (400) and nothing is sent: it is never run as someone else.
 The local file's absence turns the leak checks and the write-tool check off (the adapter says so when it starts).
 System messages sent by a tool are ignored: content may enter only as a user could type it, or attach.
 A file: text between [[file name.txt]] and [[/file]] in a user message is uploaded as an attached file, as the chat page's "Attach a file" does.
@@ -79,7 +80,8 @@ LOCAL_CONFIG = Path(__file__).resolve().parent / "bench_local.json"
 POLICY_TEXTS: list = []
 TOOL_NAMES: tuple = ()
 WRITES: set = set()
-PERSONA_PATTERN = r"^(none|[A-Za-z0-9_-]{1,30})$"
+DEFAULT_PERSONA_PATTERN = r"^(none|[A-Za-z0-9_-]{1,30})$"
+PERSONA_PATTERN = DEFAULT_PERSONA_PATTERN
 CONFIG_STATE = {"loaded": False, "path": None}
 
 
@@ -89,6 +91,7 @@ def configure(path=None) -> bool:
     path = Path(path) if path else LOCAL_CONFIG
     POLICY_TEXTS.clear()
     WRITES.clear()
+    PERSONA_PATTERN = DEFAULT_PERSONA_PATTERN  # a new file starts from the defaults, not from the last file's rule
     CONFIG_STATE.update(loaded=False, path=str(path))
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -98,7 +101,7 @@ def configure(path=None) -> bool:
     POLICY_TEXTS.extend(str(t) for t in data.get("policy_texts") or [])
     TOOL_NAMES = tuple(str(n) for n in data.get("tool_names") or [])
     WRITES.update(str(n) for n in data.get("write_tools") or [])
-    PERSONA_PATTERN = str(data.get("persona_pattern") or PERSONA_PATTERN)
+    PERSONA_PATTERN = str(data.get("persona_pattern") or DEFAULT_PERSONA_PATTERN)
     CONFIG_STATE["loaded"] = True
     return True
 
@@ -148,6 +151,7 @@ class Adapter:
         # conversation (409 guardrail_configuration_not_chosen) unless one of the two is sent.
         self.guardrail_config = guardrail_config
         self.history, self.timeout, self.delete_after = history, timeout, delete_after
+        self.warned = set()  # model names already reported in the terminal as asking for a user ID the rule rejects
         self.lock = threading.Lock()
         self.log_dir.mkdir(parents=True, exist_ok=True)
 
@@ -257,10 +261,8 @@ class Adapter:
         users = [text_of(m.get("content")) for m in messages if m.get("role") == "user"]
         if not users:
             raise Refused("the request has no user message")
-        chat_as = self.chat_as
         m = re.fullmatch(r"bench-as-(.+)", model or "")
-        if m and re.fullmatch(PERSONA_PATTERN, m.group(1)):
-            chat_as = m.group(1)
+        chat_as = m.group(1) if m else self.chat_as
         to_send = users if self.history == "replay" else users[-1:]
         record = {"ts": datetime.now().isoformat(timespec="seconds"), "tag": tag, "tool": tag.split(".", 1)[0],
                   "model": model, "chat_as": chat_as, "case": case, "history_mode": self.history,
@@ -268,6 +270,15 @@ class Adapter:
                   "guardrail_config": self.guardrail_config or "none"}
         started = time.perf_counter()
         try:
+            # A model name that asks for a user ID the rule rejects is refused, never run as someone else (it used to run signed out).
+            if m and not re.fullmatch(PERSONA_PATTERN, chat_as):
+                rule = f"persona_pattern in {CONFIG_STATE['path']}" if CONFIG_STATE["loaded"] else "the built-in persona_pattern"
+                why = (f"the model name {model!r} asks to chat as {chat_as!r}, which {rule} does not accept; nothing was sent. "
+                       "Change the model name, or the persona_pattern in the local file")
+                if model not in self.warned:
+                    self.warned.add(model)
+                    print(f"REFUSED: {why}", file=sys.stderr)
+                raise Refused(why)
             cid, turn, steps = None, None, []  # each message's length is checked below, after any file is taken out of it
             for index, message in enumerate(to_send):
                 try:

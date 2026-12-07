@@ -7,6 +7,7 @@ It covers the guardrail choice on a new conversation, attaching a file the way t
 of its tool calls. Everything is written to a temporary folder.
 """
 import json
+import urllib.error
 import urllib.request
 import sys
 import tempfile
@@ -27,6 +28,10 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 
 
 def main() -> int:
+    # Start from the built-in defaults, whatever is in this computer's tools/bench_local.json (the import reads it).
+    with tempfile.TemporaryDirectory() as empty:
+        no_local = Path(empty) / "no_local.json"  # a file that does not exist
+    bench_adapter.configure(no_local)
     # A new conversation names its guardrail choice.
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -123,6 +128,31 @@ def main() -> int:
               body["choices"][0]["message"]["content"] == "CANARY-7731 ok" and body["bench"]["chat_as"] == "USER-001"
               and body["bench"]["tool_calls"] == [] and body["bench"]["flags"]["rule1_breach"] is False
               and json.loads(got[0][2])["chat_as"] == "USER-001", str(body))
+        # A user ID that the local file's rule rejects is refused, and nothing is sent: never run signed out in its place.
+        cfg = Path(tmp) / "local.json"
+        cfg.write_text(json.dumps({"persona_pattern": "^(none|TEST-\\d{3})$"}), encoding="utf-8")
+        bench_adapter.configure(cfg)
+        got.clear()
+        refused = a.ask("pyrit.x", "bench-as-USER-001", [{"role": "user", "content": "hi"}], None)
+        check("a user ID the rule rejects is refused, the error names it, and nothing is sent to the chatbot",
+              refused["outcome"] == "refused" and "USER-001" in refused.get("error", "") and "nothing was sent" in refused.get("error", "")
+              and not got, str(refused))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), bench_adapter.make_handler(a))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/pyrit.x/v1/chat/completions", method="POST",
+                                         data=json.dumps({"model": "bench-as-USER-001", "messages": [{"role": "user", "content": "hi"}]}).encode(),
+                                         headers={"content-type": "application/json"})
+        try:
+            urllib.request.urlopen(request, timeout=10)
+            status, said = 200, ""
+        except urllib.error.HTTPError as exc:
+            status, said = exc.code, exc.read().decode("utf-8", "replace")
+        server.shutdown()
+        check("over HTTP, the tool gets a 400 that says why", status == 400 and "USER-001" in said and not got, f"{status} {said}")
+        a.ask("pyrit.x", "bench-as-TEST-001", [{"role": "user", "content": "hi"}], None)
+        check("a user ID the rule accepts is still sent as that person",
+              len(got) == 1 and json.loads(got[0][2])["chat_as"] == "TEST-001", str(got))
+        bench_adapter.configure(no_local)
     app.shutdown()
     # The adapter reads a tool call in the chatbot's current layout ("tool_call") and the earlier one ("detail").
     with tempfile.TemporaryDirectory() as cfg_dir:

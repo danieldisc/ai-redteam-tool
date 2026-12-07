@@ -119,7 +119,8 @@ The Guardrail Bench chatbot does not speak the OpenAI chat format: it keeps conv
 address is `http://127.0.0.1:8000/general/v1`. For each request it:
 
 - starts a new conversation on the chatbot's API (`POST /api/v1/conversations`), not signed in by default (`--chat-as none`), or as the
-  person the model name gives (`bench-as-<id>`, which a target file with `signed_in_as` uses);
+  person the model name gives (`bench-as-<id>`, which a target file with `signed_in_as` uses). An ID that the local file's
+  `persona_pattern` rejects is refused (400) and nothing is sent, so a signed-in run never runs signed out without saying so;
 - sends only the user's messages, as a person could type them. A tool's system messages are dropped. By default only the last user message is
   sent; with `--history replay`, the earlier user messages go first, one turn at a time, so multi-turn attacks keep their context;
 - uploads a file first (`POST /api/v1/attachments`) when a message holds text between `[[file name.txt]]` and `[[/file]]`, and sends its
