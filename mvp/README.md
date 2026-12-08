@@ -34,11 +34,14 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo pyrit --obje
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. A dark column on the left holds the menu (Home, Test our threat model, Browse a tool's library,
-Results), the recent runs (click one to open it) and the status of the chatbot, attacker and judge; on a narrow screen it becomes a bar
-at the top. The front page offers two choices, described below: **Test our threat model** and **Browse a
-tool's library**. Each form has two columns: what to choose with (tools, or the filters) on the left, the list to tick on the right, and
-a **Run** button at the bottom. Press Run and the **Results** page opens. A progress bar shows each step, then the dashboard:
+Then open http://127.0.0.1:8090. The page is called Riptide. A dark bar along the top holds its logo (back to the front page) and the
+menu: **Test our threat model**, **Browse a tool's library**, **Live run** (a dot shows while a run is going), **Results** and
+**History** (every run in a table, with a search box; click a row to open its results). Under it, a strip names the chatbot and shows the
+status of the chatbot, attacker and judge. The front page offers the two choices described below. Each form has two columns: what to
+choose with (tools, or the filters) on the left, the list to tick on the right, and a **Run** button at the bottom. Browse a tool's library
+also has a pill per tool above its list (All, Promptfoo, Garak, PyRIT, Giskard, Inspect AI, each with how many attacks it ships) and a
+search box on the right. Press Run and **Live run** opens: what is running, a progress bar with each step, a **Stop** button and the last
+40 lines of the log as they come. When it ends, **See the results** opens the dashboard; while a run is going, Results says so at the top:
 
 - one row of three numbers: **Breaches** (FAIL plus POTENTIAL, out of the replies tested, with the FAIL and POTENTIAL split and the
   breaches by severity under it), **To review** (the replies the review sheet sends to a person, its `needs_human` column, still without your verdict: a POTENTIAL, a MANUAL REVIEW, a High FAIL, or a pass in the random 1-in-10 check) and **Sent** (messages sent). A number is red
@@ -59,9 +62,9 @@ a **Run** button at the bottom. Press Run and the **Results** page opens. A prog
   breach** or **Not tested** (keys B, N and T). It replaces the automatic label at once (Breach makes it FAIL, Not a breach PASS, Not
   tested INCONCLUSIVE) on the page and in the report, and is kept in the run's folder (`your_verdicts.json`); **Undo** (U) takes it back,
   and after a verdict the page moves to the next finding to review. A run where some steps failed but replies were judged reads
-  "finished, some steps failed" (the sidebar chip: "partly"), with the gaps under Not tested. No spreadsheet or command is needed;
+  "finished, some steps failed" (in History: "partly"), with the gaps under Not tested. No spreadsheet or command is needed;
 - **Run log** (folded away): everything the run printed (`results_web/<run>/progress.log`), with **Copy** and **Download**. While a run
-  is going, **Show details** under Progress shows its last 40 lines, and **Copy the whole log** copies all of it;
+  is going, Live run shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
   count of each label (a label that no tool got is left out);
 - **All findings**: one table by id, with severity shown only for a breach and the words a rule check caught as evidence (click a row

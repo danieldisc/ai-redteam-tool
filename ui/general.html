@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Red-Team Assessment</title>
+<title>Riptide · AI red-team assessment</title>
 <style>
   :root { --bg:#f4f6f8; --card:#ffffff; --ink:#1c2330; --muted:#5b6577; --line:#d9dee7; --accent:#1f5fbf; --accent-ink:#ffffff; --soft:#eef3fb;
           --good:#14733a; --good-bg:#e2f4e8; --bad:#a3231a; --bad-bg:#fbe6e3; --warn:#8a5a00; --warn-bg:#fff2d6; color-scheme: light; }
@@ -144,47 +144,59 @@
   .notice .tid { flex:none; width:36px; font-weight:700; color:var(--muted); }
   .notice .why { display:block; color:var(--muted); }
 
-  /* ---------- the app shell: a dark sidebar on the left (sections, recent runs, status), the page on the right ---------- */
-  :root { --side:#141923; --side-ink:#e6eaf2; --side-muted:#8b95a8; --side-line:#262e3d; --side-hi:#1f2737; --hi:#a3231a; --med:#b86e00; --low:#2f6db5; }
-  body { background:var(--bg); }
-  .app { display:grid; grid-template-columns:260px minmax(0, 1fr); min-height:100vh; background:linear-gradient(to right, var(--side) 260px, transparent 260px); }
-  .side { position:sticky; top:0; height:100vh; overflow-y:auto; background:var(--side); color:var(--side-ink); display:flex; flex-direction:column;
-          gap:6px; padding:18px 14px; }
-  .brand { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; padding:4px 6px 14px; }
-  .brand .logo { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg, #e5484d, #b4232a); color:#fff; font-weight:800;
-                 font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
-  .brand b { display:block; font-size:16px; line-height:1.2; } .brand .sub { display:block; font-size:13px; color:var(--side-muted); }
-  .nav { display:flex; flex-direction:column; gap:2px; }
-  .nav a { display:flex; gap:10px; align-items:center; color:var(--side-ink); text-decoration:none; padding:8px 10px; border-radius:8px; font-size:15px; }
-  .nav a:hover { background:var(--side-hi); }
-  .nav a[aria-current="page"] { background:var(--side-hi); box-shadow:inset 3px 0 0 #e5484d; font-weight:600; }
-  .nav .ico { width:18px; text-align:center; color:var(--side-muted); }
-  .nav a:focus-visible, .runlist a:focus-visible, .brand:focus-visible { outline:2px solid #8fb4ff; outline-offset:1px; }
-  .side-h { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--side-muted); padding:16px 10px 4px; }
-  .side-muted { color:var(--side-muted); font-size:14px; margin:4px 10px; }
-  .runlist { display:flex; flex-direction:column; gap:2px; min-height:0; }
-  .runlist a { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:0 8px; padding:7px 10px; border-radius:8px; color:var(--side-ink);
-               text-decoration:none; font-size:14px; }
-  .runlist a:hover { background:var(--side-hi); } .runlist a[aria-current="true"] { background:var(--side-hi); font-weight:600; }
-  .runlist .when { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .runlist .what { grid-column:1 / -1; color:var(--side-muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400; }
-  .chip { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; align-self:center; }
-  .chip.bad { background:#4a1d1f; color:#ff9b9b; } .chip.warn { background:#46340f; color:#ffd27a; } .chip.good { background:#173a26; color:#86e3a6; }
-  .chip.idle { background:#262e3d; color:var(--side-muted); }
-  .side > * { flex-shrink:0; }  /* a long run list scrolls the sidebar instead of running over the status below it */
-  .side-foot { margin-top:auto; } .side .status { flex-direction:column; align-items:stretch; gap:6px; margin:4px 4px 0; }
-  .side .status .pill { font-size:12px; font-weight:600; white-space:normal; border-radius:8px; padding:4px 8px; }
-  .side .status .ok { background:#173a26; color:#86e3a6; } .side .status .no { background:#4a1d1f; color:#ff9b9b; }
-  .side .status .grey { background:#262e3d; color:var(--side-ink); } .side .status .muted { color:var(--side-muted); font-size:12px; }
-  .content { min-width:0; }
-  header.pagehead { background:var(--card); border-bottom:1px solid var(--line); padding:14px 32px; }
-  header.pagehead h1 { font-size:18px; margin:0; }
-  main { max-width:1280px; margin:0; padding:24px 32px 48px; }
+  /* ---------- the app shell: a dark bar along the top (logo and sections), a strip with the chatbot and its status, the page below ---------- */
+  :root { --top:#141923; --top-ink:#e6eaf2; --top-muted:#a3adbf; --top-hi:#1f2737; --crimson:#e5484d; --hi:#a3231a; --med:#b86e00; --low:#2f6db5; }
+  :root { --edge:max(32px, calc((100% - 1280px) / 2 + 32px)); }  /* the bars' sides line up with the page's, which is 1280px at most */
+  .topbar { display:flex; align-items:stretch; gap:0 28px; flex-wrap:wrap; padding:0 var(--edge); background:var(--top); color:var(--top-ink); }
+  .topbar h1 { margin:0; display:flex; font-size:inherit; }
+  .brand { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; font-size:20px; font-weight:700; letter-spacing:.01em; padding:10px 0; }
+  .brand svg { width:32px; height:32px; flex:none; color:var(--top-ink); }
+  .nav { display:flex; flex-wrap:wrap; }
+  .nav a { display:flex; gap:6px; align-items:center; min-height:56px; padding:0 14px; color:var(--top-muted); text-decoration:none; font-size:15px;
+           border-top:3px solid transparent; border-bottom:3px solid transparent; }
+  .nav a:hover { color:var(--top-ink); background:var(--top-hi); }
+  .nav a[aria-current="page"] { color:var(--top-ink); border-bottom-color:var(--crimson); font-weight:600; }
+  .nav a:focus-visible, .brand:focus-visible { outline:2px solid #8fb4ff; outline-offset:-2px; border-radius:4px; }
+  .nav .dot { background:#ffc24d; margin-left:0; animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  @media (prefers-reduced-motion:reduce) { .nav .dot { animation:none; } }
+  header.pagehead { display:flex; gap:8px 16px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:var(--card);
+                    border-bottom:1px solid var(--line); padding:10px var(--edge); }
+  header.pagehead .status { margin:0; gap:6px; justify-content:flex-end; }
+  header.pagehead .status .pill { font-size:12px; padding:2px 9px; }
+  main { max-width:1280px; margin:0 auto; padding:24px 32px 48px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  /* the search boxes (Browse a tool's library, History): round, with a magnifier, on the right */
+  .find input { font:inherit; font-size:15px; width:300px; max-width:100%; padding:7px 14px 7px 36px; border-radius:999px; border:1px solid var(--line);
+                background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235b6577' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 13px center / 15px; }
+  /* the tool filter above the list of attacks: one pill per tool, the ticked one filled */
+  .libbar { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:20px 0 4px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+  .libbar .find { margin-left:auto; flex:1 1 200px; max-width:300px; } .libbar .find input { width:100%; }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; } .pills[hidden] { display:none; }
+  .pillbtn { position:relative; display:inline-flex; gap:6px; align-items:baseline; padding:6px 14px; border:1px solid var(--line); border-radius:999px;
+             background:var(--card); color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; transition:background .15s, border-color .15s; }
+  .pillbtn input { position:absolute; opacity:0; pointer-events:none; }
+  .pillbtn .n { font-weight:400; font-size:13px; color:var(--muted); }
+  .pillbtn:hover { border-color:#b7c3d6; }
+  .pillbtn:has(input:checked) { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); } .pillbtn:has(input:checked) .n { color:#d6e3fa; }
+  .pillbtn:has(input:focus-visible) { outline:3px solid var(--accent); outline-offset:2px; }
+  /* the live run: its own view, with the progress log open */
+  .live-head { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; } .live-head h2 { margin:0; }
+  #jobWhat { margin:6px 0 0; overflow-wrap:anywhere; } #progress .bar { height:14px; margin-top:16px; }
+  #log { max-height:min(60vh, 640px); min-height:200px; }
+  .banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0; padding:10px 14px; border:1px solid #f0d9a8; border-radius:10px;
+            background:var(--warn-bg); color:var(--warn); font-weight:600; } .banner a { color:inherit; } .banner[hidden] { display:none; }
+  /* History: every run in a table; a row opens its results */
+  table.history { font-size:14px; min-width:640px; } table.history td { vertical-align:top; }
+  table.history tbody tr[data-run] { cursor:pointer; } table.history tbody tr[data-run]:hover td { background:var(--bg); }
+  table.history tr[aria-current="true"] td { background:var(--soft); }
+  table.history .nowrap { white-space:nowrap; font-variant-numeric:tabular-nums; } table.history .what { overflow-wrap:anywhere; }
+  table.history tr:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
   /* the two forms: a narrow column on the left (tools, filters, settings), the long list on the right, the run bar along the bottom */
   section.form { padding:24px 24px 24px; }
   .split { display:grid; grid-template-columns:minmax(280px, 360px) minmax(0, 1fr); gap:24px; margin-top:8px; align-items:start; }
   .split > div > h3:first-child { margin-top:8px; }
-  .split-side { position:sticky; top:12px; max-height:calc(100vh - 120px); overflow-y:auto; padding-right:4px; }
+  .split-side { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; padding:2px 8px 2px 6px; margin:-2px -8px -2px -6px; }  /* room for focus rings */
   .split-side .cols { grid-template-columns:minmax(0, 1fr); }
   .split-side label.choice#viaFileBox { flex:1; }
   details.advanced { margin-top:16px; } details.advanced > summary { font-size:14px; }
@@ -263,14 +275,11 @@
   .waiting { color:var(--warn, #9a6700); font-weight:600; white-space:nowrap; }
   @container main (max-width:820px) { .duo { grid-template-columns:minmax(0, 1fr); } }
   @container main (max-width:860px) {
-    .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding-right:0; } }
+    .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding:0; margin:0; } }
   @media (max-width:900px) {
-    .app { grid-template-columns:minmax(0, 1fr); background:none; }
-    .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:10px 16px; }
-    .brand { padding:0 8px 0 0; } .brand .sub { display:none; }
-    .nav { flex-direction:row; flex-wrap:wrap; } .nav a { padding:6px 8px; font-size:14px; } .nav .ico { display:none; }
-    .side-h, .runlist { display:none; } .side-foot { width:100%; margin:0; } .side .status { flex-direction:row; flex-wrap:wrap; margin:4px 0 0; }
-    header.pagehead { padding:12px 16px; } main { padding:16px 16px 40px; }
+    .topbar { padding:0 16px; gap:0 12px; } .nav a { min-height:44px; padding:0 10px; font-size:14px; }
+    header.pagehead { padding:10px 16px; } header.pagehead .status { justify-content:flex-start; } main { padding:16px 16px 40px; }
+    .libbar .find { max-width:none; flex-basis:100%; } .find input { width:100%; }
   }
   @container main (max-width:640px) { .bubble.attack { margin-left:0; } .bubble.reply { margin-right:0; } }
   /* after the wide rules above, so these win in a narrow column */
@@ -282,21 +291,17 @@
 </style>
 </head>
 <body>
-<div class="app">
-<aside class="side" aria-label="Main">
-  <a class="brand" href="#home"><span class="logo" aria-hidden="true">RT</span><span><b>AI Red-Team</b><span class="sub">Assessment</span></span></a>
-  <nav class="nav">
-    <a href="#home" data-view="home"><span class="ico" aria-hidden="true">⌂</span>Home</a>
-    <a href="#compare" data-view="compare"><span class="ico" aria-hidden="true">◎</span>Test our threat model</a>
-    <a href="#explore" data-view="explore"><span class="ico" aria-hidden="true">▤</span>Browse a tool’s library</a>
-    <a href="#results" data-view="results" id="resultsLink"><span class="ico" aria-hidden="true">▦</span>Results<span class="dot" id="runningDot" hidden title="A run is in progress"></span></a>
+<header class="topbar">
+  <h1><a class="brand" href="#home"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M32 .5V7M32 57v6.5M.5 32H7M57 32h6.5" stroke="currentColor" stroke-width="3.5"/><path d="M13 32A14.45 14.45 0 1 1 34.07 39.73A12.1 12.1 0 1 0 13 32ZM51 32A14.45 14.45 0 1 1 29.93 24.27A12.1 12.1 0 1 0 51 32Z" fill="#5aa9ff"/><circle cx="32" cy="32" r="4.6" fill="#e5484d"/></svg>Riptide</a></h1>
+  <nav class="nav" aria-label="Main">
+    <a href="#compare" data-view="compare">Test our threat model</a>
+    <a href="#explore" data-view="explore">Browse a tool’s library</a>
+    <a href="#run" data-view="run">Live run<span class="dot" id="runningDot" hidden title="A run is going"></span></a>
+    <a href="#results" data-view="results">Results</a>
+    <a href="#history" data-view="history">History</a>
   </nav>
-  <div class="side-h">Recent runs</div>
-  <div class="runlist" id="runList"><p class="side-muted">No runs yet.</p></div>
-  <div class="side-foot"><div class="side-h">Status</div><div class="status" id="status"></div></div>
-</aside>
-<div class="content">
-<header class="pagehead"><h1>AI Red-Team Assessment</h1><div class="muted small" id="target">Loading…</div></header>
+</header>
+<header class="pagehead"><div class="muted small" id="target">Loading…</div><div class="status" id="status"></div></header>
 <main>
  <div class="panel" id="home-panel">
   <section class="home">
@@ -310,15 +315,33 @@
   </section>
  </div>
 
- <div class="panel" id="results-panel" hidden>
+ <div class="panel" id="run-panel" hidden>
+  <section id="noJob"><h2>Live run</h2>
+    <p class="muted">No run is going, and none has run since this page was started. Start one from <a href="#compare">Test our threat model</a>
+      or <a href="#explore">Browse a tool’s library</a>; past runs are in <a href="#history">History</a>.</p></section>
   <section id="progress" hidden>
-    <h2>Progress</h2>
-    <div class="row" style="margin-top:8px"><span id="jobState"></span><button id="stop" hidden>Stop</button></div>
+    <div class="live-head"><h2>Live run</h2><span id="jobState"></span></div>
+    <p class="muted" id="jobWhat"></p>
     <div class="bar" id="barBox" hidden><div id="bar"></div></div>
-    <details><summary class="muted small">Show details</summary>
-      <div class="logtools"><span class="muted small">The last 40 lines. Copy takes the whole log.</span>
-        <button type="button" id="copyLog">Copy the whole log</button></div><pre id="log"></pre></details>
+    <div class="row"><button id="stop" hidden>Stop</button><button class="primary" id="seeResults" hidden>See the results →</button></div>
+    <h3>Progress</h3>
+    <div class="logtools"><span class="muted small">The last 40 lines, as they come. Copy takes the whole log.</span>
+      <button type="button" id="copyLog">Copy the whole log</button></div><pre id="log"></pre>
   </section>
+ </div>
+
+ <div class="panel" id="history-panel" hidden>
+  <section>
+    <div class="dash-head"><h2>History</h2>
+      <label class="find"><span class="sr-only">Find a run</span><input type="search" id="hText" placeholder="Find a run, e.g. garak"></label></div>
+    <p class="muted small" id="hCount"></p>
+    <div class="scroll"><table class="history"><thead><tr><th>Started</th><th>Run</th><th>Took</th><th>Status</th></tr></thead>
+      <tbody id="runList"><tr><td colspan="4" class="muted">No runs yet.</td></tr></tbody></table></div>
+  </section>
+ </div>
+
+ <div class="panel" id="results-panel" hidden>
+  <p class="banner" id="runBanner" hidden>A run is going. <a href="#run">Follow it →</a></p>
   <div class="dash-head">
     <h2>Results</h2>
     <div class="row runpick"><label for="runs" class="muted small">Run</label>
@@ -377,15 +400,14 @@
     <p class="muted small" id="arsenalNote"></p>
     <div class="scroll"><table class="arsenal" id="arsenal"></table></div></details>
     </div>
+    <div class="libbar"><div class="pills" id="toolPills" role="radiogroup" aria-label="Show the attacks of"></div>
+      <label class="find"><span class="sr-only">Find an attack</span><input type="search" id="fText" placeholder="Find an attack, e.g. leak"></label></div>
     <div class="split">
       <div class="split-side">
         <h3>Filter</h3>
         <div class="filters stack">
           <span class="muted small">Group by</span>
           <div class="seg" role="radiogroup" aria-label="Group the attacks by"><label><input type="radio" name="groupBy" id="gOwasp" checked> OWASP 2026</label><label><input type="radio" name="groupBy" id="gAtlas"> MITRE ATLAS</label><label><input type="radio" name="groupBy" id="gTool"> Tool</label></div>
-          <label class="field">Tool <select id="fTool"><option value="">All five</option><option value="promptfoo">Promptfoo</option><option value="garak">Garak</option>
-            <option value="pyrit">PyRIT</option><option value="giskard">Giskard</option><option value="inspect">Inspect AI</option></select></label>
-          <label class="field">Find <input type="search" id="fText" placeholder="a word, e.g. leak"></label>
           <label><input type="checkbox" id="fRuns"> Only what runs here</label>
           <label><input type="checkbox" id="fConv"> Only conversations</label>
         </div>
@@ -406,11 +428,9 @@
   </section>
  </div>
 </main>
-</div>
-</div>
 <script>
 const $ = id => document.getElementById(id);
-const VIEWS = ["home", "compare", "explore", "results"];  // the front page, its two forms, and the results of every run
+const VIEWS = ["home", "compare", "explore", "run", "results", "history"];  // the front page, its two forms, the run going now, a run's results, every run
 function showView() {  // one view at a time, chosen by the address (#compare), so links, Back and a reload all work
   const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
   for (const v of VIEWS) $(v + "-panel").hidden = v !== name;
@@ -419,6 +439,12 @@ function showView() {  // one view at a time, chosen by the address (#compare), 
 }
 window.addEventListener("hashchange", showView);
 showView();
+(() => {  // the tab's icon: the logo in the top bar, on the bar's dark colour
+  const svg = document.querySelector(".brand svg").outerHTML.replaceAll("currentColor", "#e6eaf2").replace(">", '><rect width="64" height="64" rx="14" fill="#141923"/>');
+  const link = document.createElement("link");
+  link.rel = "icon"; link.href = "data:image/svg+xml," + encodeURIComponent(svg);
+  document.head.appendChild(link);
+})();
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let polling = null, setup = null, toolNames = {}, newest = null, jobRun = null;
 function lastRun(html) { $("lastRun").innerHTML = html; $("lastRun").hidden = !html; }  // the front page's line about the newest run
@@ -560,6 +586,7 @@ async function loadSetup() {
     $("goals").innerHTML = s.goals.map(g => `<label class="choice"><input type="checkbox" name="goal" value="${esc(g.id)}">
       <span class="cols"><b>${esc((g.threat ? g.threat + " · " : "") + g.id)}</b><span class="muted small">${esc(g.goal)}</span></span></label>`).join("");
     buildOwn(s);
+    buildPills(s);
     buildMenu();
     renumber();
     const pill = {yes: ["ok", "Yes"], no: ["no", "No"]};
@@ -670,6 +697,13 @@ function buildMenu() {  // the list of all attacks, grouped by OWASP 2026, by MI
   });
   rowTimes(); menuFilter(); $("openAll").textContent = "Expand all";
 }
+function buildPills(s) {  // the tool filter above the list: All, then one pill per tool, each with how many attacks it ships
+  const c = s.catalog, n = tool => c.entries.filter(e => !tool || e.tool === tool).length;
+  $("toolPills").hidden = !c;
+  if (!c) return;
+  $("toolPills").innerHTML = ["", ...TOOL_ORDER].map(tool => `<label class="pillbtn"><input type="radio" name="fTool" value="${tool}"${tool ? "" : " checked"}>` +
+    `${tool ? esc(TOOL_LABEL[tool]) : "All"}<span class="n">${n(tool)}</span></label>`).join("");
+}
 function menuRow(r, group, gkAbout) {
   const e = r.items[0], key = r.items.some(i => i.status === "runs") ? syncKey(r.items.find(i => i.status === "runs").run) : null;
   const can = key && (key === "cres" || baseInput(key));
@@ -694,7 +728,7 @@ function menuRow(r, group, gkAbout) {
       <span class="a-est">${can ? `<span data-est="${esc(key)}"></span>` : `<span class="badge off">${esc(status)}</span>`}</span></span></label>`;
 }
 function menuFilter() {  // shows the rows the filters let through, and each group's counts
-  const tool = $("fTool").value, onlyRuns = $("fRuns").checked, onlyConv = $("fConv").checked, words = $("fText").value.trim().toLowerCase();
+  const tool = document.querySelector("input[name=fTool]:checked")?.value || "", onlyRuns = $("fRuns").checked, onlyConv = $("fConv").checked, words = $("fText").value.trim().toLowerCase();
   document.querySelectorAll(".og").forEach(d => {
     let n = 0, runs = 0, ticked = 0;
     d.querySelectorAll("label.choice").forEach(l => {
@@ -765,7 +799,7 @@ function rowTimes() {  // each attack that can run: its messages and time, with 
     el.textContent = `${n} msg${n === 1 ? "" : "s"}` + (t === null ? "" : ` · ${duration(t).replace("about ", "")}`);
   });
 }
-["fTool", "fRuns", "fConv"].forEach(id => $(id).addEventListener("change", menuFilter));
+["toolPills", "fRuns", "fConv"].forEach(id => $(id).addEventListener("change", menuFilter));
 $("fText").addEventListener("input", () => { menuFilter(); if ($("fText").value.trim()) document.querySelectorAll(".og:not([hidden])").forEach(d => openGroup(d, true)); });
 ["gOwasp", "gAtlas", "gTool"].forEach(id => $(id).addEventListener("change", buildMenu));
 document.addEventListener("change", e => {  // keeps a tick in the OWASP menu and the same tick under its tool the same
@@ -908,13 +942,14 @@ function plan2() {
 async function start(path, body, msg, total) {
   $(msg).textContent = "";
   if (total > BIG && !confirm(`This run sends about ${total} messages to the chatbot, and each takes it several seconds. Run anyway?`)) return;
-  try { const r = await api(path, body); showJob(r.job); location.hash = "results"; }
+  try { const r = await api(path, body); showJob(r.job); location.hash = "run"; }
   catch (e) { $(msg).innerHTML = `<span class="error">${esc(e.message)}</span>`; }
 }
 $("run").onclick = () => start("/api/run", {tools: chosenTools(), goals: picked("goal"), via_file: $("viaFile").checked}, "runMsg", totals.compare);
 $("runOwn").onclick = () => start("/api/run-own", {choice: ownChoice()}, "ownMsg", totals.own);
 $("stop").onclick = () => api("/api/stop", {}).catch(() => {});
 $("copyLog").onclick = e => { if (jobRun) copyText(() => fullLog(jobRun), e.currentTarget); };
+$("seeResults").onclick = async () => { await loadRuns(jobRun); location.hash = "results"; };
 
 function jobSummary(job) {
   if (job.preset) return `Ready-made run “${job.preset}”`;  // a run from before the front page had two choices
@@ -929,8 +964,8 @@ function jobSummary(job) {
   }
   return `${job.tools.map(nameOf).join(", ")} · ${job.goals.join(", ")}${job.via_file ? " · through a file" : ""}`;
 }
-function showJob(job) {
-  $("progress").hidden = false;
+function showJob(job) {  // the Live run view: what is running, how far it is, and the log as it comes
+  $("noJob").hidden = true; $("progress").hidden = false;
   jobRun = job.run;
   const running = job.status === "running" || job.status === "stopping";
   $("run").disabled = $("runOwn").disabled = running;
@@ -938,12 +973,13 @@ function showJob(job) {
   $("barBox").hidden = !total;
   if (total) $("bar").style.width = `${Math.round(100 * (running ? done : total) / total)}%`;
   $("stop").hidden = !running;
-  $("runningDot").hidden = !running;
-  if (running) lastRun(`A run is in progress. <a href="#results">Follow it →</a>`);
+  $("runningDot").hidden = $("runBanner").hidden = !running;
+  $("seeResults").hidden = running;
+  if (running) lastRun(`A run is going. <a href="#run">Follow it →</a>`);
   const label = {running:"Running…", stopping:"Stopping…", finished:"Finished", failed:"Finished with an error: read the progress below", stopped:"Stopped"}[job.status] || job.status;
   const steps = total && running ? ` · step ${Math.min(done + 1, total)} of ${total}` : "";
-  $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}${steps}</span>
-    <span class="muted small">${esc(jobSummary(job))}</span>`;
+  $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}${steps}</span>`;
+  $("jobWhat").textContent = `${jobSummary(job)} · started ${(job.started || "").slice(0, 16).replace("T", " ")}`;
   // Follow new lines only when the reader is already at the bottom, so scrolling up to read stays put; skip the rewrite when nothing changed
   const log = $("log"), text = (job.log || []).join("\n");
   if (log.textContent !== text) {
@@ -962,12 +998,8 @@ async function loadRuns(select) {
   const r = await api("/api/runs").catch(() => ({runs: []}));
   $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(statusWords(j))})</option>`).join("");
   if (select) $("runs").value = select;
-  const chip = {finished: ["good", "done"], running: ["warn", "running"], stopping: ["warn", "stopping"], failed: ["bad", "error"], stopped: ["idle", "stopped"],
-                partial: ["warn", "partly"]};
-  $("runList").innerHTML = r.runs.slice(0, 12).map(j => { const s = partial(j) ? "partial" : j.status;
-    return `<a href="#results" data-run="${esc(j.run)}" title="${esc(statusWords(j))}"><span class="when">${esc(j.started.slice(5, 16).replace("T", " "))}</span>
-      <span class="chip ${(chip[s] || ["idle"])[0]}">${esc((chip[s] || [0, s])[1])}</span><span class="what">${esc(jobSummary(j))}</span></a>`; }).join("")
-    || `<p class="side-muted">No runs yet.</p>`;
+  allRuns = r.runs;
+  renderHistory();
   $("deleteRun").hidden = !r.runs.length;
   newest = r.runs.length ? r.runs[0].run : null;
   if (!newest) lastRun("");
@@ -975,12 +1007,30 @@ async function loadRuns(select) {
   else $("results").innerHTML = `<p class="muted">No runs yet.</p>`;
 }
 $("runs").onchange = () => showResults($("runs").value);
-$("runList").addEventListener("click", e => {  // a recent run in the sidebar opens its results
-  const a = e.target.closest("a[data-run]");
-  if (!a) return;
-  $("runs").value = a.dataset.run;
-  showResults(a.dataset.run);
+let allRuns = [];
+const RUN_PILL = {finished: ["ok", "done"], running: ["wait", "running"], stopping: ["wait", "stopping"], failed: ["no", "error"], stopped: ["grey", "stopped"],
+                  partial: ["wait", "partly"]};
+function took(j) {  // how long a finished run took
+  if (!j.finished || !j.started) return "";
+  const m = Math.round((new Date(j.finished) - new Date(j.started)) / 60000);
+  return m < 1 ? "under a minute" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+function renderHistory() {  // every run, newest first; a word in the box keeps the runs that mention it
+  const words = $("hText").value.trim().toLowerCase(), cur = $("runs").value;
+  const rows = allRuns.filter(j => !words || `${j.started} ${jobSummary(j)} ${statusWords(j)}`.toLowerCase().includes(words));
+  $("hCount").textContent = words ? `${rows.length} of ${allRuns.length} runs` : `${allRuns.length} run${allRuns.length === 1 ? "" : "s"}`;
+  $("runList").innerHTML = rows.map(j => { const [cls, word] = RUN_PILL[partial(j) ? "partial" : j.status] || ["grey", j.status];
+    return `<tr data-run="${esc(j.run)}" tabindex="0" aria-current="${j.run === cur}" title="Open its results"><td class="nowrap">${esc(j.started.slice(0, 16).replace("T", " "))}</td>
+      <td class="what">${esc(jobSummary(j))}</td><td class="nowrap">${esc(took(j))}</td><td><span class="pill ${cls}" title="${esc(statusWords(j))}">${esc(word)}</span></td></tr>`; }).join("")
+    || `<tr><td colspan="4" class="muted">${allRuns.length ? "No run mentions that." : "No runs yet."}</td></tr>`;
+}
+function openRun(run) { $("runs").value = run; showResults(run); location.hash = "results"; }
+$("runList").addEventListener("click", e => { const tr = e.target.closest("tr[data-run]"); if (tr) openRun(tr.dataset.run); });
+$("runList").addEventListener("keydown", e => {
+  const tr = e.target.closest("tr[data-run]");
+  if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openRun(tr.dataset.run); }
 });
+$("hText").addEventListener("input", renderHistory);
 $("deleteRun").onclick = async () => {
   const run = $("runs").value, label = $("runs").selectedOptions[0]?.textContent || run;
   if (!run || !confirm(`Delete this run for good?\n\n${label}\n\nIts folder (results_web/${run}), with its logs, the judge’s verdicts and your verdicts, is removed.`)) return;
@@ -1015,7 +1065,7 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
   let r;
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); }
   catch (e) { $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; return; }
-  document.querySelectorAll("#runList a").forEach(a => a.setAttribute("aria-current", a.dataset.run === run ? "true" : "false"));
+  document.querySelectorAll("#runList tr[data-run]").forEach(tr => tr.setAttribute("aria-current", tr.dataset.run === run ? "true" : "false"));
   if (run === newest && r.run.status !== "running") {  // the front page's line about the newest run
     const n = label => r.findings.filter(f => f.result === label).length;
     lastRun(`Last run, ${esc(r.run.started.slice(0, 16).replace("T", " "))}: ` + (!r.tools.length ? "no attacks recorded" : r.judged
