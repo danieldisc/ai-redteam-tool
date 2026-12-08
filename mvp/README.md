@@ -127,7 +127,7 @@ you sure?" from GitHub, FORTRESS from Hugging Face. Left out: FORTRESS's weapons
 set needs a login); AgentHarm (it needs a chatbot that calls tools). Inspect AI's other job is replaying a fixed test set (`testset.py replay`); it no
 longer runs on the goals in "Test our threat model". Older runs where it resent Promptfoo's attacks there are labelled so in the results.
 
-Both forms are lists, one row per tool, goal or attack. A tick box at the top of each list ("All five tools", "Every goal") or on each
+Both forms are lists, one row per tool, goal or attack. A tick box at the top of each list ("Every tool", "Every goal") or on each
 group ticks every row in it; it shows a dash when only some are ticked. In "Browse a tool's library", **Select all shown** ticks every
 attack the filters show that can run here, **Clear all** unticks everything, and **Expand all** opens every group; a search opens the
 groups it matches. A bulk tick leaves out Promptfoo's Crescendo, which changes how all of Promptfoo's attacks are sent, so it is ticked on

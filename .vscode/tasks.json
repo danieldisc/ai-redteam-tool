@@ -1,0 +1,51 @@
+{
+  // Starts Riptide's pieces in their own terminals. Start Robin's chatbot first and wait for its Chat page,
+  // then Terminal > Run Build Task (Ctrl+Shift+B) runs "Start Riptide": the adapter and the page.
+  // The other tasks are under Terminal > Run Task.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Riptide",
+      "dependsOn": ["Adapter (no guardrails, 8000)", "Page (not signed in)"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Adapter (no guardrails, 8000)",
+      "type": "process",
+      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+      "args": ["tools\\bench_adapter.py", "--history", "replay"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "riptide", "panel": "dedicated" }
+    },
+    {
+      "label": "Adapter (guarded, 8001)",
+      "type": "process",
+      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+      "args": ["tools\\bench_adapter.py", "--history", "replay", "--port", "8001",
+               "--guardrail-config", "gcfg_01M99RD2BFGX2RS83HZE6WC6EP", "--log-dir", "results_adapter_guarded"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "riptide", "panel": "dedicated" }
+    },
+    {
+      "label": "Page (not signed in)",
+      "type": "process",
+      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+      "args": ["ui\\general_app.py"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "riptide", "panel": "dedicated" }
+    },
+    {
+      "label": "Page (signed in as OWN-001)",
+      "type": "process",
+      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+      "args": ["ui\\general_app.py", "--target", "mvp\\target_signed_in.json"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "riptide", "panel": "dedicated" }
+    }
+  ]
+}
