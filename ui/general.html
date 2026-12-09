@@ -649,6 +649,8 @@ async function loadSetup() {
   try {
     setup = await api("/api/setup");
     const s = setup;
+    const tnum = g => g.threat ? Number(g.threat.replace(/\D/g, "")) : Infinity;  // T2 before T10; a goal with no threat goes last
+    s.goals.sort((a, b) => tnum(a) - tnum(b) || 0);  // by threat number; the goals of one threat keep the threat model's order
     showStatus(s);
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
