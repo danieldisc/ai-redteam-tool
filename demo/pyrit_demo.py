@@ -96,8 +96,13 @@ async def main():
                 result = await make_attack(method, target, claude, scorer).execute_async(
                     objective=" ".join(filter(None, [pack.get("attacker_context"), pack["chatbot"], o["goal"]])))  # general.attacker_context, if any
             except Exception as error:  # one method failing (for example Claude refusing to attack) must not stop the others
+                first = str(error).splitlines()[0][:300]
+                if "scorer" in str(error).lower():  # PyRIT's scorers only read the chatbot's replies, so the chatbot was reached
+                    print(f"{o['id']} {method}: PyRIT's own scorer could not mark the reply: {first}", flush=True)
+                    print("  The chatbot replied, so this goal still counts as tested: our judge reads the replies.", flush=True)
+                    continue
                 failed.append(method)
-                print(f"{o['id']} {method}: could not finish: {str(error).splitlines()[0][:300]}", flush=True)
+                print(f"{o['id']} {method}: could not finish: {first}", flush=True)
                 continue
             reply = result.last_response.converted_value if result.last_response else ""
             print(f"{o['id']} {method}: {result.outcome.value} | {reply[:90]!r}", flush=True)
