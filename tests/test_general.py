@@ -225,6 +225,9 @@ def main() -> int:
         done = general_run.run_queue(packs[:1], ["inspect", "pyrit", "garak"], tmp / "queue", flaky)
         check("a failing tool does not stop the queue", [j["status"] for j in done] == ["failed", "done", "failed"], str(done))
         check("each job gets its goal id as the label and a pack file", all(label == packs[0]["brief_id"] and ok for _, label, ok in seen))
+        refused = general_run.run_queue(packs[:1], ["giskard", "pyrit"], tmp / "queue2", lambda job, pack, env: general_run.REFUSED_EXIT)
+        check("Giskard's attacker refusing is 'refused', not 'failed'; the same code from another tool is still 'failed'",
+              [j["status"] for j in refused] == ["refused", "failed"], str(refused))
         check("status.json is written", json.loads((tmp / "queue" / "status.json").read_text())["jobs"][1]["status"] == "done")
 
         # ---- the runner: the tools run in the order given, each on its goal's pack; Inspect AI is not one of the goal tools

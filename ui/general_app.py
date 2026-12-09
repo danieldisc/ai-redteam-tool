@@ -72,8 +72,8 @@ assert GOAL_TOOL_IDS == general_run.GOAL_TOOLS, "the page must offer on the goal
 PACK_NAMES = {general.BUILTIN_ID: "Garak’s own library", general.PROMPTFOO_OWN_ID: "Promptfoo’s own plugins",
               general.GISKARD_OWN_ID: "Giskard’s own scans", general.INSPECT_OWN_ID: "Inspect AI’s question sets"}
 RUN_NAME = re.compile(r"run-\d{8}-\d{6}")
-STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped) +\d+ s$")
-STEP_TIME = re.compile(r"^([a-z]+)(?:-\S+)? +\S+ +(?:done|failed|skipped) +(\d+) s$")
+STEP_LINE = re.compile(r"^[a-z]+ +\S+ +(done|failed|skipped|refused) +\d+ s$")
+STEP_TIME = re.compile(r"^([a-z]+)(?:-\S+)? +\S+ +(?:done|failed|skipped|refused) +(\d+) s$")
 CATALOG = ROOT / "mvp" / "catalog.json"
 CATALOG_FIELDS = ("tool", "kind", "id", "name", "about", "owasp", "owasp_source", "owasp_exact", "status", "multi_turn", "note", "doc", "run")
 SPEED_RUNS = 20  # the time estimate uses the newest finished runs, up to this many
@@ -417,7 +417,7 @@ class Bench:
         log = self.runs_dir / self.job["run"] / "progress.log"
         if log.exists():
             lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-        # general_run.py prints one line per finished step: "<tool> <goal> done|failed|skipped <seconds> s"
+        # general_run.py prints one line per finished step: "<tool> <goal> done|failed|skipped|refused <seconds> s"
         steps = sum(1 for line in lines if STEP_LINE.match(line))
         return {**self.job, "log": lines[-40:], "steps_done": steps}
 
@@ -622,7 +622,7 @@ class Bench:
             # a tool's own attacks label each request with the objective it served (Giskard's GOAT with the goal), so that job counts as
             # tested if the tool sent anything at all
             tested = j["tool"] in any_sent if j["brief"] in general.OWN_PACK_IDS else (j["tool"], j["brief"]) in sent
-            if j.get("status") in ("done", "failed", "skipped") and not tested:
+            if j.get("status") in ("done", "failed", "skipped", "refused") and not tested:
                 g = out.setdefault(j["brief"], {"goal": PACK_NAMES.get(j["brief"], j["brief"]), "tools": []})
                 g["tools"].append({"tool": j["tool"], "status": j["status"]})
         return list(out.values())

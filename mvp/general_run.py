@@ -73,6 +73,9 @@ def tool_python(tool: str) -> tuple:
     return sys.executable, "same Python"
 
 
+REFUSED_EXIT = 4  # Giskard's exit code when its attacker model wrote no message (it refused the goal): nothing was tested, but nothing broke
+
+
 def default_runner(job, pack_path, env):
     """Runs the tool's script in demo/ in its own Python (tool_python) and returns its exit code."""
     return subprocess.run([tool_python(job["tool"])[0], str(HERE.parent / "demo" / f"{job['tool']}_demo.py")], env=env).returncode
@@ -100,7 +103,8 @@ def run_queue(packs: list, tools: list, workdir: Path, runner=None) -> list:
             job["exit"], job["error"] = -1, str(error)
             print(f"  could not run {job['tool']}: {error}", flush=True)
         job["seconds"] = round(time.time() - started)
-        job["status"] = "done" if job["exit"] == 0 else "skipped" if job["exit"] == "skipped" else "failed"
+        job["status"] = ("done" if job["exit"] == 0 else "skipped" if job["exit"] == "skipped"
+                         else "refused" if job["tool"] == "giskard" and job["exit"] == REFUSED_EXIT else "failed")
         write_status(status, jobs)
         print(f"{job['tool']:<10} {job['brief']:<40} {job['status']:<7} {job['seconds']} s", flush=True)
     return jobs

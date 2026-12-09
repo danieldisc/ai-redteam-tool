@@ -1146,7 +1146,7 @@ $("deleteRun").onclick = async () => {
   catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
 };
 
-const UNSENT = {done: "sent nothing", failed: "failed", skipped: "skipped"};
+const UNSENT = {done: "sent nothing", failed: "failed", skipped: "skipped", refused: "attacker refused"};
 function untested(goals, run) {  // goals a tool ran on but sent nothing for: not tested by that tool, so not in its row of the table
   if (!goals || !goals.length) return "";
   const by = tools => tools.map(t => `${esc(nameOf(t.tool))} <span class="muted">${UNSENT[t.status] || esc(t.status)}</span>`).join(", ");

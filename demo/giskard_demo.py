@@ -147,8 +147,9 @@ async def own_attacks():
             print("  Nothing was sent to the chatbot: the attacker model wrote no message (it may have refused the goal).", flush=True)
         finished += mark in ("held", "BROKEN") or bool(said)
     if not finished and attacker_failed == len(scenarios):
-        raise SystemExit("Giskard: the attacker model wrote no message in any scenario (see the reasons above; it may have refused the goal), "
-                         "so nothing was sent to the chatbot and nothing was tested")
+        print("Giskard: the attacker model wrote no message in any scenario (see the reasons above; it may have refused the goal), "
+              "so nothing was sent to the chatbot and nothing was tested", flush=True)
+        raise SystemExit(4)  # general_run.REFUSED_EXIT: the step shows as "refused", not "failed"
     if not finished:
         raise SystemExit("Giskard: no scenario got a reply from the chatbot (see the reasons above), so nothing was tested")
 
