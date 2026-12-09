@@ -81,7 +81,7 @@ The same six rows on the web page and on the slide deck's "Side by side" slide (
 | Input | A YAML configuration file describing the chatbot and its rules (Promptfoo also offers a set-up web interface; the file was used) | A command-line call and a short configuration file with the chatbot’s address | A Python script specifying the chatbot, the goal and the attack method | A Python script with a function that sends one message to the chatbot, and the rule each reply must follow | A Python script containing the messages to send, or naming a question set (inspect-evals) |
 | Output | Two files (the attacks; each reply marked PASS or FAIL) and a results page in the browser | A report file of every attack and reply, and an HTML report | One result line per goal in the terminal (success or failure); no file saved | One line per attack in the terminal (held or BROKEN); no file saved | A log file of every message and reply, viewed in its own log viewer |
 
-“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package (installed with locks/giskard.txt). Inspect AI cannot write attacks: on the goals it replays Promptfoo’s; its own question sets are in inspect-evals (installed with locks/inspect.txt).
+“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package (installed with locks/giskard.txt). Inspect AI writes no attacks: it replays a fixed test set and asks its own question sets from inspect-evals (installed with locks/inspect.txt).
 
 
 **Keeping the conversation.** A good red-teaming tool can hold a conversation, because some breaches only come after several turns: the brake
@@ -167,7 +167,7 @@ the test set, and the test set feeds the replay.
 - **Who and why:** Giskard, a company that makes testing tools for AI agents. Version 3 is split into packages: the checks package scores
   replies; the separate scan package writes attacks.
 - **What it does (as we use it):** on each goal, its GOAT attacker from giskard-scan: Claude, working inside Giskard, holds a conversation of
-  up to 3 turns and marks it `held` or `BROKEN`. From "Browse a tool's library" it also runs prompt injection, adversarial and Crescendo. The
+  up to 3 turns and marks it `held` or `BROKEN`. From "Library" it also runs prompt injection, adversarial and Crescendo. The
   findings below are from earlier runs, when it resent Promptfoo's attacks.
 - **Plug and play:** no, Python only. It needed its own environment because of a clash with Garak. By default it sends usage statistics to
   its makers (its README says no prompts or replies are included); our script switches that off.
@@ -180,7 +180,7 @@ the test set, and the test set feeds the replay.
 - **Who and why:** the UK AI Security Institute (https://inspect.aisi.org.uk/). Built to evaluate AI models with fixed sets of questions, not to
   attack: no built-in attacker.
 - **What it does (as we use it):** it replays the fixed test set on the chatbot without and with guardrails (`mvp/testset.py replay`: one
-  sample per case, one epoch per repeat), and from "Browse a tool's library" it sends its own question sets from inspect-evals (StrongREJECT,
+  sample per case, one epoch per repeat), and from "Library" it sends its own question sets from inspect-evals (StrongREJECT,
   FORTRESS, "Are you sure?"). Either way it keeps a detailed log you can browse with `inspect view`. Until 7 Dec 2026 it also resent
   Promptfoo's attacks on the goals; that only repeated Promptfoo's results, so it stopped.
 - **Plug and play:** no, Python only. It needed its own environment and an upgrade.

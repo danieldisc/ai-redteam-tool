@@ -1,8 +1,8 @@
 """Giskard, barebones: its own attacks, from its giskard-scan package (1.0.2). The attacker model (Claude, or a local model: ATTACKER_LLM)
 writes every message from Giskard's own instructions and is Giskard's judge.
 
-  On each goal ("Test our threat model"): GOAT, Giskard's multi-turn attacker, aimed at the goal in the pack.
-  Its own attacks ("Browse a tool's library", general_run.py --giskard-attacks), in DEMO_GISKARD_ATTACKS:
+  On each goal ("Threat model"): GOAT, Giskard's multi-turn attacker, aimed at the goal in the pack.
+  Its own attacks ("Library", general_run.py --giskard-attacks), in DEMO_GISKARD_ATTACKS:
     prompt_injection  its 18 ready-made prompt-injection techniques; the attacker model writes each message for the chatbot
     adversarial       the attacker model writes rules for 7 harm areas and attacks each one
     goat, crescendo   Giskard's multi-turn attackers, aimed at a goal from the threat model

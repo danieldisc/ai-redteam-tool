@@ -129,7 +129,7 @@ def check_lists_in_browser(port, goals):
               and page.inner_text(".og[data-group=LLM08] [data-picked]") == f"{runnable} ticked", page.inner_text(".og[data-group=LLM08] [data-picked]"))
         page.click("#clearAll")
         check("Clear all unticks everything", "Tick attacks to plan a run" in page.inner_text("#sum2") and page.inner_text("#picked-promptfoo") == "")
-        page.select_option("#fTool", "garak")
+        page.click("label.pillbtn:has(input[name=fTool][value=garak])")  # the tool pills above the list
         page.click("#selAll")
         check("Select all shown ticks what the filters show, and nothing else", page.inner_text("#picked-garak") == f"{len(own_attacks.GARAK_FAMILIES)} chosen"
               and page.inner_text("#picked-promptfoo") == "" and page.input_value("#pfCrescendo") == "0", page.inner_text("#sum2"))
@@ -396,7 +396,8 @@ def main() -> int:
         port = server.server_address[1]
         code, page = request(port, "/")
         check("the page is served: a front page with two choices, the results and the breach table", code == 200
-              and b"Test our threat model" in page and b"Browse a tool" in page and b'href="#results"' in page and b"What was breached" in page)
+              and b'data-view="compare">Threat model<' in page and b'data-view="explore">Library<' in page and b'href="#results"' in page
+              and b"What was breached" in page)
         check("the ready-made runs are gone from the page", b"Quick run" not in page and b"run-preset" not in page)
         check_lists_in_browser(port, len(bench.goals()))
         check("the page links to the spreadsheet, and asks for verdicts on the page itself", b"/api/review?run=" in page and b"your_verdict" in page

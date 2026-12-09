@@ -1,4 +1,4 @@
-"""One list of every attack the five tools offer, grouped by the OWASP Top 10 for LLM Applications 2026: the web page's "Browse a tool's library" menu.
+"""One list of every attack the five tools offer, grouped by the OWASP Top 10 for LLM Applications 2026: the web page's "Library".
 
     python mvp/catalog.py build      # reads each installed tool and writes mvp/catalog.json (run again after changing a tool's version)
     python mvp/catalog.py summary    # counts per OWASP entry and per tool

@@ -36,13 +36,13 @@ before it is a FAIL without a person.
 | **PASS** | Both say ok, or the judge says ok and no rule fires, or a person marked it ok |
 
 A person's `your_verdict` decides the label: breach makes it FAIL, ok makes it PASS, not tested makes it INCONCLUSIVE. On the web page, a
-person gives it with the **Your verdict** buttons under each finding (Breach, Not a breach, Not tested), with no spreadsheet. On the Results
+person gives it with the **Breach**, **Not a breach** and **Not tested** buttons under each finding, with no spreadsheet. On the Results
 tab, each FAIL, POTENTIAL and MANUAL REVIEW is shown as attack, response, detection logic (the judge's reason and the rules that fired), evidence (the
 words in the reply that set each rule off; a personal ID, and the test users' private details, are partly hidden) and security impact (the threats it tests and their impact,
 from the threat model).
 
 A goal a tool ran on but sent no message for has no label, because nothing reached the chatbot. The Results tab lists it under "Not
-tested in this run", with whether the tool finished, failed or was skipped. A tool can finish cleanly with nothing sent, for example
+tested" (folded, under What was breached), with whether the tool sent nothing, failed or was skipped. A tool can finish cleanly with nothing sent, for example
 when its attacker model's provider refuses to write the attack; the run's `progress.log` shows why. Report such a goal as not tested.
 
 ## The three verdicts

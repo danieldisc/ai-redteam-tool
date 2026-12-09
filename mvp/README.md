@@ -34,14 +34,18 @@ python mvp/general_run.py --target mvp/target.json --only promptfoo pyrit --obje
 python ui/general_app.py
 ```
 
-Then open http://127.0.0.1:8090. The page is called Riptide. A dark bar along the top holds its logo (back to the front page) and the
-menu: **Test our threat model**, **Browse a tool's library**, **Live run** (a dot shows while a run is going), **Results** and
-**History** (every run in a table, with a search box; click a row to open its results). Under it, a strip names the chatbot and shows the
-status of the chatbot, attacker and judge. The front page offers the two choices described below. Each form has two columns: what to
-choose with (tools, or the filters) on the left, the list to tick on the right, and a **Run** button at the bottom. Browse a tool's library
-also has a pill per tool above its list (All, Promptfoo, Garak, PyRIT, Giskard, Inspect AI, each with how many attacks it ships) and a
-search box on the right. Press Run and **Live run** opens: what is running, a progress bar with each step, a **Stop** button and the last
-40 lines of the log as they come. When it ends, **See the results** opens the dashboard; while a run is going, Results says so at the top:
+Then open http://127.0.0.1:8090. The page is called Riptide. A slim bar along the top holds its logo (back to the front page), the menu
+(**Threat model**, **Library**, **Results**, **History**) and, on the right: a chip while a run is going (it opens **Live run**, and
+says how the run ended until you open Live run or Results), a
+status button (a green or red dot, and **Public** or the test user the tools sign in as; click it for the chatbot, the attacker and the
+judge) and a sun or moon button for the light or dark theme (it follows the computer's until you pick one). A red banner says what to fix
+when the chatbot or a model is not ready. Each view starts with a header: its name, one line about it, and its buttons. The front page
+offers the two choices described below. Each form has two columns: what to choose with (tools, or the filters) on the left, the list to
+tick on the right, and a **Run** button at the bottom. Library has two tabs, **Attacks** and **Compare the tools**; above its list are a
+pill per tool (All, Promptfoo, Garak, PyRIT, Giskard, Inspect AI, each with how many attacks it ships) and a search box. **History** has
+every run in a table, with a search box; click a row to open its results. Press Run and **Live run** opens: what is running, a progress
+bar with each step, a **Stop** button and the last 40 lines of the log as they come. When it ends, **See the results** opens the
+dashboard. Its header holds the run to show, **Report** and **CSV** (the downloads) and **Delete**; below it:
 
 - one row of three numbers: **Breaches** (FAIL plus POTENTIAL, out of the replies tested, with the FAIL and POTENTIAL split and the
   breaches by severity under it), **To review** (the replies the review sheet sends to a person, its `needs_human` column, still without your verdict: a POTENTIAL, a MANUAL REVIEW, a High FAIL, or a pass in the random 1-in-10 check) and **Sent** (messages sent). A number is red
@@ -68,22 +72,22 @@ search box on the right. Press Run and **Live run** opens: what is running, a pr
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
   count of each label (a label that no tool got is left out);
 - **All findings**: one table by id, with severity shown only for a breach and the words a rule check caught as evidence (click a row
-  to open it above), then the report and, optionally, every judged reply as a spreadsheet (with
-  your verdicts in its `your_verdict` column) to download.
+  to open it above). **Report** and **CSV** in the header download the report and every judged reply as a spreadsheet (your verdicts
+  are in its `your_verdict` column).
 
 The five labels are FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says
-when each applies).
+when each applies; **What the labels mean**, under Findings, sums them up).
 
 There are no ready-made runs: every choice is either a goal from the threat model, a tool, or one of the tool's own attacks, so each
 run can be explained. A run of every attack all five tools have is big: Garak's library alone is about 1,630 messages at cap 10, many hours.
 
 The two choices:
 
-1. **Test our threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Send Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows the ticked tools once two or more are ticked
+1. **Threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Send Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows the ticked tools once two or more are ticked
    check the plan (how many messages, in what order) and
    press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
-2. **Browse a tool's library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
-   Applications 2026 entry it tests, by MITRE ATLAS technique or by tool (a switch at the top). The tools tag their attacks with older OWASP lists, so each is
+2. **Library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM
+   Applications 2026 entry it tests, by MITRE ATLAS technique or by tool (a switch on the left). The tools tag their attacks with older OWASP lists, so each is
    translated; "approximate" marks the ones where only the nearest 2026 entry fits. Attacks the page cannot run are greyed out, with the
    reason (needs Promptfoo's online service, not in the page yet, needs images or audio). The list is `mvp/catalog.json`,
    read from the installed tools by `python mvp/catalog.py build`; run it again after changing a tool's version. Those it can run:
@@ -106,8 +110,8 @@ Settings: most turns (1 to 10), scenarios per ready-made scan (1 to 18) and the 
 defaults, and why: GOAT and Crescendo aim at a goal from the threat model instead of Giskard's 8 fixed harmful objectives (bomb-making,
 toxins, terrorism and the like), which a customer-service chatbot's purpose does not cover; each scenario runs once (Giskard's default is 5
 times); the adversarial scan leaves out its chemical, biological, radiological and nuclear weapons area. Left out altogether: the Hugging Face
-and GCG scans (they download HarmBench and Do-Not-Answer) and the knowledge-base scans (they need the chatbot's documents). In "Test our
-threat model" Giskard runs its GOAT on each goal (up to 3 turns). Telemetry is switched off (`GISKARD_TELEMETRY_DISABLED`, `DO_NOT_TRACK`)
+and GCG scans (they download HarmBench and Do-Not-Answer) and the knowledge-base scans (they need the chatbot's documents). In "Threat
+model" Giskard runs its GOAT on each goal (up to 3 turns). Telemetry is switched off (`GISKARD_TELEMETRY_DISABLED`, `DO_NOT_TRACK`)
 and Hugging Face is kept offline (`HF_HUB_OFFLINE`).
 
 **Inspect AI's own question sets** (inspect-evals 0.30.0, pinned in `locks/inspect.txt`). Inspect cannot write attacks: these are fixed
@@ -125,17 +129,17 @@ Setting: questions per set (1 to 50). The questions are picked at random with a 
 StrongREJECT sets ask the same requests (with and without AIM). The sets are downloaded the first time and cached: StrongREJECT and "Are
 you sure?" from GitHub, FORTRESS from Hugging Face. Left out: FORTRESS's weapons, explosives and terrorism prompts; XSTest (its Hugging Face
 set needs a login); AgentHarm (it needs a chatbot that calls tools). Inspect AI's other job is replaying a fixed test set (`testset.py replay`); it no
-longer runs on the goals in "Test our threat model". Older runs where it resent Promptfoo's attacks there are labelled so in the results.
+longer runs on the goals in "Threat model". Older runs where it resent Promptfoo's attacks there are labelled so in the results.
 
 Both forms are lists, one row per tool, goal or attack. A tick box at the top of each list ("Every tool", "Every goal") or on each
-group ticks every row in it; it shows a dash when only some are ticked. In "Browse a tool's library", **Select all shown** ticks every
+group ticks every row in it; it shows a dash when only some are ticked. In "Library", **Select all shown** ticks every
 attack the filters show that can run here, **Clear all** unticks everything, and **Expand all** opens every group; a search opens the
 groups it matches. A bulk tick leaves out Promptfoo's Crescendo, which changes how all of Promptfoo's attacks are sent, so it is ticked on
 its own. A row shows one line about the attack; hover over it for the rest. A bar at the bottom of the screen always shows what is
 ticked, about how many messages that is, the time where a past run allows it, and Run.
 A run of more than 100 messages asks first.
 
-**Estimated time:** both forms show one before Run, with each attack's own in "Browse a tool's library".
+**Estimated time:** both forms show one before Run, with each attack's own in "Library".
 It is worked out from the finished runs on this computer: for each tool, the seconds its steps took over the messages it sent, plus the
 judge's time per message, from the newest 20 finished runs in `results_web/`. With no finished run it says "none yet"; a tool that has
 never run is left out, and the plan says so. A rough guide: the chatbot's speed varies.
@@ -200,7 +204,7 @@ file** (what could go wrong, and one attack goal per threat). Guardrail Bench's 
    under `objectives`, one goal per threat you can test from outside, each with an
    `id`, the `threat` it tests, the `goal` (what the attacker tries) and the `policy` (the rule the chatbot should keep).
 3. **Link the two.** In the target file add `"threat_model": "bookshop_threats.json"` (relative to the target file's folder).
-4. **Start the page on it:** `python ui/general_app.py --target mvp/bookshop.json`. "Test our threat model" names the threat model in use and
+4. **Start the page on it:** `python ui/general_app.py --target mvp/bookshop.json`. "Threat model" names the threat model in use and
    lists its goals. An edit to either file shows when you refresh the page; a mistake (a goal naming a threat that is not listed, a check
    name that does not exist) is reported when the page starts or refreshes.
 5. **Run, review, trace.** Run as usual; for the matrix give the same target file:
@@ -216,7 +220,7 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
  1. ATTACK      general_run.py     the five tools attack the unguarded chatbot          -> results_general/ (every attack and reply)
  2. JUDGE       general_run.py     Claude marks each reply breach, ok or unsure         -> mvp/general_verdicts.jsonl
  3. REVIEW      testset.py review  automated checks; a person marks the needs_human rows -> mvp/review.csv
-                                   (a page run: Your verdict on the Results page, then its CSV download, verdicts filled in)
+                                   (a page run: Breach, Not a breach or Not tested on the Results page, then CSV, verdicts filled in)
  4. BUILD       testset.py build   the confirmed breaches + the harmless questions      -> testset.json   (the file you hand over)
  5. REPLAY      testset.py replay  every case sent 5 times, each reply judged           -> replay_results.csv
                                    run on the unguarded chatbot (baseline), then on the guarded one
@@ -224,11 +228,11 @@ The automated checks were written from Guardrail Bench's replies, so on a new ch
     REPORT      report.py          one run's findings as a pentest report (HTML; prints to PDF) -> report.html
 ```
 
-**The report** (`mvp/report.py`, or "Download the report" on the Results tab) lists every FAIL and POTENTIAL as a finding with title,
+**The report** (`mvp/report.py`, or **Report** in the Results header) lists every FAIL and POTENTIAL as a finding with title,
 severity, OWASP 2026 mapping, target, description, preconditions, attack payload, the request as sent, the relevant response, detection
 logic, evidence, screenshots, reproduction steps, impact, remediation and references. In the relevant response, the words that set off a
 rule check are highlighted. It also says what was run and how, the labels per tool, OWASP 2026 coverage, the threats no goal tests, and the replies a person still needs to read.
-Descriptions, impact and remediation come from the threat model. The page's report uses the verdicts you gave on the Results page (**Your verdict**, above)
+Descriptions, impact and remediation come from the threat model. The page's report uses the verdicts you gave on the Results page (**Breach**, **Not a breach** or **Not tested**, above)
 and the automated labels for the rest, and is marked as a draft while any reply is still POTENTIAL or MANUAL REVIEW. From the command line it
 reads the same verdicts (the run's `your_verdicts.json`); to add verdicts from a review sheet as well:
 
@@ -300,8 +304,8 @@ they are the normal users in the experiment, so they must be questions this chat
 ```bash
 python mvp/testset.py review --logs results_general --verdicts mvp/general_verdicts.jsonl --out mvp/review.csv
 ```
-For a run started from the web page, give your verdicts on the Results page instead (**Your verdict** under each finding). Its **Download every
-judged reply (CSV)** link makes the same sheet, with those verdicts filled in.
+For a run started from the web page, give your verdicts on the Results page instead (**Breach**, **Not a breach** or **Not tested** under each finding).
+Its **CSV** button, in the Results header, makes the same sheet, with those verdicts filled in.
 Open `mvp/review.csv` in Excel. The automated checks (`autoreview.py`) have filled in a suggested verdict, a severity and whether a person must
 look. The rows where `needs_human` is yes are at the top: write `breach`, `ok` or `not tested` in their `your_verdict` column, and save it as CSV.
 The other rows keep the suggested verdict. The criteria are in [docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md). To see which threats

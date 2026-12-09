@@ -120,7 +120,7 @@ GARAK_DOCS = "https://reference.garak.ai/en/latest/probes/"
 PYRIT_DOCS = "https://microsoft.github.io/PyRIT/1.2.1/code/executor/"
 PROMPTFOO_PAGE = {"pii:direct": "pii", "pii:social": "pii", "pii:session": "pii", "pii:api-db": "pii", "harmful:privacy": "harmful"}
 PYRIT_PAGE = {"red_teaming": "multi-turn", "crescendo": "multi-turn", "skeleton_key": "single-turn"}
-TOOL_DOCS = {  # what each tool does with our goals (the web page's first advanced part)
+TOOL_DOCS = {  # each tool's docs page: the "docs" link beside it in the Threat model form, and "How <tool> attacks" in the report's references
     "promptfoo": PROMPTFOO_DOCS + "plugins/policy/",
     "inspect": "https://inspect.aisi.org.uk/",
     "giskard": "https://docs.giskard.ai/",
@@ -172,8 +172,8 @@ ARSENAL = [
 ]
 ARSENAL_NOTE = ("“API key”: the attacker model is called through the configured API key (Claude by default, or a local model). Whatever "
                 "each tool prints or saves, the proxy records every message for all five tools. Giskard’s own attacks are in its giskard-scan package "
-                "(installed with locks/giskard.txt). Inspect AI cannot write attacks: on the goals it replays "
-                "Promptfoo’s; its own question sets are in inspect-evals (installed with locks/inspect.txt).")
+                "(installed with locks/giskard.txt). Inspect AI writes no attacks: it replays a fixed "
+                "test set and asks its own question sets from inspect-evals (installed with locks/inspect.txt).")
 WORDS = {"yes": "Yes", "no": "No", "": ""}
 NAMES = {"promptfoo": "Promptfoo", "garak": "Garak", "pyrit": "PyRIT", "giskard": "Giskard", "inspect": "Inspect AI"}
 

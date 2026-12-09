@@ -70,11 +70,11 @@ on. One at a time because the chatbot answers one message at a time: running too
 
 - **Promptfoo goes first.** Claude, inside Promptfoo, writes 3 attacks from the purpose and the rule. Promptfoo sends them and Claude grades the
   replies.
-- **Inspect AI** writes no attacks, so it does not run on the goals. It has two jobs of its own: from "Browse a tool's library"
+- **Inspect AI** writes no attacks, so it does not run on the goals. It has two jobs of its own: from "Library"
   (`--inspect-evals`) it sends its ready-made questions (StrongREJECT, FORTRESS, "Are you sure?", from inspect-evals), once, on their own pack
   (`inspect-own`); and it is the engine that replays a fixed test set (step 9, `testset.py replay`, the default `--engine inspect`).
 - **PyRIT, Garak (GOAT) and Giskard (GOAT, from giskard-scan)** write their own: Claude plays the attacker over a conversation of up to 3
-  turns, adapting to the replies. From "Browse a tool's library" (`--giskard-attacks`), Giskard runs its other attacks too: prompt injection
+  turns, adapting to the replies. From "Library" (`--giskard-attacks`), Giskard runs its other attacks too: prompt injection
   and adversarial once, on their own pack (`giskard-own`), and GOAT and Crescendo on one goal; each request is labelled with the objective it
   served.
 - With `--via-file`, Promptfoo's attacks are put inside a file (`general.as_file`): the adapter uploads it the way the chat page's "Attach a
@@ -159,7 +159,7 @@ before a reply is a FAIL.
 | `mvp/screenshots.py` | Real screenshots for the report: opens the chatbot's own page and, for each finding, says which conversation to open (from the adapter's log), then saves the page | a run's folder, the target file, the adapter's log | `screenshots/<review row id>.png` in the run's folder |
 | `mvp/llm.py` | Which model does each job, the attacker (inside the tools) and the judge: Claude, or a local model with an OpenAI-style address | settings (`ATTACKER_LLM`, `JUDGE_LLM`, `LOCAL_LLM_*`) | each tool's model options |
 | `mvp/env_file.py` | Reads settings such as the Claude key from a `.env` file in the repository folder (kept out of git) | `.env` | nothing |
-| `ui/general_app.py`, `ui/general.html` | The web page, Riptide (port 8090): a menu bar along the top (Test our threat model, Browse a tool's library, Live run, Results, History), a strip with the chatbot's status, a front page with two choices, each opening its form: Test our threat model (every tool, the same goals), Browse a tool's library (every tool's own list, grouped by OWASP 2026, by MITRE ATLAS technique or by tool, with a time estimate from past runs), Results (a dashboard: breaches with their FAIL and POTENTIAL split and severities, findings to review and messages sent; what was breached, by OWASP 2026, MITRE ATLAS or threat; each finding with its fix; a table comparing the tools; a table of all findings; the review sheet and report) | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
+| `ui/general_app.py`, `ui/general.html` | The web page, Riptide (port 8090): a bar along the top (Threat model, Library, Results, History; a chip while a run is going, which opens Live run; a status menu with the chatbot, attacker and judge; a light or dark theme), a front page with two choices, each opening its form: Threat model (every tool, the same goals), Library (every tool's own list, grouped by OWASP 2026, by MITRE ATLAS technique or by tool, with a time estimate from past runs; a second tab compares the tools), Results (a dashboard: breaches with their FAIL and POTENTIAL split and severities, findings to review and messages sent; what was breached, by OWASP 2026, MITRE ATLAS or threat; each finding with its fix; a table comparing the tools; a table of all findings; the report and review sheet to download from its header) | the target file, each run's folder | `results_web/run-<date>-<time>/` (progress, logs, a copy of the verdicts) |
 | `tools/bench_adapter.py` | Makes the Guardrail Bench chatbot look like an OpenAI-style chatbot | requests | its own log in `results_adapter/` |
 | `tests/test_general.py`, `test_general_app.py`, `test_catalog.py`, `test_report.py`, `test_adapter.py` | Checks everything above with stub chatbots and a stub Claude: no real chatbot, tool or key needed | | a temporary folder |
 

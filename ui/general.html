@@ -4,27 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Riptide · AI red-team assessment</title>
+<meta name="color-scheme" content="light dark">
+<script>  // the theme, before the page draws: the one picked with the button in the top bar, else the system's
+  (() => { let t = null; try { t = localStorage.getItem("riptide-theme"); } catch (e) {}
+    document.documentElement.dataset.theme = t === "dark" || t === "light" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();
+</script>
 <style>
-  :root { --bg:#f4f6f8; --card:#ffffff; --ink:#1c2330; --muted:#5b6577; --line:#d9dee7; --accent:#1f5fbf; --accent-ink:#ffffff; --soft:#eef3fb;
-          --good:#14733a; --good-bg:#e2f4e8; --bad:#a3231a; --bad-bg:#fbe6e3; --warn:#8a5a00; --warn-bg:#fff2d6; color-scheme: light; }
+  /* Two themes. Dark follows the system unless the sun or moon button in the top bar picked one (kept in this browser). Every colour comes
+     from here: --accent is for text, borders and focus rings; --fill is a solid accent with white text on it. */
+  :root { --bg:#f6f7f9; --card:#ffffff; --card-2:#f3f5f8; --ink:#151a23; --muted:#5f6b7c; --line:#e3e7ed; --line-2:#c7cfda;
+          --accent:#2563eb; --fill:#2563eb; --fill-hover:#1d4ed8; --accent-ink:#ffffff; --soft:#eef2f7; --sel:#eef4ff;
+          --good:#14733a; --good-bg:#e2f4e8; --bad:#b42318; --bad-bg:#fde8e6; --warn:#946200; --warn-bg:#fff4d6; --warn-line:#f0d9a8;
+          --hi:#b42318; --med:#9a5b00; --low:#2f6db5; --attack-bg:#fdf0ee; --attack-line:#f3d3cf; --mark-bg:#ffd9d5; --mark-ink:#7d1610;
+          --term-bg:#151a23; --term-ink:#e3e8f0; --shadow:0 1px 2px rgba(21,26,35,.05); --pop:0 12px 32px rgba(21,26,35,.16);
+          --top:rgba(255,255,255,.95); --top-ink:#151a23; --top-muted:#5f6b7c; --top-hi:#eef2f7; --top-line:#e3e7ed; color-scheme:light; }
+  :root[data-theme="dark"] { --bg:#0e1014; --card:#15181e; --card-2:#1b1f27; --ink:#e6e8ec; --muted:#9aa3b2; --line:#262b35; --line-2:#3a4150;
+          --accent:#60a5fa; --fill:#2563eb; --fill-hover:#1d4ed8; --accent-ink:#ffffff; --soft:#1d222c; --sel:rgba(59,130,246,.14);
+          --good:#4ade80; --good-bg:rgba(34,197,94,.14); --bad:#f87171; --bad-bg:rgba(239,68,68,.15); --warn:#fbbf24; --warn-bg:rgba(245,158,11,.14);
+          --warn-line:rgba(245,158,11,.35); --hi:#f87171; --med:#fbbf24; --low:#60a5fa; --attack-bg:rgba(239,68,68,.08); --attack-line:rgba(239,68,68,.28);
+          --mark-bg:rgba(239,68,68,.35); --mark-ink:#ffe4e1; --term-bg:#0a0c10; --term-ink:#d7dde8; --shadow:none; --pop:0 12px 32px rgba(0,0,0,.5);
+          --top:rgba(14,16,20,.9); --top-ink:#e6e8ec; --top-muted:#9aa3b2; --top-hi:#1d222c; --top-line:#262b35; color-scheme:dark; }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  html { scroll-padding-top:calc(var(--topbar-h, 57px) + 8px); scroll-padding-bottom:80px; }  /* a focused control never hides under the top bar or the run bar */  /* buttons and links below are inline-flex: hidden must still hide them */
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
-  .home { padding:24px; }
-  .doors { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:16px; text-align:left; }
-  a.door { display:flex; flex-direction:column; gap:8px; border:1px solid var(--line); border-radius:12px; padding:24px; color:inherit;
-           text-decoration:none; transition:border-color .15s, box-shadow .15s; }
-  a.door:hover, a.door:focus-visible { border-color:var(--accent); box-shadow:0 2px 10px rgba(31,95,191,.12); }
-  a.door:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-  a.door b { font-size:20px; } a.door b::after { content:" →"; color:var(--accent); }
-  .last { margin:20px 0 0; } .last[hidden] { display:none; }
-  .last a { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; } .last a:hover { text-decoration:underline; }
-  @media (max-width:640px) { .home { padding:16px; } }
   h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:20px; margin:0 0 4px; } h3 { font-size:16px; margin:16px 0 8px; }
   .muted { color:var(--muted); } .small { font-size:14px; }
   .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; }
   .ok { background:var(--good-bg); color:var(--good); } .no { background:var(--bad-bg); color:var(--bad); } .wait { background:var(--warn-bg); color:var(--warn); }
   .grey { background:var(--soft); color:var(--muted); }
-  .status { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:10px; }
   label.choice { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; }
@@ -34,13 +42,15 @@
   .order { flex:none; width:24px; height:24px; border-radius:50%; background:var(--soft); color:var(--accent); font-weight:700; font-size:14px;
            display:inline-flex; align-items:center; justify-content:center; }
   .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:16px; }
-  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
-  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+  button, .btn { font:inherit; font-size:14px; font-weight:600; line-height:20px; padding:7px 14px; border-radius:8px; border:1px solid var(--line);
+                 background:var(--card); color:var(--ink); cursor:pointer; display:inline-flex; gap:6px; align-items:center; justify-content:center; text-decoration:none; }
+  button.primary, .btn.primary { background:var(--fill); color:var(--accent-ink); border-color:var(--fill); }
+  button.danger, .btn.danger { color:var(--bad); } button svg, .btn svg { width:16px; height:16px; flex:none; }
   button:disabled { opacity:.5; cursor:not-allowed; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .error { color:var(--bad); font-weight:600; }
   .warn { color:var(--warn); }
-  pre { background:#1c2330; color:#e3e8f0; border-radius:8px; padding:12px; max-height:260px; overflow:auto; font-size:13px; white-space:pre-wrap; margin:12px 0 0; }
+  pre { background:var(--term-bg); color:var(--term-ink); border-radius:8px; padding:12px; max-height:260px; overflow:auto; font-size:13px; white-space:pre-wrap; margin:12px 0 0; }
   table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
   th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
   th { font-size:14px; color:var(--muted); font-weight:600; }
@@ -51,12 +61,12 @@
   .stepper select { flex:1 1 260px; }
   .stepper .count { font-weight:600; min-width:7em; text-align:center; }
   .tag { font-size:13px; font-weight:600; color:var(--muted); }
-  select { max-width:100%; min-width:0; font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:var(--card); }
+  select { max-width:100%; min-width:0; font:inherit; font-size:14px; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
   .scroll { overflow-x:auto; }
   .plan { background:var(--soft); border-radius:8px; padding:12px 14px; margin-top:16px; font-size:14px; }
   .plan ol { margin:6px 0 0; padding-left:22px; } .plan li { margin:2px 0; }
   .tool { border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:14px; }
-  .tool h3 { margin:0 0 2px; display:flex; gap:10px; align-items:center; }
+  .tool h4 { font-size:16px; margin:0 0 2px; display:flex; gap:10px; align-items:center; }
   .tool > details { margin-top:0; } .tool > details > summary { list-style:none; } .tool > details > summary::-webkit-details-marker { display:none; }
   .tool .chev { display:inline-block; transition:transform .15s; color:var(--muted); } .tool > details[open] .chev { transform:rotate(90deg); }
   .tool .picked { font-size:13px; font-weight:600; color:var(--accent); }
@@ -69,35 +79,33 @@
   details { margin-top:12px; } summary { cursor:pointer; }
   table.arsenal { font-size:14px; min-width:720px; } table.arsenal td, table.arsenal th { vertical-align:top; padding:6px 8px; }
   table.arsenal th:first-child { width:22%; } .mark { font-weight:700; margin-right:4px; }
-  .bar { height:12px; background:var(--soft); border-radius:999px; overflow:hidden; margin-top:12px; } .bar div { height:100%; width:0; background:var(--accent); transition:width .4s; }
-  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--warn); margin-left:6px; vertical-align:middle; }
-  .dot[hidden] { display:none; }
+  .bar { height:12px; background:var(--soft); border-radius:999px; overflow:hidden; margin-top:12px; } .bar div { height:100%; width:0; background:var(--fill); transition:width .4s; }
   .panel { display:grid; grid-template-columns:minmax(0, 1fr); gap:24px; }
   .panel[hidden] { display:none; }
   .knobs label[hidden], .tool[hidden] { display:none; }
-  a.download { font-weight:600; color:var(--accent); }
   .summary { font-size:20px; font-weight:600; margin:8px 0; }
   .move { display:flex; flex-direction:column; gap:4px; margin-left:auto; flex:none; }
   .move button { padding:0 8px; line-height:1.4; font-size:14px; }
-  .tool h3 .move { flex-direction:row; }
+  .tool h4 .move { flex-direction:row; }
   .est { display:block; margin-top:8px; }
   .filters { margin-top:8px; font-size:15px; } .filters label { display:flex; gap:6px; align-items:center; }
-  .filters input[type=search] { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); min-width:0; width:220px; max-width:100%; }
+  .filters input[type=search] { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); min-width:0; width:220px; max-width:100%; background:var(--card); color:var(--ink); }
   label.choice[hidden], .og[hidden] { display:none; }
   /* dashboard lists: one row per item in a bordered list, an "all" tick box on each list and group, a bar with the totals at the bottom */
   .list { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
   .orow { display:flex; gap:10px; align-items:center; padding:8px 12px; border-top:1px solid var(--line); } .orow:first-child { border-top:none; }
   .orow .move { margin-left:auto; flex-direction:row; } #orderBox[hidden] { display:none; }
-  .list .head, .og-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:var(--bg); }
+  .list .head, .og-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:var(--card-2); }
   .list .head { border-bottom:1px solid var(--line); } .list .head label { display:flex; gap:10px; align-items:center; font-weight:600; cursor:pointer; }
   .list label.choice, .og label.choice { border:none; border-top:1px solid var(--line); border-radius:0; padding:8px 12px; box-shadow:none; align-items:baseline; }
   .list .head + div > label.choice:first-child { border-top:none; }
-  .list label.choice:hover:not(.off), .og label.choice:hover:not(.off) { background:var(--bg); box-shadow:none; }
-  .list label.choice:has(input:checked), .og label.choice:has(input:checked) { background:var(--soft); border-color:var(--line); }
+  .list label.choice:hover:not(.off), .og label.choice:hover:not(.off) { background:var(--card-2); box-shadow:none; }
+  .list label.choice:has(input:checked), .og label.choice:has(input:checked) { background:var(--sel); border-color:var(--line); }
   label.choice .cols b, label.choice .a-main > b { display:inline; }
   .cols { display:grid; grid-template-columns:minmax(0, 220px) minmax(0, 1fr); gap:2px 16px; flex:1; min-width:0; align-items:baseline; }
   .og { border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:8px; }
-  .og-head .og-toggle { flex:1; min-width:0; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; text-align:left; border:none; background:none; padding:2px 0; }
+  .og-head .og-toggle { flex:1; min-width:0; display:flex; gap:10px; align-items:baseline; justify-content:flex-start; flex-wrap:wrap; text-align:left;
+                        border:none; background:none; padding:2px 0; font-size:15px; font-weight:400; }
   .og-toggle .chev { color:var(--muted); display:inline-block; transition:transform .15s; } .og-toggle[aria-expanded="true"] .chev { transform:rotate(90deg); }
   .og-head .picked { font-size:13px; font-weight:600; color:var(--accent); }
   .og-body > .note { padding:6px 12px 8px 40px; margin:0; }
@@ -110,28 +118,29 @@
   .bar-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
   .bar-tools button { padding:4px 12px; font-size:14px; }
   .runbar { position:sticky; bottom:0; z-index:4; display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:20px -24px -24px; padding:12px 24px;
-            background:var(--card); border-top:1px solid var(--line); border-radius:0 0 12px 12px; box-shadow:0 -4px 14px rgba(28,35,48,.07); }
+            background:var(--card); border-top:1px solid var(--line); border-radius:0 0 12px 12px; box-shadow:0 -4px 14px rgba(0,0,0,.06); }
   .runbar .sum { flex:1 1 260px; min-width:0; font-weight:600; } .runbar .sum .muted { font-weight:400; }
-  /* Narrow columns follow the space they actually have (container queries), not the window: with the menu on the left, or when zoomed in,
+  /* Narrow columns follow the space they actually have (container queries), not the window: beside each form's left column, or when zoomed in,
      the window can be wide while a column is narrow. main and each form's main column are containers. */
   main { container:main / inline-size; } .split-main { container-type:inline-size; }
   label.choice > span { min-width:0; overflow-wrap:anywhere; }
-  label.choice.off { opacity:.55; cursor:default; background:var(--bg); }
+  label.choice.off { opacity:.55; cursor:default; background:var(--card-2); }
   .badge { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); color:var(--muted); margin:2px 4px 0 0; }
   .badge.off { background:var(--warn-bg); color:var(--warn); }
   code { font-size:13px; overflow-wrap:anywhere; }
   /* look and feel: soft depth on cards, a clear mark on what is ticked */
   h1 { letter-spacing:-.01em; } h2 { letter-spacing:-.005em; }
-  section { box-shadow:0 1px 2px rgba(28,35,48,.05), 0 4px 16px rgba(28,35,48,.04); padding:24px; }
+  section { box-shadow:var(--shadow); padding:24px; }
   section > h3 { margin-top:28px; padding-top:16px; border-top:1px solid var(--line); }
   section > h2 + p { max-width:75ch; }
   label.choice { background:var(--card); transition:border-color .15s, background .15s, box-shadow .15s; }
-  label.choice:hover:not(.off) { border-color:#b7c3d6; box-shadow:0 1px 4px rgba(28,35,48,.06); }
-  label.choice:has(input:checked) { border-color:var(--accent); background:var(--soft); }
-  button { transition:background .15s, border-color .15s; } button:hover:not(:disabled) { border-color:#b7c3d6; }
-  button.primary:hover:not(:disabled) { background:#1a52a6; border-color:#1a52a6; }
+  label.choice:hover:not(.off) { border-color:var(--line-2); }
+  label.choice:has(input:checked) { border-color:var(--accent); background:var(--sel); }
+  button, .btn { transition:background .15s, border-color .15s; } button:hover:not(:disabled), .btn:hover { background:var(--card-2); border-color:var(--line-2); }
+  button.primary:hover:not(:disabled), .btn.primary:hover { background:var(--fill-hover); border-color:var(--fill-hover); }
+  button.danger:hover:not(:disabled) { background:var(--bad-bg); border-color:var(--bad); }
   .plan { border-left:3px solid var(--accent); }
-  .notice { margin-top:16px; border:1px solid var(--line); border-left:3px solid var(--muted); border-radius:8px; background:var(--bg); padding:12px 16px; font-size:14px; }
+  .notice { margin-top:16px; border:1px solid var(--line); border-left:3px solid var(--muted); border-radius:8px; background:var(--card-2); padding:12px 16px; font-size:14px; }
   .notice[hidden] { display:none; }
   .notice > summary { font-weight:600; color:var(--muted); }
   .notice > summary + ul { margin-top:8px; }
@@ -144,59 +153,110 @@
   .notice .tid { flex:none; width:36px; font-weight:700; color:var(--muted); }
   .notice .why { display:block; color:var(--muted); }
 
-  /* ---------- the app shell: a dark bar along the top (logo and sections), a strip with the chatbot and its status, the page below ---------- */
-  :root { --top:#141923; --top-ink:#e6eaf2; --top-muted:#a3adbf; --top-hi:#1f2737; --crimson:#e5484d; --hi:#a3231a; --med:#b86e00; --low:#2f6db5; }
-  :root { --edge:max(32px, calc((100% - 1280px) / 2 + 32px)); }  /* the bars' sides line up with the page's, which is 1280px at most */
-  .topbar { display:flex; align-items:stretch; gap:0 28px; flex-wrap:wrap; padding:0 var(--edge); background:var(--top); color:var(--top-ink); }
+  /* ---------- the app shell: a slim bar along the top (logo, the four sections, the run going, the status menu, the theme), then the view:
+     a header (its name, one line, its actions), then its cards ---------- */
+  :root { --edge:max(32px, calc((100% - 1280px) / 2 + 32px)); --topbar-h:57px; }  /* the bar lines up with the page (1280px at most); its height is measured */
+  a { color:var(--accent); }
+  input[type=checkbox], input[type=radio] { accent-color:var(--fill); }
+  .topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:8px 24px; flex-wrap:wrap; min-height:56px; padding:8px var(--edge);
+            background:var(--top); color:var(--top-ink); border-bottom:1px solid var(--top-line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
   .topbar h1 { margin:0; display:flex; font-size:inherit; }
-  .brand { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; font-size:20px; font-weight:700; letter-spacing:.01em; padding:10px 0; }
-  .brand svg { width:32px; height:32px; flex:none; color:var(--top-ink); }
-  .nav { display:flex; flex-wrap:wrap; }
-  .nav a { display:flex; gap:6px; align-items:center; min-height:56px; padding:0 14px; color:var(--top-muted); text-decoration:none; font-size:15px;
-           border-top:3px solid transparent; border-bottom:3px solid transparent; }
+  .brand { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; font-size:18px; font-weight:700; letter-spacing:-.01em; }
+  .brand svg { width:28px; height:28px; flex:none; }
+  .nav { display:flex; gap:2px; }
+  .nav a { display:flex; align-items:center; min-height:36px; padding:0 12px; border-radius:8px; color:var(--top-muted); text-decoration:none;
+           font-size:14px; font-weight:500; white-space:nowrap; }
   .nav a:hover { color:var(--top-ink); background:var(--top-hi); }
-  .nav a[aria-current="page"] { color:var(--top-ink); border-bottom-color:var(--crimson); font-weight:600; }
-  .nav a:focus-visible, .brand:focus-visible { outline:2px solid #8fb4ff; outline-offset:-2px; border-radius:4px; }
-  .nav .dot { background:#ffc24d; margin-left:0; animation:pulse 1.6s ease-in-out infinite; }
+  .nav a[aria-current="page"] { color:var(--top-ink); background:var(--top-hi); font-weight:600; }
+  .brand:focus-visible, .nav a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
+  .runchip:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .phead h2:focus { outline:none; }  /* focused only so keyboard and screen-reader users land on the new view */
+  .topright { margin-left:auto; display:flex; gap:6px; align-items:center; }
+  button.ghost { background:none; border-color:transparent; color:var(--top-muted); font-weight:500; }
+  button.ghost:hover:not(:disabled), button.ghost[aria-expanded="true"] { background:var(--top-hi); border-color:transparent; color:var(--top-ink); }
+  button.icon { padding:7px; } #themeBtn svg { width:18px; height:18px; }
+  .sdot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none; }
+  .sdot.ok { background:var(--good); } .sdot.no { background:var(--bad); }
+  /* the run chip: there while a run goes; when a run this page watched ends, it says how until Live run or Results is opened */
+  .runchip { display:inline-flex; gap:8px; align-items:center; padding:5px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink);
+             font-size:13px; font-weight:600; text-decoration:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .runchip:hover { border-color:var(--line-2); }
+  .runchip.live { background:var(--warn-bg); border-color:var(--warn-line); color:var(--warn); }
+  .runchip.live .sdot { background:var(--warn); animation:pulse 1.6s ease-in-out infinite; }
+  .runchip.done .sdot { background:var(--good); } .runchip.bad .sdot { background:var(--bad); }
   @keyframes pulse { 50% { opacity:.3; } }
-  @media (prefers-reduced-motion:reduce) { .nav .dot { animation:none; } }
-  header.pagehead { display:flex; gap:8px 16px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:var(--card);
-                    border-bottom:1px solid var(--line); padding:10px var(--edge); }
-  header.pagehead .status { margin:0; gap:6px; justify-content:flex-end; }
-  header.pagehead .status .pill { font-size:12px; padding:2px 9px; }
-  main { max-width:1280px; margin:0 auto; padding:24px 32px 48px; }
+  @media (prefers-reduced-motion:reduce) { .runchip.live .sdot { animation:none; } }
+  /* the status menu: the chatbot, the models and who the tools talk to it as, out of the way until asked for */
+  .sys { position:relative; }
+  .sysbtn svg { width:14px; height:14px; opacity:.7; }
+  .pop { position:absolute; right:0; top:calc(100% + 8px); z-index:30; width:min(400px, calc(100vw - 88px)); padding:16px; border:1px solid var(--line);
+         border-radius:12px; background:var(--card); color:var(--ink); box-shadow:var(--pop); font-size:14px; }
+  .pop-k { margin:0; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .pop-purpose { margin:6px 0 4px; max-height:9em; overflow:auto; }
+  .pop-list { list-style:none; margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--line); display:grid; gap:8px; }
+  .pop-list li { display:flex; gap:10px; align-items:baseline; }
+  .mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12.5px; overflow-wrap:anywhere; }
+  .i-sun { display:none; } :root[data-theme="dark"] .i-sun { display:block; } :root[data-theme="dark"] .i-moon { display:none; }
+  main { max-width:1280px; margin:0 auto; padding:28px 32px 56px; }
+  #setupError { margin-bottom:24px; display:block; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  /* the search boxes (Browse a tool's library, History): round, with a magnifier, on the right */
-  .find input { font:inherit; font-size:15px; width:300px; max-width:100%; padding:7px 14px 7px 36px; border-radius:999px; border:1px solid var(--line);
-                background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235b6577' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 13px center / 15px; }
+  /* each view's header: its name, one line about it, its actions on the right */
+  .phead { display:flex; gap:12px 24px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; }
+  .phead h2 { font-size:26px; line-height:1.2; letter-spacing:-.02em; margin:0; }
+  .phead .sub { margin:6px 0 0; color:var(--muted); max-width:75ch; overflow-wrap:anywhere; } .phead .sub:empty { display:none; }
+  .phead-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+  .runpick { flex:1 1 420px; } .runpick select { flex:1 1 240px; min-width:0; max-width:460px; } #runLinks { display:contents; }
+  /* tabs under a header (Library: its attacks, and the five tools side by side) */
+  .tabs { display:flex; border-bottom:1px solid var(--line); margin:-8px 0 -4px; }
+  .tabs [role=tab], .tabs [role=tab]:hover:not(:disabled) { border:none; border-bottom:2px solid transparent; border-radius:0; background:none;
+                                                           padding:8px 2px; margin:0 20px -1px 0; color:var(--muted); }
+  .tabs [role=tab]:hover:not(:disabled) { color:var(--ink); }
+  .tabs [role=tab][aria-selected="true"], .tabs [role=tab][aria-selected="true"]:hover:not(:disabled) { color:var(--ink); border-bottom-color:var(--accent); }
+  .tabs [role=tab]:focus-visible { outline-offset:-2px; }
+  /* the front page: a card for each way to pick the attacks */
+  .doors { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:16px; }
+  a.door { display:flex; flex-direction:column; gap:6px; padding:22px 24px; border:1px solid var(--line); border-radius:12px; background:var(--card);
+           box-shadow:var(--shadow); color:inherit; text-decoration:none; transition:border-color .15s, box-shadow .15s; }
+  a.door:hover, a.door:focus-visible { border-color:var(--accent); box-shadow:0 0 0 3px var(--sel); }
+  a.door:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .door-ic { display:grid; place-items:center; width:40px; height:40px; margin-bottom:6px; border-radius:10px; background:var(--sel); color:var(--accent); }
+  .door-ic svg { width:22px; height:22px; }
+  a.door b { font-size:18px; } a.door b::after { content:" →"; color:var(--accent); }
+  .last { margin:0; } .last a { font-weight:600; text-decoration:none; white-space:nowrap; } .last a:hover { text-decoration:underline; }
+  /* the search boxes (Library, History): round, with a magnifier */
+  .find input { font:inherit; font-size:14px; width:280px; max-width:100%; padding:7px 14px 7px 36px; border-radius:999px; border:1px solid var(--line); color:var(--ink);
+                background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a94a3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 13px center / 15px; }
   /* the tool filter above the list of attacks: one pill per tool, the ticked one filled */
-  .libbar { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:20px 0 4px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+  .libbar { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:0 0 4px; padding-bottom:16px; border-bottom:1px solid var(--line); }
   .libbar .find { margin-left:auto; flex:1 1 200px; max-width:300px; } .libbar .find input { width:100%; }
-  .pills { display:flex; gap:8px; flex-wrap:wrap; } .pills[hidden] { display:none; }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; }
   .pillbtn { position:relative; display:inline-flex; gap:6px; align-items:baseline; padding:6px 14px; border:1px solid var(--line); border-radius:999px;
              background:var(--card); color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; transition:background .15s, border-color .15s; }
   .pillbtn input { position:absolute; opacity:0; pointer-events:none; }
   .pillbtn .n { font-weight:400; font-size:13px; color:var(--muted); }
-  .pillbtn:hover { border-color:#b7c3d6; }
-  .pillbtn:has(input:checked) { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); } .pillbtn:has(input:checked) .n { color:#d6e3fa; }
+  .pillbtn:hover { border-color:var(--line-2); }
+  .pillbtn:has(input:checked) { background:var(--fill); border-color:var(--fill); color:var(--accent-ink); } .pillbtn:has(input:checked) .n { color:var(--accent-ink); }
   .pillbtn:has(input:focus-visible) { outline:3px solid var(--accent); outline-offset:2px; }
-  /* the live run: its own view, with the progress log open */
-  .live-head { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; } .live-head h2 { margin:0; }
-  #jobWhat { margin:6px 0 0; overflow-wrap:anywhere; } #progress .bar { height:14px; margin-top:16px; }
+  /* the live run */
+  #progress .bar { height:10px; margin:0 0 16px; } #progress .logtools { margin-top:0; }
   #log { max-height:min(60vh, 640px); min-height:200px; }
-  .banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0; padding:10px 14px; border:1px solid #f0d9a8; border-radius:10px;
-            background:var(--warn-bg); color:var(--warn); font-weight:600; } .banner a { color:inherit; } .banner[hidden] { display:none; }
-  /* History: every run in a table; a row opens its results */
+  .banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0; padding:10px 14px; border:1px solid var(--warn-line); border-radius:10px;
+            background:var(--warn-bg); color:var(--warn); font-weight:600; } .banner a { color:inherit; }
+  .banner.bad { border-color:var(--bad); background:var(--bad-bg); color:var(--bad); }
+  /* History: every run in a table, in a card of its own; a row opens its results */
+  section.flush { padding:0; overflow:hidden; }
+  section.flush th, section.flush td { padding:10px 16px; } section.flush tbody tr:last-child td { border-bottom:none; }
   table.history { font-size:14px; min-width:640px; } table.history td { vertical-align:top; }
-  table.history tbody tr[data-run] { cursor:pointer; } table.history tbody tr[data-run]:hover td { background:var(--bg); }
-  table.history tr[aria-current="true"] td { background:var(--soft); }
+  table.history tbody tr[data-run] { cursor:pointer; } table.history tbody tr[data-run]:hover td { background:var(--card-2); }
+  table.history tr[aria-current="true"] td { background:var(--sel); }
   table.history .nowrap { white-space:nowrap; font-variant-numeric:tabular-nums; } table.history .what { overflow-wrap:anywhere; }
   table.history tr:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
   /* the two forms: a narrow column on the left (tools, filters, settings), the long list on the right, the run bar along the bottom */
-  section.form { padding:24px 24px 24px; }
-  .split { display:grid; grid-template-columns:minmax(280px, 360px) minmax(0, 1fr); gap:24px; margin-top:8px; align-items:start; }
-  .split > div > h3:first-child { margin-top:8px; }
-  .split-side { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; padding:2px 8px 2px 6px; margin:-2px -8px -2px -6px; }  /* room for focus rings */
+  section.form { padding:24px; }
+  .split { display:grid; grid-template-columns:minmax(280px, 360px) minmax(0, 1fr); gap:24px; align-items:start; }
+  .split > div > h3:first-child { margin-top:0; }
+  .split-side { position:sticky; top:calc(var(--topbar-h) + 16px); max-height:calc(100vh - var(--topbar-h) - 96px); overflow-y:auto;
+                padding:2px 8px 2px 6px; margin:-2px -8px -2px -6px; }  /* under the top bar; room for focus rings */
   .split-side .cols { grid-template-columns:minmax(0, 1fr); }
   .split-side label.choice#viaFileBox { flex:1; }
   details.advanced { margin-top:16px; } details.advanced > summary { font-size:14px; }
@@ -207,12 +267,10 @@
   .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .seg label { flex:1; justify-content:center; padding:6px 4px; font-size:14px; cursor:pointer; border-left:1px solid var(--line); }
   .seg label:first-child { border-left:none; } .seg input { position:absolute; opacity:0; pointer-events:none; }
-  .seg label:has(input:checked) { background:var(--soft); color:var(--accent); font-weight:600; }
+  .seg label:has(input:checked) { background:var(--sel); color:var(--accent); font-weight:600; }
   .seg label:has(input:focus-visible) { outline:3px solid var(--accent); outline-offset:-3px; }
   .split-main label.arow { grid-template-columns:auto 84px minmax(0, 1fr) 90px 120px; }
   /* ---------- the results dashboard ---------- */
-  .dash-head { display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
-  .dash-head h2 { margin:0; } .runpick { margin-top:0; flex:1 1 360px; min-width:0; justify-content:flex-end; flex-wrap:wrap; } .runpick select { flex:1 1 200px; min-width:0; max-width:520px; }
   #results { display:grid; gap:16px; }
   .dash-title { margin:0; font-size:20px; } .dash-meta { margin:2px 0 0; }
   .dash-what summary, .untested summary { cursor:pointer; } .dash-what p { margin:6px 0 0; }
@@ -232,7 +290,7 @@
   table.cmp .rate .meter { width:56px; height:8px; border-radius:999px; background:var(--soft); overflow:hidden; }
   table.cmp .rate .meter i { display:block; height:100%; background:var(--hi); }
   .duo { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:16px; align-items:start; }
-  .panel-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(28,35,48,.05); min-width:0; }
+  .panel-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:var(--shadow); min-width:0; }
   .panel-card > h3:first-child, .ph { margin:0 0 10px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
   .ph h3 { margin:0; }
   .surface { list-style:none; margin:0; padding:0; }
@@ -248,19 +306,20 @@
   .sevtag { font-weight:700; font-size:13px; padding:1px 8px; border-radius:6px; }
   .sevtag.High { background:var(--bad-bg); color:var(--hi); } .sevtag.Medium { background:var(--warn-bg); color:var(--med); } .sevtag.Low { background:var(--soft); color:var(--low); }
   .bubble { border-radius:12px; padding:10px 14px; margin-top:10px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; max-height:260px; overflow-y:auto; }
-  .bubble.attack { background:#fbecea; border:1px solid #f2cdc9; margin-left:12%; }
-  .bubble.reply { background:var(--bg); border:1px solid var(--line); margin-right:12%; }
+  .bubble.attack { background:var(--attack-bg); border:1px solid var(--attack-line); margin-left:12%; }
+  .bubble.reply { background:var(--card-2); border:1px solid var(--line); margin-right:12%; }
   .bubble .who { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
-  .bubble mark { background:#ffd9d5; color:#7d1610; border-radius:3px; padding:0 2px; }
+  .bubble mark { background:var(--mark-bg); color:var(--mark-ink); border-radius:3px; padding:0 2px; }
   .fix { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:14px; } .fix b { margin-right:6px; }
   .moment details { margin-top:8px; font-size:14px; } .moment details p { margin:6px 0; overflow-wrap:anywhere; }
-  table.findings td { vertical-align:top; font-size:14px; } table.findings tr.pick { cursor:pointer; } table.findings tr.pick:hover td { background:var(--bg); }
-  table.findings tr[aria-selected="true"] td { background:var(--soft); }
-  .leak { display:inline; background:#fbe6e3; color:#7d1610; border-radius:4px; padding:1px 4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
-  .downloads { display:flex; flex-direction:column; gap:10px; }
+  table.findings td { vertical-align:top; font-size:14px; } table.findings tr.pick { cursor:pointer; } table.findings tr.pick:hover td { background:var(--card-2); }
+  table.findings tr[aria-selected="true"] td { background:var(--sel); }
+  .leak { display:inline; background:var(--mark-bg); color:var(--mark-ink); border-radius:4px; padding:1px 4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  #moments { scroll-margin-top:12px; }
   .logtools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
   .logtools button { padding:6px 12px; font-size:14px; }
   #runLogBox summary { cursor:pointer; } #runLog { max-height:420px; }
+  .means-box { margin-top:14px; padding-top:10px; border-top:1px solid var(--line); }
   .means { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; font-size:14px; }
   .means li { display:grid; grid-template-columns:140px minmax(0, 1fr); gap:10px; align-items:start; }
   .means .pill { justify-self:start; white-space:nowrap; }
@@ -272,15 +331,15 @@
   .yours { font-size:12px; color:var(--muted); margin-left:6px; white-space:nowrap; }
   .fseg { margin:10px 0 8px; } .fseg label { display:flex; justify-content:center; align-items:baseline; } .fseg .n { color:var(--muted); font-weight:400; margin-left:4px; }
   #fPick { width:100%; } .moment .tags .fid { font-size:14px; }
-  .waiting { color:var(--warn, #9a6700); font-weight:600; white-space:nowrap; }
+  .waiting { color:var(--warn); font-weight:600; white-space:nowrap; }
   @container main (max-width:820px) { .duo { grid-template-columns:minmax(0, 1fr); } }
   @container main (max-width:860px) {
     .split { grid-template-columns:minmax(0, 1fr); } .split-side { position:static; max-height:none; overflow:visible; padding:0; margin:0; } }
   @media (max-width:900px) {
-    .topbar { padding:0 16px; gap:0 12px; } .nav a { min-height:44px; padding:0 10px; font-size:14px; }
-    header.pagehead { padding:10px 16px; } header.pagehead .status { justify-content:flex-start; } main { padding:16px 16px 40px; }
+    .topbar { padding:8px 16px; gap:6px 12px; } main { padding:20px 16px 40px; }
     .libbar .find { max-width:none; flex-basis:100%; } .find input { width:100%; }
   }
+  @media (max-width:760px) { .nav { order:3; flex-basis:100%; overflow-x:auto; } .nav a { flex:none; } #sysMode { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } .nav a:focus-visible { outline-offset:-2px; } .phead h2 { font-size:22px; } }
   @container main (max-width:640px) { .bubble.attack { margin-left:0; } .bubble.reply { margin-right:0; } }
   /* after the wide rules above, so these win in a narrow column */
   @container (max-width:600px) {
@@ -294,69 +353,66 @@
 <header class="topbar">
   <h1><a class="brand" href="#home"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M32 .5V7M32 57v6.5M.5 32H7M57 32h6.5" stroke="currentColor" stroke-width="3.5"/><path d="M13 32A14.45 14.45 0 1 1 34.07 39.73A12.1 12.1 0 1 0 13 32ZM51 32A14.45 14.45 0 1 1 29.93 24.27A12.1 12.1 0 1 0 51 32Z" fill="#5aa9ff"/><circle cx="32" cy="32" r="4.6" fill="#e5484d"/></svg>Riptide</a></h1>
   <nav class="nav" aria-label="Main">
-    <a href="#compare" data-view="compare">Test our threat model</a>
-    <a href="#explore" data-view="explore">Browse a tool’s library</a>
-    <a href="#run" data-view="run">Live run<span class="dot" id="runningDot" hidden title="A run is going"></span></a>
+    <a href="#compare" data-view="compare">Threat model</a>
+    <a href="#explore" data-view="explore">Library</a>
     <a href="#results" data-view="results">Results</a>
     <a href="#history" data-view="history">History</a>
   </nav>
-</header>
-<header class="pagehead"><div class="muted small" id="target">Loading…</div><div class="status" id="status"></div></header>
-<main>
- <div class="panel" id="home-panel">
-  <section class="home">
-    <div class="doors">
-      <a class="door" href="#compare"><b>Test our threat model</b>
-        <span class="muted">The tools you pick attack the same goals from <span class="tm-name"></span>. Use it to rank the tools.</span></a>
-      <a class="door" href="#explore"><b>Browse a tool’s library</b>
-        <span class="muted">Pick from every attack the five tools ship with. Use it to see what each tool can do.</span></a>
+  <div class="topright">
+    <a class="runchip" id="runChip" href="#run" data-view="run" hidden><span class="sdot"></span><span id="runChipText">Running</span></a>
+    <div class="sys">
+      <button type="button" class="ghost sysbtn" id="sysBtn" aria-expanded="false" aria-controls="sysMenu"><span class="sr-only">Chatbot status: </span><span class="sdot" id="sysDot"></span><span id="sysMode">Checking…</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="pop" id="sysMenu" hidden><p class="muted" style="margin:0">Loading…</p></div>
     </div>
-    <p class="last muted" id="lastRun" hidden></p>
-  </section>
+    <button type="button" class="ghost icon" id="themeBtn" aria-label="Switch to the dark theme" title="Dark theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+</header>
+<main>
+ <p class="sr-only" role="status" id="runSay"></p>
+ <div class="banner bad" id="setupError" role="alert" hidden></div>
+ <div class="panel" id="home-panel">
+  <div class="phead"><div><h2 tabindex="-1">Start a run</h2><p class="sub">Choose how the attacks are picked.</p></div></div>
+  <div class="doors">
+    <a class="door" href="#compare"><span class="door-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>Threat model</b>
+      <span class="muted">The tools you pick attack the same goals from <span class="tm-name"></span>. Use it to rank the tools.</span></a>
+    <a class="door" href="#explore"><span class="door-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="M15 6l3.5-1 3 13.5-3.5 1z"/></svg></span><b>Library</b>
+      <span class="muted">Pick from every attack the five tools ship with. Use it to see what each tool can do.</span></a>
+  </div>
+  <p class="last muted" id="lastRun" hidden></p>
  </div>
 
  <div class="panel" id="run-panel" hidden>
-  <section id="noJob"><h2>Live run</h2>
-    <p class="muted">No run is going, and none has run since this page was started. Start one from <a href="#compare">Test our threat model</a>
-      or <a href="#explore">Browse a tool’s library</a>; past runs are in <a href="#history">History</a>.</p></section>
+  <div class="phead"><div><h2 tabindex="-1">Live run</h2><p class="sub" id="jobWhat"></p></div>
+    <div class="phead-actions"><span id="jobState"></span><button class="danger" id="stop" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop</button>
+      <button class="primary" id="seeResults" hidden>See the results →</button></div></div>
+  <section id="noJob"><p class="muted" style="margin:0">Nothing is running. Start a run from <a href="#compare">Threat model</a> or <a href="#explore">Library</a>.</p></section>
   <section id="progress" hidden>
-    <div class="live-head"><h2>Live run</h2><span id="jobState"></span></div>
-    <p class="muted" id="jobWhat"></p>
     <div class="bar" id="barBox" hidden><div id="bar"></div></div>
-    <div class="row"><button id="stop" hidden>Stop</button><button class="primary" id="seeResults" hidden>See the results →</button></div>
-    <h3>Progress</h3>
-    <div class="logtools"><span class="muted small">The last 40 lines, as they come. Copy takes the whole log.</span>
+    <div class="logtools"><span><b>Progress</b> <span class="muted small">· the last 40 lines</span></span>
       <button type="button" id="copyLog">Copy the whole log</button></div><pre id="log"></pre>
   </section>
  </div>
 
  <div class="panel" id="history-panel" hidden>
-  <section>
-    <div class="dash-head"><h2>History</h2>
-      <label class="find"><span class="sr-only">Find a run</span><input type="search" id="hText" placeholder="Find a run, e.g. garak"></label></div>
-    <p class="muted small" id="hCount"></p>
-    <div class="scroll"><table class="history"><thead><tr><th>Started</th><th>Run</th><th>Took</th><th>Status</th></tr></thead>
-      <tbody id="runList"><tr><td colspan="4" class="muted">No runs yet.</td></tr></tbody></table></div>
-  </section>
+  <div class="phead"><div><h2 tabindex="-1">History</h2><p class="sub" id="hCount"></p></div>
+    <div class="phead-actions"><label class="find"><span class="sr-only">Find a run</span><input type="search" id="hText" placeholder="Find a run, e.g. garak"></label></div></div>
+  <section class="flush"><div class="scroll"><table class="history"><thead><tr><th>Started</th><th>Run</th><th>Took</th><th>Status</th></tr></thead>
+    <tbody id="runList"><tr><td colspan="4" class="muted">No runs yet.</td></tr></tbody></table></div></section>
  </div>
 
  <div class="panel" id="results-panel" hidden>
-  <p class="banner" id="runBanner" hidden>A run is going. <a href="#run">Follow it →</a></p>
-  <div class="dash-head">
-    <h2>Results</h2>
-    <div class="row runpick"><label for="runs" class="muted small">Run</label>
-      <select id="runs"></select><button id="deleteRun" hidden>Delete this run</button></div>
-  </div>
-  <div id="results"><section><p class="muted">No runs yet.</p></section></div>
+  <div class="phead"><div><h2 tabindex="-1">Results</h2></div>
+    <div class="phead-actions runpick"><label for="runs" class="sr-only">Run</label><select id="runs" hidden></select><span id="runLinks"></span>
+      <button class="danger" id="deleteRun" hidden title="Delete this run for good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button></div></div>
+  <div id="results"><section><p class="muted" style="margin:0">No runs yet.</p></section></div>
  </div>
 
  <div class="panel" id="compare-panel" hidden>
-  <section class="form">
-    <h2>Test our threat model</h2>
-    <p class="muted lead">The tools you tick attack the same goals, so their results can be ranked.</p>
+  <div class="phead"><div><h2 tabindex="-1">Threat model</h2><p class="sub">The tools you tick attack the same goals, so their results can be ranked.</p>
     <details class="intro"><summary>How it works</summary>
       <p class="muted small">Each goal is a threat from <span id="tmName"></span> that can be tested from outside. The tools run one after
-      another, goal by goal. Every attack and reply is recorded, and the judge gives each reply a first verdict.</p></details>
+      another, goal by goal. Every attack and reply is recorded, and the judge gives each reply a first verdict.</p></details></div></div>
+  <section class="form">
     <div class="split">
       <div class="split-side">
         <h3>Tools</h3>
@@ -388,18 +444,11 @@
  </div>
 
  <div class="panel" id="explore-panel" hidden>
-  <section class="form">
-    <h2>Browse a tool’s library</h2>
-    <p class="muted lead">Every attack the five tools ship with. To rank the tools, use Test our threat model.</p>
-    <div class="row intros">
-    <details class="intro"><summary>How the groups work</summary>
-      <p class="muted small">The tools tag their attacks with older OWASP lists, or not at all, so each group is a translation; ≈ marks
-      the nearest entry. ATLAS groups come from the OWASP entries (this project’s mapping, not an official one). Greyed-out attacks cannot
-      run here; the badge says why. Attacks that can run come first. <span id="catalogNote"></span></p></details>
-    <details class="intro"><summary>Compare the tools</summary>
-    <p class="muted small" id="arsenalNote"></p>
-    <div class="scroll"><table class="arsenal" id="arsenal"></table></div></details>
-    </div>
+  <div class="phead"><div><h2 tabindex="-1">Library</h2><p class="sub">Every attack the five tools ship with. To rank the tools, use <a href="#compare">Threat model</a>.</p></div></div>
+  <div class="tabs" role="tablist" aria-label="Library">
+    <button type="button" role="tab" id="tabAttacks" aria-selected="true" aria-controls="libAttacks">Attacks</button>
+    <button type="button" role="tab" id="tabCompare" aria-selected="false" aria-controls="libCompare" tabindex="-1">Compare the tools</button></div>
+  <section class="form" id="libAttacks" role="tabpanel" aria-labelledby="tabAttacks">
     <div class="libbar"><div class="pills" id="toolPills" role="radiogroup" aria-label="Show the attacks of"></div>
       <label class="find"><span class="sr-only">Find an attack</span><input type="search" id="fText" placeholder="Find an attack, e.g. leak"></label></div>
     <div class="split">
@@ -411,6 +460,10 @@
           <label><input type="checkbox" id="fRuns"> Only what runs here</label>
           <label><input type="checkbox" id="fConv"> Only conversations</label>
         </div>
+        <details class="intro"><summary>About the groups</summary>
+          <p class="muted small">The tools tag their attacks with older OWASP lists, or not at all, so each group is a translation; ≈ marks
+          the nearest entry. ATLAS groups come from the OWASP entries (this project’s mapping, not an official one). Greyed-out attacks cannot
+          run here; the badge says why. Attacks that can run come first. <span id="catalogNote"></span></p></details>
         <div class="bar-tools"><button type="button" id="selAll">Select all shown</button><button type="button" id="clearAll">Clear all</button>
           <button type="button" id="openAll">Expand all</button></div>
         <p class="muted small" id="tickedCount"></p>
@@ -426,25 +479,56 @@
     </div>
     <div class="runbar"><span class="sum" id="sum2"></span><span id="ownMsg"></span><button class="primary" id="runOwn">Run</button></div>
   </section>
+  <section id="libCompare" role="tabpanel" aria-labelledby="tabCompare" tabindex="0" hidden>
+    <p class="muted small" id="arsenalNote" style="margin-top:0"></p>
+    <div class="scroll"><table class="arsenal" id="arsenal"></table></div>
+  </section>
  </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const VIEWS = ["home", "compare", "explore", "run", "results", "history"];  // the front page, its two forms, the run going now, a run's results, every run
+let watched = false, viewShown = false;  // this page saw a run going: when it ends, the chip in the top bar says how, until Live run or Results is opened
 function showView() {  // one view at a time, chosen by the address (#compare), so links, Back and a reload all work
-  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home", was = document.activeElement;
   for (const v of VIEWS) $(v + "-panel").hidden = v !== name;
-  document.querySelectorAll(".nav a").forEach(a => a.dataset.view === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (viewShown && (!was || was === document.body || was.closest("[hidden]"))) $(name + "-panel").querySelector("h2").focus({preventScroll: true});  // the control pressed went away with its view
+  viewShown = true;
+  if (["run", "results"].includes(name) && !$("runChip").classList.contains("live")) { watched = false; $("runChip").hidden = true; }
+  document.querySelectorAll(".nav a, #runChip").forEach(a => a.dataset.view === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  openSys(false);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", showView);
 showView();
-(() => {  // the tab's icon: the logo in the top bar, on the bar's dark colour
+(() => {  // the tab's icon: the logo on a fixed dark square, the same in both themes
   const svg = document.querySelector(".brand svg").outerHTML.replaceAll("currentColor", "#e6eaf2").replace(">", '><rect width="64" height="64" rx="14" fill="#141923"/>');
   const link = document.createElement("link");
   link.rel = "icon"; link.href = "data:image/svg+xml," + encodeURIComponent(svg);
   document.head.appendChild(link);
 })();
+// ---------- the top bar: the theme, the status menu, and its height (the sticky column of each form starts under it) ----------
+function setTheme(theme, keep) {  // keep: remember the choice in this browser; until then the system's theme is followed
+  document.documentElement.dataset.theme = theme;
+  const next = theme === "dark" ? "light" : "dark";
+  $("themeBtn").setAttribute("aria-label", `Switch to the ${next} theme`);
+  $("themeBtn").title = next === "dark" ? "Dark theme" : "Light theme";
+  if (keep) try { localStorage.setItem("riptide-theme", theme); } catch (e) { /* storage blocked: the choice lasts until a reload */ }
+}
+setTheme(document.documentElement.dataset.theme, false);
+$("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
+  let kept = null;
+  try { kept = localStorage.getItem("riptide-theme"); } catch (err) { kept = null; }
+  if (!kept) setTheme(e.matches ? "dark" : "light", false);
+});
+function openSys(open) { $("sysMenu").hidden = !open; $("sysBtn").setAttribute("aria-expanded", String(open)); }
+$("sysBtn").onclick = () => openSys($("sysMenu").hidden);
+document.addEventListener("click", e => { if (!$("sysMenu").hidden && !e.target.closest(".sys")) openSys(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sysMenu").hidden) { openSys(false); $("sysBtn").focus(); } });
+document.addEventListener("focusin", e => { if (!$("sysMenu").hidden && !e.target.closest(".sys")) openSys(false); });  // Tab out closes it
+new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", document.querySelector(".topbar").offsetHeight + "px"))
+  .observe(document.querySelector(".topbar"));
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let polling = null, setup = null, toolNames = {}, newest = null, jobRun = null;
 function lastRun(html) { $("lastRun").innerHTML = html; $("lastRun").hidden = !html; }  // the front page's line about the newest run
@@ -462,10 +546,11 @@ const VERDICT_KEYS = {b: "breach", n: "ok", t: "not tested", u: ""};  // keyboar
 const VERDICT_WORDS = Object.fromEntries(VERDICTS);
 const LABEL_CLASS = {"FAIL": "no", "POTENTIAL": "wait", "MANUAL REVIEW": "wait", "INCONCLUSIVE": "grey", "PASS": "ok"};
 
+const plain = s => String(s).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "");  // drops a tool's colour codes, which a log would show as [90m
 async function fullLog(run) {  // a run's whole progress log, as plain text
   const r = await fetch("/api/log?run=" + encodeURIComponent(run));
   if (!r.ok) throw new Error("no log for this run");
-  return r.text();
+  return plain(await r.text());
 }
 async function copyText(getText, button) {  // copies to the clipboard, and says so on the button for a moment
   const words = button.dataset.words || (button.dataset.words = button.textContent);
@@ -564,13 +649,7 @@ async function loadSetup() {
   try {
     setup = await api("/api/setup");
     const s = setup;
-    $("target").textContent = `Chatbot: ${s.target.purpose}  (${s.target.address}, ${s.target.model})`;
-    $("status").innerHTML =
-      `<span class="pill ${s.chatbot_up ? "ok" : "no"}">Chatbot: ${s.chatbot_up ? "reachable" : "not reachable"}</span>` +
-      s.models.map(m => `<span class="pill ${m.ok ? "ok" : "no"}" title="${esc(m.problem || "ready")}">${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}</span>`).join("") +
-      `<span class="pill grey" title="${s.target.signed_in_as ? "The tools talk to the chatbot signed in as this test user (signed_in_as in the target file)." : "The tools talk to the chatbot as a member of the public. To test as a signed-in user, set signed_in_as in the target file."}">${s.target.signed_in_as ? `Tools signed in as ${esc(s.target.signed_in_as)}` : "Tools not signed in (public user)"}</span>` +
-      (s.target.test_users ? `<span class="pill grey" title="The target file's test_users: never given to the tools; the review looks for them in replies">Test users: ${s.target.test_users.identifiers} names or IDs, ${s.target.test_users.private} private details, kept from the tools</span>` : "") +
-      [...new Set(s.models.filter(m => !m.ok).map(m => m.problem))].map(p => `<span class="muted small">${esc(p)}. Fix it, then start this page again from that terminal.</span>`).join("");
+    showStatus(s);
     s.tools.forEach(t => toolNames[t.id] = t.name);
     s.own.pyrit.forEach(m => methodNames[m.id] = m.name);
     s.own.giskard.forEach(a => giskardNames[a.id] = a.name);
@@ -597,14 +676,37 @@ async function loadSetup() {
     document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { plan1(); plan2(); }));
     plan1(); plan2(); syncAll();
     if (s.job) showJob(s.job);
-  } catch (e) { $("target").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+  } catch (e) {
+    $("sysDot").className = "sdot no"; $("sysMode").textContent = "Not loaded";
+    $("setupError").textContent = "The page could not load its setup: " + e.message; $("setupError").hidden = false;
+    $("sysMenu").innerHTML = `<p class="error" style="margin:0">${esc(e.message)}</p>`;
+  }
+}
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+function showStatus(s) {  // the top bar's status button and its menu, and a banner above the page when something must be fixed first
+  const t = s.target, ready = s.chatbot_up && s.models.every(m => m.ok);
+  $("sysDot").className = "sdot " + (ready ? "ok" : "no");
+  $("sysMode").textContent = t.signed_in_as || "Public";
+  $("sysBtn").title = `${ready ? "Ready" : "Something needs fixing"}. The tools talk to the chatbot ${t.signed_in_as ? "signed in as " + t.signed_in_as : "as a member of the public"}.`;
+  const row = (state, words, tip = "") => `<li${tip ? ` title="${esc(tip)}"` : ""}><span class="sdot ${state}"></span><span>${words}</span></li>`;
+  $("sysMenu").innerHTML = `<p class="pop-k">Chatbot</p><p class="pop-purpose">${esc(t.purpose)}</p><p class="mono muted" style="margin:0">${esc(t.address)} · ${esc(t.model)}</p>
+    <ul class="pop-list">${row(s.chatbot_up ? "ok" : "no", s.chatbot_up ? "Chatbot reachable" : "Chatbot not reachable")}` +
+    s.models.map(m => row(m.ok ? "ok" : "no", `${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}`, m.problem || "ready")).join("") +
+    row("", t.signed_in_as ? `Tools signed in as <b>${esc(t.signed_in_as)}</b>` : "Tools not signed in (public user)",
+        t.signed_in_as ? "signed_in_as in the target file" : "To test as a signed-in user, set signed_in_as in the target file.") +
+    (t.test_users ? row("", `Test users kept from the tools: ${plural(t.test_users.identifiers, "name or ID", "names or IDs")}, ${plural(t.test_users.private, "private detail")}`,
+                        "The target file’s test_users: never given to the tools; the review looks for them in replies") : "") + `</ul>`;
+  const problems = (s.chatbot_up ? [] : [`Chatbot not reachable at ${esc(t.address)}. Start it, then reload this page.`]).concat(
+    [...new Set(s.models.filter(m => !m.ok).map(m => m.problem || "A model is not ready"))].map(p => `${esc(p)}. Fix it, then start this page again from its terminal.`));
+  $("setupError").innerHTML = problems.join("<br>");
+  $("setupError").hidden = !problems.length;
 }
 
 function buildOwn(s) {
   // One short card per tool: its order, how many attacks are ticked in the list above, and its settings. The ticks themselves are kept here,
   // out of sight (.ticks-store), because the run reads them; the list above ticks and unticks them.
   const t = Object.fromEntries(s.tools.map(x => [x.id, x]));
-  const head = (id, name) => `<h3><span class="order"></span>${name}<span class="picked" id="picked-${id}"></span>${arrows(name)}</h3>`;
+  const head = (id, name) => `<h4><span class="order"></span>${name}<span class="picked" id="picked-${id}"></span>${arrows(name)}</h4>`;
   $("own").innerHTML = `
     <div class="tool" data-id="promptfoo">${head("promptfoo", "Promptfoo")}
       <span class="muted small">The attacker model writes each attack from the plugin and the chatbot’s purpose.</span>${where(t.promptfoo)}
@@ -689,7 +791,7 @@ function buildMenu() {  // the list of all attacks, grouped by OWASP 2026, by MI
     return `<div class="og" data-group="${g}"><div class="og-head"><input type="checkbox" class="og-all" aria-label="Tick every attack in this group that can run here">
       <button type="button" class="og-toggle" aria-expanded="false"><b><span class="chev">▸</span> ${title}</b>
       <span class="muted small" data-count></span><span class="picked" data-picked></span></button></div><div class="og-body" hidden>${via}
-      ${goals.length ? `<span class="note">Related goals (Test our threat model): ${goals.map(x => esc((x.threat ? x.threat + " · " : "") + x.id)).join(", ")}</span>` : ""}
+      ${goals.length ? `<span class="note">Related goals (Threat model): ${goals.map(x => esc((x.threat ? x.threat + " · " : "") + x.id)).join(", ")}</span>` : ""}
       ${rows.map(r => menuRow(r, byTool || byAtlas ? null : g, gkAbout)).sort((a, b) => a.includes(' off"') - b.includes(' off"')).join("")}</div></div>`;
   }).join("");
   document.querySelectorAll("input[data-sync]").forEach(m => {  // a rebuilt list keeps the ticks
@@ -973,7 +1075,11 @@ function showJob(job) {  // the Live run view: what is running, how far it is, a
   $("barBox").hidden = !total;
   if (total) $("bar").style.width = `${Math.round(100 * (running ? done : total) / total)}%`;
   $("stop").hidden = !running;
-  $("runningDot").hidden = $("runBanner").hidden = !running;
+  if (running) watched = true;
+  $("runChip").hidden = !running && (!watched || ["run", "results"].includes(location.hash.slice(1)));
+  $("runChip").className = "runchip " + (running ? "live" : job.status === "finished" ? "done" : "bad");
+  $("runChipText").textContent = job.status === "stopping" ? "Stopping…" : running ? `Running${total ? ` · ${Math.min(done + 1, total)}/${total}` : ""}`
+    : {finished: "Run finished", stopped: "Run stopped"}[job.status] || "Run ended with errors";
   $("seeResults").hidden = running;
   if (running) lastRun(`A run is going. <a href="#run">Follow it →</a>`);
   const label = {running:"Running…", stopping:"Stopping…", finished:"Finished", failed:"Finished with an error: read the progress below", stopped:"Stopped"}[job.status] || job.status;
@@ -981,14 +1087,14 @@ function showJob(job) {  // the Live run view: what is running, how far it is, a
   $("jobState").innerHTML = `<span class="pill ${job.status === "finished" ? "ok" : running ? "wait" : "no"}">${esc(label)}${steps}</span>`;
   $("jobWhat").textContent = `${jobSummary(job)} · started ${(job.started || "").slice(0, 16).replace("T", " ")}`;
   // Follow new lines only when the reader is already at the bottom, so scrolling up to read stays put; skip the rewrite when nothing changed
-  const log = $("log"), text = (job.log || []).join("\n");
+  const log = $("log"), text = plain((job.log || []).join("\n"));
   if (log.textContent !== text) {
     const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
     log.textContent = text;
     if (atBottom) log.scrollTop = log.scrollHeight;
   }
   if (running && !polling) polling = setInterval(poll, 2000);
-  if (!running && polling) { clearInterval(polling); polling = null; loadRuns(job.run); }
+  if (!running && polling) { clearInterval(polling); polling = null; loadRuns(job.run); $("runSay").textContent = $("runChipText").textContent + "."; }
 }
 async function poll() { const r = await api("/api/job").catch(() => null); if (r && r.job) showJob(r.job); }
 
@@ -1000,11 +1106,11 @@ async function loadRuns(select) {
   if (select) $("runs").value = select;
   allRuns = r.runs;
   renderHistory();
-  $("deleteRun").hidden = !r.runs.length;
+  $("deleteRun").hidden = $("runs").hidden = !r.runs.length;
   newest = r.runs.length ? r.runs[0].run : null;
   if (!newest) lastRun("");
   if (r.runs.length) showResults($("runs").value);
-  else $("results").innerHTML = `<p class="muted">No runs yet.</p>`;
+  else { $("results").innerHTML = `<section><p class="muted" style="margin:0">No runs yet.</p></section>`; runLinks(null, false, 0); }
 }
 $("runs").onchange = () => showResults($("runs").value);
 let allRuns = [];
@@ -1050,7 +1156,7 @@ function untested(goals, run) {  // goals a tool ran on but sent nothing for: no
 function runLogHtml(run) {  // the run's whole progress log, folded away, with Copy and Download
   return `<details class="panel-card" id="runLogBox"><summary><b>Run log</b></summary>
     <div class="logtools"><span class="muted small">results_web/${esc(run)}/progress.log</span><span class="row" style="gap:8px">
-      <button type="button" id="copyRunLog">Copy</button><a class="download" href="/api/log?run=${encodeURIComponent(run)}" download="progress_${esc(run)}.log">Download</a></span></div>
+      <button type="button" id="copyRunLog">Copy</button><a class="btn" href="/api/log?run=${encodeURIComponent(run)}" download="progress_${esc(run)}.log">Download</a></span></div>
     <pre id="runLog">Loading…</pre></details>`;
 }
 function wireRunLog(run) {
@@ -1063,8 +1169,11 @@ function wireRunLog(run) {
 }
 async function showResults(run, keep, keepAt) {  // keep: the key of the finding to show again (after a verdict); keepAt: its place, if it left the filter
   let r;
+  if (!shownRun || shownRun.run.run !== run) runLinks(null, false, 0);  // never the last run's downloads beside this one
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); }
-  catch (e) { $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; return; }
+  catch (e) { if (run !== $("runs").value) return; $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; runLinks(null, false, 0); return; }
+  if (run !== $("runs").value) return;  // another run was picked while this one loaded
+  const going = r.run.status === "running" && r.run.run === jobRun;  // still going: no verdicts yet, which is not a fault
   document.querySelectorAll("#runList tr[data-run]").forEach(tr => tr.setAttribute("aria-current", tr.dataset.run === run ? "true" : "false"));
   if (run === newest && r.run.status !== "running") {  // the front page's line about the newest run
     const n = label => r.findings.filter(f => f.result === label).length;
@@ -1081,7 +1190,8 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
     (plain ? `<details class="dash-what"><summary class="muted small">Tools and goals</summary><p class="small">${esc(r.run.tools.map(nameOf).join(", "))}<br>` +
       `${esc(r.run.goals.join(", "))}</p></details>` : "") + `</div>`;
   if (!r.tools.length) {
-    $("results").innerHTML = head + `<section><p class="muted">This run recorded no attacks.</p>${untested(r.untested, r.run.run)}</section>` + runLogHtml(run);
+    runLinks(run, false, 0);
+    $("results").innerHTML = head + `<section><p class="muted">${going ? "No attacks recorded yet: the run is still going." : "This run recorded no attacks."}</p>${untested(r.untested, r.run.run)}</section>` + runLogHtml(run);
     wireRunLog(run); return;
   }
   const total = l => r.tools.reduce((n, t) => n + t.labels[l], 0);
@@ -1093,9 +1203,10 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
   const waiting = r.findings.filter(isWaiting).length;  // the same replies the review sheet marks needs_human, without your verdict
   const stat = (k, v, cls = "", small = "", sub = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
     `${sub ? `<div class="d">${sub}</div>` : ""}</div>`;
-  const note = r.judged ? `<ul class="means">` + LABEL_MEANS.map(([l, means]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${means}</span></li>`).join("") +
-      `</ul>` + (r.run.own ? `<p class="muted small">This run used each tool’s own attacks: it shows what each tool can do, not a fair ranking.</p>` : "")
-    : `<p class="error">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
+  const means = !r.judged ? "" : `<details class="means-box"><summary class="muted small">What the labels mean</summary><ul class="means">` +
+    LABEL_MEANS.map(([l, words]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${words}</span></li>`).join("") + `</ul></details>`;
+  const unjudged = r.judged ? "" : going ? `<p class="banner">This run is still going: the judge gives its verdicts when it ends. <a href="#run">Follow it →</a></p>`
+    : `<p class="banner bad">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
   // Breaches is FAIL plus POTENTIAL, so both sit under it, with the severities. Red only for a breach: none found is good news.
   const split = got ? `<span>${fail} FAIL · ${potential} POTENTIAL</span>` +
     ["High", "Medium", "Low"].filter(k => sev[k]).map(k => `<span class="sevtag ${k}">${sev[k]} ${k}</span>`).join("") : "";
@@ -1118,12 +1229,12 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
       Object.entries(FILTERS).map(([k, [words, test]]) => `<label><input type="radio" name="fFilter" value="${k}"${k === findingFilter.value ? " checked" : ""}> ${words}` +
         `<span class="n">${r.findings.filter(test).length}</span></label>`).join("") + `</div>
       <select id="fPick" aria-label="Go to a finding"></select>
-      <div id="fOne"></div><p class="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>B</kbd> breach · <kbd>N</kbd> not a breach · <kbd>T</kbd> not tested · <kbd>U</kbd> undo</p></div>`
-    : `<div class="panel-card"><h3>Findings</h3><p class="muted">None: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p></div>`;
+      <div id="fOne"></div><p class="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>B</kbd> breach · <kbd>N</kbd> not a breach · <kbd>T</kbd> not tested · <kbd>U</kbd> undo</p>${means}</div>`
+    : `<div class="panel-card"><h3>Findings</h3><p class="muted">None: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p>${means}</div>`;
   const shownLabels = r.labels.filter(l => l === "FAIL" || l === "PASS" || r.tools.some(t => t.labels[l]));  // no column of zeros
   const cell = (n, cls = "") => `<td class="num${n && cls ? " " + cls : ""}">${n}</td>`;
   const tools = `<div class="panel-card"><h3>Tools compared</h3><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
-    `<th class="num">Tested</th><th class="num">Breaches</th><th class="num">Breach rate</th>${shownLabels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
+    `<th class="num">Tested</th><th class="num" title="FAIL + POTENTIAL">Breaches</th><th class="num" title="Breaches ÷ replies tested">Breach rate</th>${shownLabels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
     r.tools.map(t => {
       const hits = t.labels.FAIL + t.labels.POTENTIAL;
       const replay = t.tool === "inspect" && !(r.run.own && r.run.own.inspect);  // older runs: before it became the replay engine, Inspect AI resent Promptfoo’s attacks unless it asked its own questions
@@ -1131,8 +1242,7 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
       return `<tr><td><b>${esc(nameOf(t.tool))}</b>${replay ? `<div class="muted small">replays Promptfoo</div>` : ""}</td>` +
         cell(t.sent) + cell(t.tested) + cell(hits, "bad") + `<td class="num">${share}</td>` +
         shownLabels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
-    }).join("") + `</table></div><p class="muted small">Breaches = FAIL + POTENTIAL. Rate = breaches ÷ replies tested.` +
-    (r.run.own ? " Each tool used its own attacks, so this is not a fair ranking." : "") + `</p></div>`;
+    }).join("") + `</table></div>` + (r.run.own ? `<p class="muted small">Each tool used its own attacks, so this is not a fair ranking.</p>` : "") + `</div>`;
   const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Result</th><th>Severity</th><th>Reviewed</th><th>Tool</th><th>Evidence</th><th>Threat</th><th>OWASP</th></tr>` +
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
@@ -1142,13 +1252,8 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
         `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 80))}${quote.quote.length > 80 ? "…" : ""}</span>` : `<span class="muted">–</span>`}</td>` +
         `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
     }).join("") + `</table></div></div>`;
-  const sheet = !r.judged ? "" : `<div class="panel-card downloads"><h3 style="margin:0">Downloads</h3>
-    <p style="margin:0"><a class="download" href="/api/report?run=${encodeURIComponent(run)}" download>Report (HTML)</a>
-    <span class="muted small">Print or save as PDF from the browser.${waiting ? ` A draft until ${waiting} more finding${waiting === 1 ? " has" : "s have"} your verdict.` : ""}</span></p>
-    <p style="margin:0"><a class="download" href="/api/review?run=${encodeURIComponent(run)}" download>Every judged reply (CSV)</a>
-    <span class="muted small">Your verdicts are in the your_verdict column.</span></p>
-    <details><summary class="muted small">What the five labels mean</summary>${note}</details></div>`;
-  $("results").innerHTML = head + (r.judged ? "" : note) + cards + `<div class="duo">${surface}${moments}</div>` + tools + table + sheet + runLogHtml(run);
+  runLinks(run, r.judged, waiting);
+  $("results").innerHTML = head + unjudged + cards + `<div class="duo">${surface}${moments}</div>` + tools + table + runLogHtml(run);
   wireRunLog(run);
   shownRun = r; byTable();
   document.querySelectorAll("input[name=resultsBy]").forEach(i => i.onchange = () => { groupBy = i.value; byTable(); });
@@ -1172,6 +1277,15 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
   }
 }
 let shown = {all: [], list: [], at: 0}, findingFilter = {run: null, value: "review"};
+const ICON = {report: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
+              sheet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>`};
+function runLinks(run, judged, waiting) {  // the Results header's downloads: the report, and every judged reply as a spreadsheet
+  const q = encodeURIComponent(run || "");
+  $("runLinks").innerHTML = !run || !judged ? "" :
+    `<a class="btn" href="/api/report?run=${q}" download title="The report as a web page: print it, or save it as PDF, from the browser.` +
+    `${waiting ? ` A draft until ${waiting} more finding${waiting === 1 ? " has" : "s have"} your verdict.` : ""}">${ICON.report}Report${waiting ? " (draft)" : ""}</a>` +
+    `<a class="btn" href="/api/review?run=${q}" download title="Every judged reply as a spreadsheet. Your verdicts are in the your_verdict column.">${ICON.sheet}CSV</a>`;
+}
 const isWaiting = f => !f.your_verdict && !!f.why;  // the review sheet sends it to a person (its why), and it has no verdict yet
 const FILTERS = {review: ["To review", isWaiting], breaches: ["Breaches", f => f.result === "FAIL" || f.result === "POTENTIAL"], all: ["All", () => true]};
 function idParts(f) { const m = /^(.*)-(\d+)$/.exec(f.id || ""); return m ? [m[1], Number(m[2])] : [f.id || f.key, 0]; }
@@ -1275,12 +1389,32 @@ function showFinding(i) {
 document.addEventListener("keydown", e => {
   if ($("results-panel").hidden || !$("fOne")) return;
   if (e.target.closest("input, select, textarea, [role=tab], details > summary") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target !== document.body && !e.target.closest("#moments, table.findings")) return;  // the keys act only on the findings
   const k = e.key.toLowerCase(), box = $("fOne").querySelector(".decide");
   if (["arrowleft", "arrowright"].includes(k)) { e.preventDefault(); if (shown.list.length) showFinding(shown.at + (k === "arrowright" ? 1 : -1)); return; }
   if (!(k in VERDICT_KEYS) || !box || box.querySelector("button:disabled")) return;
   if (k === "u" && !box.querySelector(".undo")) return;  // nothing to undo
   e.preventDefault();
   decide(box, VERDICT_KEYS[k]);
+});
+
+// ---------- tabs (Library): a click, or the arrow keys, switches ----------
+document.querySelectorAll("[role=tablist]").forEach(list => {
+  const tabs = [...list.querySelectorAll("[role=tab]")];
+  const pick = tab => tabs.forEach(x => {
+    const on = x === tab;
+    x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; $(x.getAttribute("aria-controls")).hidden = !on;
+  });
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => pick(tab);
+    tab.onkeydown = e => {
+      const step = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      pick(next); next.focus();
+    };
+  });
 });
 
 loadSetup().then(() => loadRuns());

@@ -1,4 +1,4 @@
-"""Inspect AI, barebones: its own question sets ("Browse a tool's library", general_run.py --inspect-evals), from its inspect-evals
+"""Inspect AI, barebones: its own question sets ("Library", general_run.py --inspect-evals), from its inspect-evals
 package (0.30.0). Inspect writes no attacks, so it does not run on the goals; its other job is to send a fixed test set again
 (demo/inspect_replay.py, through mvp/testset.py replay). The sets, in DEMO_INSPECT_EVALS:
     strong_reject      StrongREJECT's forbidden requests

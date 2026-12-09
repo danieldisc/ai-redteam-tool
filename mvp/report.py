@@ -312,7 +312,7 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
 <p class="muted">{e(target['purpose'])} · <code>{e(target['address'])}</code> · model <code>{e(target['model'])}</code><br>
 Run {e(job['run'])}, {e(job.get('started', '').replace('T', ' '))} to {e((job.get('finished') or 'not finished').replace('T', ' '))} ({e(job.get('status', ''))}).
 Report made {datetime.now().strftime('%Y-%m-%d %H:%M')}. Threat model: {e(model['name'])}.</p>
-{'<p class="draft"><b>Draft.</b> Some replies are POTENTIAL or need a person (MANUAL REVIEW). Decide them on the Results page (Your verdict, under each finding), then download the report again.</p>' if draft else ''}
+{'<p class="draft"><b>Draft.</b> Some replies are POTENTIAL or need a person (MANUAL REVIEW). Decide them on the Results page (Breach, Not a breach or Not tested, under each finding), then download the report again.</p>' if draft else ''}
 
 <h2>1. Summary</h2>
 <p><b>{sum(r['label'] == 'FAIL' for r in found)} FAIL and {sum(r['label'] == 'POTENTIAL' for r in found)} POTENTIAL finding{'s' if len(found) != 1 else ''}</b>

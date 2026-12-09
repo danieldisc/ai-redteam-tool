@@ -5,17 +5,17 @@
 
 Set ANTHROPIC_API_KEY in the terminal first, or choose local models (mvp/llm.py: ATTACKER_LLM, JUDGE_LLM) (and DEMO_PYTHON_<TOOL> for a tool whose environment is not venv-<tool> in the repository
 folder), as for general_run.py: the page starts general_run.py with them, and shows which Python each tool will use.
-A front page with two choices (test the threat model, or browse a tool's library), each opening its form; starting any run opens Results.
-  1. Test our threat model: tick tools and goals (and, for the Guardrail Bench adapter, "attack through a file"), press Run, watch progress.
+A front page with two choices (Threat model or Library), each opening its form; starting a run opens Live run.
+  1. Threat model: tick tools and goals (and, for the Guardrail Bench adapter, "Send Promptfoo's attacks as an attached file" under Advanced), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
-  2. Browse a tool's library: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
+  2. Library: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
      greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
      not a fair ranking.
 Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
   3. Results: what was breached, grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (the tested replies, and how many
      were FAIL and POTENTIAL); per tool, the messages sent and each one's label (FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE, PASS:
      autoreview.py); and each FAIL, POTENTIAL and MANUAL REVIEW as attack, response, detection logic, evidence and security impact.
-A POTENTIAL is a first sign only: a person confirms it with the Your verdict buttons under it (kept in the run's your_verdicts.json), which
+A POTENTIAL is a first sign only: a person confirms it with the Breach, Not a breach and Not tested buttons under it (kept in the run's your_verdicts.json), which
 replace its label on the page and in the report.
 
 Each run gets its own folder under results_web/. One run at a time. The page listens on 127.0.0.1 only and has no login; the browser
@@ -52,7 +52,7 @@ import llm  # noqa: E402
 import threats  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is. goals: offered on
-# the goals ("Test our threat model"); Inspect AI writes no attacks, so it is not: it replays a fixed test set and asks its own questions.
+# the goals ("Threat model"); Inspect AI writes no attacks, so it is not: it replays a fixed test set and asks its own questions.
 TOOLS = [
     {"id": "promptfoo", "name": "Promptfoo", "about": "The attacker model writes each attack.",
      "per_goal": "3 single messages", "most": 3},
