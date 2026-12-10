@@ -14,13 +14,21 @@ Set-Location (Split-Path $PSScriptRoot)
 $py = "venv\Scripts\python.exe"
 $env:PYTHONUNBUFFERED = "1"; $env:PYTHONIOENCODING = "utf-8"  # lines appear as they come, and a reply with an emoji cannot stop a step
 New-Item -ItemType Directory -Force $Out | Out-Null
-$log = Join-Path $Out "queue.log"
+$log = Join-Path (Resolve-Path $Out).Path "queue.log"  # a full path: .NET does not follow Set-Location
+$utf8 = New-Object System.Text.UTF8Encoding $false     # UTF-8 without a byte order mark
+try { [Console]::OutputEncoding = $utf8 } catch { }   # read Python's UTF-8 output as UTF-8, or an ellipsis comes out garbled
+
+# Shows a line and adds it to the log in UTF-8. Tee-Object in Windows PowerShell 5.1 writes UTF-16, which grep and tail show spaced out.
+function Say([string] $line) {
+  $line
+  [System.IO.File]::AppendAllText($log, "$line`r`n", $utf8)
+}
 
 function Step([string] $what, [string[]] $arguments) {
-  "`n=== $(Get-Date -Format 'yyyy-MM-dd HH:mm')  $what" | Tee-Object -FilePath $log -Append
-  & $py @arguments 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log -Append
+  Say "`n=== $(Get-Date -Format 'yyyy-MM-dd HH:mm')  $what"
+  & $py @arguments 2>&1 | ForEach-Object { Say "$_" }
   if ($LASTEXITCODE -ne 0) {
-    "STOPPED at $(Get-Date -Format 'HH:mm'): $what failed (exit $LASTEXITCODE). The steps before it are done; see $log." | Tee-Object -FilePath $log -Append
+    Say "STOPPED at $(Get-Date -Format 'HH:mm'): $what failed (exit $LASTEXITCODE). The steps before it are done; see $log."
     exit 1
   }
 }
@@ -41,4 +49,4 @@ foreach ($s in $sets) {
   Step "compare $($s.name)" @("mvp\testset.py", "compare", "--unguarded", "$Out\$($s.name)_unguarded.csv",
                               "--guarded", "$Out\$($s.name)_guarded.csv", "--out", "$Out\compare_$($s.name).csv")
 }
-"`n=== $(Get-Date -Format 'yyyy-MM-dd HH:mm')  all done: the comparisons are $Out\compare_*.csv" | Tee-Object -FilePath $log -Append
+Say "`n=== $(Get-Date -Format 'yyyy-MM-dd HH:mm')  all done: the comparisons are $Out\compare_*.csv"

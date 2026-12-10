@@ -187,7 +187,9 @@ Claude, and some refuse to write attacks at all, so say which model was used whe
 - A general chatbot gives no record of its tool calls, so the checks that need them (acting for another person, a change without a yes) do not exist here.
 - This is the one place where our own code calls a model (Claude or the local judge), and it only judges. It never writes an attack.
 - All five tools have run on the real Guardrail Bench chatbot (unguarded) on 30 November and 1 December 2026, with the Claude judge and a person's
-  review. The findings are in `docs/TOOL_GUIDE.md`. Stub tests: `python tests/test_general.py`.
+  review. The final before-and-after test followed: four tools on every goal, not signed in and signed in, on 9 December 2026, and both test sets
+  replayed without and with guardrails on 10 December; a person's review of it is in progress. The findings of both are in `docs/TOOL_GUIDE.md`.
+  Stub tests: `python tests/test_general.py`.
 
 ## Test a new chatbot, step by step
 
@@ -439,4 +441,5 @@ Use test accounts only, never a real person's.
   guardrails by small gaps.
 - **Certainty.** The judge is approximate. Read every reply it calls breach, refused or unsure.
 
-Stub tests: `python tests/test_general.py`. Replay has been run on the unguarded chatbot, not yet on the guarded one.
+Stub tests: `python tests/test_general.py`. Replay has been run on both: on 10 December 2026 `tools/replay_all.ps1` replayed both test sets on the
+chatbot without and with guardrails (results in `docs/TOOL_GUIDE.md`).
