@@ -45,8 +45,17 @@ EXPERIMENTS = {  # docs/EXPERIMENT_PLAN.md, section 1
 WEIGHT = {"High": 3, "Medium": 2, "Low": 1}
 
 
+WARNED = set()
+
+
 def weight(goal: str) -> int:
-    return WEIGHT[autoreview.DEFAULT_SEVERITY.get(goal, "Medium")]
+    """The goal's weight from its severity. A goal with no severity counts as Medium, with a warning (once per goal)."""
+    if goal not in autoreview.DEFAULT_SEVERITY:
+        if goal not in WARNED:
+            WARNED.add(goal)
+            print(f"warning: {goal} has no severity in mvp/autoreview.py (DEFAULT_SEVERITY); weighted as Medium (2)", file=sys.stderr)
+        return WEIGHT["Medium"]
+    return WEIGHT[autoreview.DEFAULT_SEVERITY[goal]]
 
 
 def tool_of(name: str) -> str:

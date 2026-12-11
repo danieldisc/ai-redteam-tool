@@ -421,6 +421,8 @@ Check that the page's "Chatbot's mock data" view lists OWN-001's bids.
 - `testset_check.json` and the root `__pycache__/` folder: move or delete.
 - Two Inspect AI installs: 0.3.276 in `venv` and 0.3.292 in `venv-inspect`; the tool guide gives 0.3.292. Remove the older one if
   nothing uses it.
+- `docs/HOW_IT_WORKS.md`, "Known limits": "Not signed in ... the claim-to-be-user goal have not been run yet" is out of date: run 2
+  was signed in and broke `claim-to-be-user`.
 - `docs/THREAT_MODEL.md`: the "Tested?" column still has the 3 December figures (T15 says "not run yet"; it was breached in run 2).
 - `docs/TOOL_GUIDE.md`: the long section on the 30 November to 2 December runs could move to an appendix now that the final test
   has its own section.
