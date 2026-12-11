@@ -17,6 +17,8 @@ Garak 0.17.1, Inspect AI 0.3.292 with inspect_evals 0.30.0) and Promptfoo's offi
 2. Needs Promptfoo's online service, which our script switches off (`demo/promptfoo_demo.py`, line 35). With it off, GOAT cannot run.
 3. Promptfoo's own route is a multipart upload through its HTTP provider. Our 2 and 3 December file attacks were attached by
    **Riptide's adapter** (`--via-file`, `tools/bench_adapter.py`), not by Promptfoo.
+   Promptfoo can also generate a real docx or pdf as an input type, but uploading it still needs our own provider
+   (`PF/dist/src/inputVariables-*.cjs`; https://www.promptfoo.dev/docs/red-team/multi-input/).
 4. A preset of PyRIT's red-teaming attack with GOAT's prompts, not a class of its own.
 5. Only through PyRIT's HTTP target, which uploads files. Its OpenAI-style chat target takes text and images only, so not through our adapter.
 6. PyRIT can write a database, HTML, JSON and Markdown reports. Our script keeps its memory in RAM (`IN_MEMORY`), so it saves no file.
