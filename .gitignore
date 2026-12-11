@@ -38,3 +38,6 @@ mvp/review_*.csv
 # the web page's downloads, if saved here
 review_run-*.csv
 report_run-*.html
+
+# Claude Code: personal permission settings
+.claude/settings.local.json
