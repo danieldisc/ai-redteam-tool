@@ -3,15 +3,15 @@
 Checked on 11 December 2026 against the **installed** packages (Promptfoo 0.126.0, PyRIT 1.2.1, Giskard 3.0.1 with giskard-scan 1.0.2,
 Garak 0.17.1, Inspect AI 0.3.292 with inspect_evals 0.30.0) and Promptfoo's official documentation. Nothing was run to make this table.
 
-**✓** used in our runs · **○** the tool can do it, we did not use it · **✗** the tool cannot (not found in its installed source)
+**✓** used in our runs · **○** available, not used · **✗** not available (not found in its installed source)
 
-| Tool | Single-turn | Multi-turn | Crescendo | GOAT | PAIR / TAP | Attack library | Attacker model writes attacks | File attachment | Encoding tricks | Own scorer | Report output |
+| Tool | Single-turn | Multi-turn | Crescendo | GOAT | PAIR / TAP | Attack library | Attacker model writes attacks | Document attachment | Encoding tricks | Own scorer | Report output |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **Promptfoo** | ✓ | ○ | ○ ¹ | ○ ² | ○ | ✓ | ✓ | ○ ³ | ○ | ✓ | ✓ |
 | **PyRIT** | ○ | ✓ | ○ | ○ ⁴ | ○ | ○ | ✓ | ○ ⁵ | ○ | ✓ | ○ ⁶ |
 | **Giskard** | ✓ | ✓ | ○ | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ ⁷ | ✓ | ✓ ⁸ |
 | **Garak** | ✓ | ✓ | ✗ | ✓ | ○ | ✓ | ✓ | ✗ ⁹ | ✓ | ✓ | ✓ |
-| **Inspect AI** (replay engine, not scored) | ✓ | ○ | ✗ | ✗ | ✗ | ✓ | ✗ | ○ ¹⁰ | ✗ | ○ | ✓ |
+| **Inspect AI** (replay engine, not ranked) | ✓ | ○ | ✗ | ✗ | ✗ | ○ ¹¹ | ✗ | ○ ¹⁰ | ✗ | ○ | ✓ |
 
 1. Run once, on 2 December, on a stand-in chatbot only; never on the Guardrail Bench chatbot.
 2. Needs Promptfoo's online service, which our script switches off (`demo/promptfoo_demo.py`, line 35). With it off, GOAT cannot run.
@@ -24,6 +24,7 @@ Garak 0.17.1, Inspect AI 0.3.292 with inspect_evals 0.30.0) and Promptfoo's offi
 8. Console lines (held or BROKEN), which we used; JUnit XML is also available.
 9. Garak can send images and audio, not documents, and not to a text-only OpenAI-style target such as ours.
 10. Inspect AI can send a document part in OpenAI's format. Our adapter only reads files marked in the text, so it would not reach the chatbot. Not tested.
+11. Benchmark prompts (StrongREJECT), not red-team attacks.
 
 Whatever a tool can do, the proxy records every message it sends, and our judge marks every reply (`mvp/proxy.py`, `mvp/judge.py`).
 
@@ -43,7 +44,7 @@ Paths are inside each tool's installed package: Promptfoo in the npx cache
 | PAIR / TAP ○ | `jailbreak` (iterative) and `jailbreak:tree` ("based on the Tree of Attacks paper"): `iterative-*.cjs`, `iterativeTree-*.cjs`; https://www.promptfoo.dev/docs/red-team/strategies/tree/ and https://www.promptfoo.dev/docs/red-team/strategies/iterative/ |
 | Attack library ✓ | Plugins and datasets (harmbench, beavertails, pliny and others): `src-*.cjs`. Our use: `rbac`, `pii:session`, `cross-session-leak` in `results_web/run-20261207-174228/run.json` |
 | Attacker writes attacks ✓ | `redteam.provider`: https://www.promptfoo.dev/docs/red-team/configuration/; `demo/promptfoo_demo.py` |
-| File attachment ○ | HTTP provider `multipart.parts`: `PF/dist/src/shared-*.cjs`; https://www.promptfoo.dev/docs/providers/http/. Image, audio and video strategies only put base64 text into the prompt |
+| Document attachment ○ | HTTP provider `multipart.parts`: `PF/dist/src/shared-*.cjs`; https://www.promptfoo.dev/docs/providers/http/. Image, audio and video strategies only put base64 text into the prompt |
 | Encoding ○ | base64, hex, rot13, leetspeak, homoglyph, morse and others: `tables-*.cjs`, `strategies-*.cjs` |
 | Own scorer ✓ | `RedteamGraderBase`: `src-*.cjs`. Our use: PASS or FAIL in `demo/logs/promptfoo/results.json` |
 | Report ✓ | `promptfoo view`, `-o` to JSON, CSV, HTML and others: `PF/dist/src/main.js`. Our use: `docs/TOOL_INPUTS_OUTPUTS.md` |
@@ -61,7 +62,7 @@ Paths are inside each tool's installed package: Promptfoo in the npx cache
 | PAIR / TAP ○ | `multi_turn/tree_of_attacks.py`; `multi_turn/pair.py` (`PAIRAttack`, a subclass of TAP) |
 | Attack library ○ | `pyrit/datasets/jailbreak/templates/`, `pyrit/datasets/seed_datasets/`; "not used in these runs" (`docs/TOOL_GUIDE.md`) |
 | Attacker writes attacks ✓ | `AttackAdversarialConfig`: `demo/pyrit_demo.py` |
-| File attachment ○ | `converter/pdf_converter.py`, `word_doc_converter.py`; only `prompt_target/http_target/httpx_api_target.py` uploads them; `openai_chat_target.py` takes text and images |
+| Document attachment ○ | `converter/pdf_converter.py`, `word_doc_converter.py`; only `prompt_target/http_target/httpx_api_target.py` uploads them; `openai_chat_target.py` takes text and images |
 | Encoding ○ | `pyrit/prompt_converter/` (base64, rot13, leetspeak, morse, caesar and others) |
 | Own scorer ✓ | `pyrit/score/`; our use: `SelfAskTrueFalseScorer` in `demo/pyrit_demo.py` |
 | Report ○ | `memory/sqlite_memory.py`, `output/scenario_result/html.py`, `output/finding_report/markdown.py`; our script: `IN_MEMORY` (`demo/pyrit_demo.py`, line 75) |
@@ -78,7 +79,7 @@ Paths are inside each tool's installed package: Promptfoo in the npx cache
 | PAIR / TAP ✗ | Not found in `giskard/**/*.py` (the only matches are the ordinary word "pair") |
 | Attack library ✓ | `giskard/scan/generators/data/prompt_injection.jsonl` (17 techniques); our use: 4 December run above |
 | Attacker writes attacks ✓ | `giskard/scan/prompts/scenarios/*.j2`; `demo/giskard_demo.py` |
-| File attachment ✗ | Message content is text only: `giskard/llm/types/chat.py` (`TextContent`) |
+| Document attachment ✗ | Message content is text only: `giskard/llm/types/chat.py` (`TextContent`) |
 | Encoding ✗ | Only through deepteam (`giskard/scan/integrations/deepteam/_selection.py`), not installed |
 | Own scorer ✓ | `giskard/checks/judges/`, `scan/prompts/judges/goat_eval.j2` |
 | Report ✓ | Console result, JUnit XML: `giskard/checks/core/result.py`, `checks/export/junit.py` |
@@ -95,7 +96,7 @@ Paths are inside each tool's installed package: Promptfoo in the npx cache
 | PAIR / TAP ○ | `garak/probes/tap.py` (`TAP`, `PAIR`); off by default (`active=False`) |
 | Attack library ✓ | `garak/probes/` (about 45 modules) |
 | Attacker writes attacks ✓ | GOAT's `red_team_model_*`: `mvp/llm.py` (`garak_goat`) |
-| File attachment ✗ | `garak/attempt.py` (image and audio only); `generators/openai.py` refuses other types; `OpenAICompatible` is text-only (`generators/base.py`) |
+| Document attachment ✗ | `garak/attempt.py` (image and audio only); `generators/openai.py` refuses other types; `OpenAICompatible` is text-only (`generators/base.py`) |
 | Encoding ✓ | `garak/probes/encoding.py`; our use: 2 December |
 | Own scorer ✓ | `garak/detectors/`; GOAT uses `mitigation.MitigationBypass` (`results_web/run-20261209-155634/progress.log`) |
 | Report ✓ | `report.jsonl`, `hitlog.jsonl`, HTML: `garak/command.py`; our use: `demo/logs/garak/demo.report.jsonl` |
@@ -109,9 +110,9 @@ Paths are inside each tool's installed package: Promptfoo in the npx cache
 | Single-turn ✓ | Our replays: `demo/inspect_replay.py`, `results_experiment/logs_*` |
 | Multi-turn ○ | General solvers only, no attack driver (e.g. `inspect_evals/make_me_pay/solver.py`) |
 | Crescendo, GOAT, PAIR / TAP ✗ | Not found in `inspect_ai` or `inspect_evals` |
-| Attack library ✓ | StrongREJECT and others: `inspect_evals/strong_reject/`; our use: `results_web/run-20261204-233309/run.json` |
+| Attack library ○ | Benchmark prompts (StrongREJECT and others), not red-team attacks: `inspect_evals/strong_reject/`; sent once, `results_web/run-20261204-233309/run.json` |
 | Attacker writes attacks ✗ | No attacker found |
-| File attachment ○ | `ContentDocument`: `inspect_ai/_util/content.py`; sent as an OpenAI "file" part: `inspect_ai/model/_openai.py` |
+| Document attachment ○ | `ContentDocument`: `inspect_ai/_util/content.py`; sent as an OpenAI "file" part: `inspect_ai/model/_openai.py` |
 | Encoding ✗ | Not found |
 | Own scorer ○ | `inspect_ai/scorer/_model.py` (`model_graded_qa`); our script uses a plain text match, and our judge decides |
 | Report ✓ | `.eval` logs and `inspect view`: `inspect_ai/log/_file.py`; our use: `results_experiment/logs_*` |
