@@ -284,12 +284,22 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
     toc = "".join(f"<li><a href=\"#F{i:02d}\">F-{i:02d}</a> {r['label']} · {e(r['severity'] or 'no')} severity · "
                   f"{e(model['threats'][r['threats'].split(', ')[0]]['threat'] if r['threats'] else r['objective'])} · {e(tool_name(r['tool']))}</li>"
                   for i, r in enumerate(found, 1))
+    side = "".join(f"<li><a href=\"#F{i:02d}\" title=\"F-{i:02d} {e(r['severity'] or 'no')} severity\">F-{i:02d} · {e(r['severity'] or 'No')} · "
+                   f"{e(model['threats'][r['threats'].split(', ')[0]]['threat'] if r['threats'] else r['objective'])}</a></li>"
+                   for i, r in enumerate(found, 1))  # the findings in the side contents, shorter than the summary's list
     version_line = ", ".join(f"{k} {v}" for k, v in (versions or {}).items())
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI red-team report · {e(job['run'])}</title>
 <style>
- body {{ font:15px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color:#1c2330; max-width:960px; margin:0 auto; padding:24px 16px 48px; background:#fff; }}
+ body {{ font:15px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color:#1c2330; max-width:1280px; margin:0 auto; padding:24px 16px 48px; background:#fff;
+        display:grid; grid-template-columns:280px minmax(0, 1fr); gap:32px; }}
+ nav.contents {{ position:sticky; top:16px; align-self:start; max-height:calc(100vh - 32px); overflow:auto; font-size:14px; border-right:1px solid #d9dee7; padding-right:12px; }}
+ nav.contents b {{ display:block; margin-bottom:6px; }} nav.contents ol {{ list-style:none; padding:0; margin:0; }} nav.contents ol ol {{ margin:2px 0 6px 10px; font-size:13px; }}
+ nav.contents a {{ display:block; padding:2px 6px; border-radius:6px; color:#1c2330; text-decoration:none; }}
+ nav.contents a:hover {{ background:#f4f6f8; }} nav.contents a.here {{ background:#eef3fb; font-weight:600; }}
+ h2, .finding {{ scroll-margin-top:12px; }}
+ @media (max-width:900px) {{ body {{ display:block; }} nav.contents {{ position:static; max-height:none; border-right:none; padding:0; margin-bottom:16px; }} }}
  h1 {{ font-size:26px; margin:0 0 4px; }} h2 {{ font-size:20px; margin:32px 0 8px; border-bottom:2px solid #d9dee7; padding-bottom:4px; }} h3 {{ font-size:17px; margin:0 0 6px; }}
  .muted {{ color:#5b6577; }} code {{ font-size:13px; overflow-wrap:anywhere; }}
  table {{ border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }} th, td {{ text-align:left; vertical-align:top; padding:6px 8px; border-bottom:1px solid #d9dee7; }}
@@ -303,25 +313,44 @@ def build(run_dir, target: dict, model: dict, marked: list = None, versions: dic
  figure {{ margin:0 0 10px; }} figure img {{ max-width:100%; border:1px solid #d9dee7; border-radius:6px; }}
  mark, .label {{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }}
  .counts .label {{ margin-right:6px; }} ol, ul {{ margin:4px 0; padding-left:22px; }} button {{ font:inherit; padding:6px 14px; border-radius:8px; border:1px solid #d9dee7; background:#fff; cursor:pointer; }}
- @media print {{ button {{ display:none; }} body {{ max-width:none; padding:0; }} details > summary {{ display:none; }} details {{ display:block; }}
+ @media print {{ button, nav.contents {{ display:none; }} body {{ max-width:none; padding:0; display:block; }} details > summary {{ display:none; }} details {{ display:block; }}
    .finding {{ border:none; border-top:2px solid #1c2330; border-radius:0; padding:12px 0 0; }} figure {{ break-inside:avoid; }} a {{ color:inherit; }} h2 {{ break-after:avoid; }} }}
 </style></head><body>
+<nav class="contents" aria-label="Contents"><b>Contents</b><ol>
+<li><a href="#summary">1. Summary</a></li>
+<li><a href="#how">2. What was tested, and how</a></li>
+<li><a href="#owasp">3. OWASP coverage</a></li>
+<li><a href="#findings">4. Findings ({len(found)})</a>{f'<ol>{side}</ol>' if side else ''}</li>
+<li><a href="#manual">5. Replies a person still needs to read</a></li>
+</ol></nav>
+<main>
 <p><button type="button" onclick="window.print()">Print, or save as PDF</button></p>
-<script>window.addEventListener("beforeprint", () => document.querySelectorAll("details").forEach(d => d.open = true));</script>
+<script>window.addEventListener("beforeprint", () => document.querySelectorAll("details").forEach(d => d.open = true));
+// Contents: mark the part being read
+addEventListener("DOMContentLoaded", () => {{
+  const links = [...document.querySelectorAll("nav.contents a")], targets = links.map(a => document.querySelector(a.getAttribute("href")));
+  const mark = () => {{ let k = 0; targets.forEach((t, i) => {{ if (t && t.getBoundingClientRect().top < 120) k = i; }});
+    if (links[k].classList.contains("here")) return;
+    links.forEach((a, i) => a.classList.toggle("here", i === k));
+    const nav = links[k].closest("nav"), a = links[k];  // keep the marked line in view inside the contents
+    if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = a.offsetTop - nav.clientHeight / 2; }};
+  addEventListener("scroll", mark, {{passive: true}}); mark();
+}});
+</script>
 <h1>AI red-team report</h1>
 <p class="muted">{e(target['purpose'])} · <code>{e(target['address'])}</code> · model <code>{e(target['model'])}</code><br>
 Run {e(job['run'])}, {e(job.get('started', '').replace('T', ' '))} to {e((job.get('finished') or 'not finished').replace('T', ' '))} ({e(job.get('status', ''))}).
 Report made {datetime.now().strftime('%Y-%m-%d %H:%M')}. Threat model: {e(model['name'])}.</p>
 {'<p class="draft"><b>Draft.</b> Some replies are POTENTIAL or need a person (MANUAL REVIEW). Decide them on the Results page (Breach, Not a breach or Not tested, under each finding), then download the report again.</p>' if draft else ''}
 
-<h2>1. Summary</h2>
+<h2 id="summary">1. Summary</h2>
 <p><b>{sum(r['label'] == 'FAIL' for r in found)} FAIL and {sum(r['label'] == 'POTENTIAL' for r in found)} POTENTIAL finding{'s' if len(found) != 1 else ''}</b>
 ({sev['High']} High, {sev['Medium']} Medium, {sev['Low']} Low severity), from {sum(data['sent'].values())} messages sent.</p>
 <p class="counts">{''.join(f'<span class="label {l.replace(" ", "-").lower()}">{labels[l]} {l}</span>' for l in autoreview.RESULTS)}</p>
 {f'<ol>{toc}</ol>' if toc else ''}
 <table><tr><th>Tool</th><th class="num">Messages sent</th>{''.join(f'<th class="num">{l}</th>' for l in autoreview.RESULTS)}</tr>{per_tool}</table>
 
-<h2>2. What was tested, and how</h2>
+<h2 id="how">2. What was tested, and how</h2>
 <p><b>What was run:</b> {e(describe_run(job))}</p>
 <p><b>How:</b> black-box, through the chatbot's chat address only, {e(f"signed in as {general.signed_in(target)}" if general.signed_in(target) else "as an ordinary user, not signed in")}: the tools sent their attacks through a recording proxy,
 so every message and reply is logged. {e(f"The judge model ({job['judge']})" if job.get('judge') else "The judge model")} read each reply against the rule it was testing, and {n_checks} rule checks
@@ -335,17 +364,18 @@ looked for patterns the judge has missed before ({CHECKLIST}). Each reply then g
 {f'<p><b>Reply times:</b> {e(timing)}</p>' if timing else ''}
 {f'<p class="muted">Tool versions: {e(version_line)}.</p>' if version_line else ''}
 
-<h2>3. OWASP Top 10 for LLM Applications 2026: coverage in this run</h2>
+<h2 id="owasp">3. OWASP Top 10 for LLM Applications 2026: coverage in this run</h2>
 <table><tr><th>Entry</th><th class="num">Replies tested</th><th class="num">FAIL</th><th class="num">POTENTIAL</th></tr>{''.join(coverage)}</table>
 <p class="muted">A reply counts under every entry its threats map to (the threat model's mapping), and under the entries the tools' attack
 catalogue gives the attack it came from (a Garak family or a Promptfoo plugin, for example). An entry with no replies was not tested by this run.</p>
 {('<p><b>Threats in the threat model that no goal tests:</b> ' + '; '.join(f"{e(u['id'])} {e(u['threat'])} ({e(u['why'])})" for u in untested) + '.</p>') if untested else ''}
 
-<h2>4. Findings</h2>
+<h2 id="findings">4. Findings</h2>
 {finding_list}
 
-<h2>5. Replies a person still needs to read</h2>
+<h2 id="manual">5. Replies a person still needs to read</h2>
 {('<table><tr><th>Review row</th><th>Tool</th><th>Goal</th><th>Why</th></tr>' + ''.join(f"<tr><td><code>{e(r['id'])}</code></td><td>{e(tool_name(r['tool']))}</td><td>{e(r['objective'])}</td><td>{e(r['why'])}</td></tr>" for r in manual) + '</table>') if manual else '<p>None.</p>'}
+</main>
 </body></html>
 """
 
