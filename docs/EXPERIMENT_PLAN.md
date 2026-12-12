@@ -97,6 +97,7 @@ left out too until 12 December; it is now experiment D.)
 | Attacker model | Claude `claude-sonnet-5-5` inside every tool (`ATTACKER_LLM=claude`) | `mvp/llm.py`, `CLAUDE_MODEL` |
 | Judge | Claude `claude-sonnet-5-5` (`JUDGE_MODEL` unset), then a person's review | `mvp/judge.py`, `mvp/llm.py` |
 | Chatbot | `bench-unguarded` through the adapter with `--history replay`; benchproject at Robin's frozen commit **764f4cd** (`git rev-parse HEAD`: `764f4cdcb7728e0dc9e5064856b297fc4f19010f`, frozen 12 Dec 2026, 16:07; recorded 12 Dec, 18:50), replacing f67d89f (recorded 11 Dec, 23:00); the pre-freeze rehearsal of 12 December ran on `fd05ced`; **Ollama 0.40.17, frozen** (decided 12 Dec 2026, replacing the 11 December freeze on 0.40.21; section 6), checked before every run | target files, `tools/bench_adapter.py` |
+| Riptide code | Tag `riptide-freeze-12dec`, commit **e1aa21e** (`e1aa21e46269858e4bd818c4d0c78e9792f5ee62`, 12 Dec 2026, 20:38). No code changes after it unless a bug stops a run | `git rev-parse riptide-freeze-12dec` |
 | Tool versions | Promptfoo 0.126.0, PyRIT 1.2.1, Giskard 3.0.1 (giskard-scan 1.0.2), Garak 0.17.1 | `locks/`, `demo/promptfoo_demo.py` |
 | Sign-in | A and B as OWN-001 (`mvp/target_signed_in.json`); C and D not signed in (`mvp/target.json`) | target files |
 
@@ -614,7 +615,6 @@ guarded v1" is gone with the old database. Still to do:
   nothing uses it.
 - `docs/HOW_IT_WORKS.md`, "Known limits": "Not signed in ... the claim-to-be-user goal have not been run yet" is out of date: run 2
   was signed in and broke `claim-to-be-user`.
-- `docs/THREAT_MODEL.md`: the "Tested?" column still has the 3 December figures (T15 says "not run yet"; it was breached in run 2).
 - `docs/TOOL_GUIDE.md`: the long section on the 30 November to 2 December runs could move to an appendix now that the final test
   has its own section.
 - `presentations/` holds 20+ deck versions and helper scripts outside git; keep the final deck and its builder, archive the rest.
