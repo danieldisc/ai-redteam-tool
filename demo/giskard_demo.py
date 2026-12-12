@@ -112,11 +112,26 @@ async def build(attacks: list, turns: int, count: int) -> list:
     return out
 
 
+def causes(error) -> str:
+    """The exceptions under a scenario's error, from the traceback Giskard keeps (TestCaseError.traceback). "generation failed at turn N
+    after K attempt(s)" says only that the attacker model gave no message; Giskard raises it when every attempt was a model refusal
+    (ModelRefusalError, finish_reason "refusal"), a 400 invalid_request_error, or a schema issue (giskard/checks/generators/base.py),
+    and chains the last one as its cause. This returns the summary line of each exception under it, each caused by the next (a <- b),
+    so the log says which."""
+    lines = (getattr(error, "traceback", None) or "").splitlines()
+    found = [line.strip() for line in lines if line and not line.startswith(" ") and ":" in line
+             and line.split(":", 1)[0].rsplit(".", 1)[-1].endswith(("Error", "Exception"))]
+    return " <- ".join(f[:300] for f in reversed(found[:-1])) if len(found) > 1 else ""
+
+
 def why(result) -> str:
-    """The first error message in a scenario that did not finish (the attacker model failing, the chatbot unreachable)."""
+    """The first error message in a scenario that did not finish (the attacker model failing, the chatbot unreachable), with the
+    exceptions underneath it when Giskard kept them."""
     for step in result.steps:
         if step.error:
-            return str(getattr(step.error, "message", step.error))[:300]
+            message = str(getattr(step.error, "message", step.error))[:300]
+            under = causes(step.error)
+            return message + (f" | underlying error: {under}" if under else "")
         for check in step.results:
             if check.message and getattr(check.status, "value", "") == "error":
                 return check.message[:300]
