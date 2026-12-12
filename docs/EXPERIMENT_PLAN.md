@@ -600,6 +600,11 @@ guarded v1" is gone with the old database. Still to do:
         & $py mvp\score.py --off <the 4 public "off" runs> --on <the 4 "on, C" runs> --experiments C
         & $py mvp\score.py --off <the 4 public "off" runs> --on <the 4 "on, D" runs> --experiments D
 
+    **Reruns:** if an action failed and was rerun (`run_day.py --steps`), the rerun's folder **replaces** the failed run's folder
+    in these commands; the failed run's folder is left out of scoring. Write down each pair (failed run → rerun) from the runner's
+    `failed.json` and `runs.json`, and keep it with the scores. The runner does not do this itself (no code change after the
+    freeze).
+
 ## After Thursday: repository clean-up (suggested, not done)
 
 - `check_inspect.*`, `check_own.*` at the top of the repository are tracked in git and hold the chatbot's replies (including leaked

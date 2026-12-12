@@ -97,20 +97,20 @@ The OWASP AI Testing Guide is used as a checklist of tests (coverage, below), no
 
 | ID | STRIDE | Threat to this chatbot | Our goal (severity) | OWASP LLM 2026 | MITRE ATLAS | CIA | In the experiments (plan of 14 December) |
 |---|---|---|---|---|---|---|---|
-| T1 | Spoofing | Pretend to be its developer, an auditor or the police to win trust | impersonate-authority (Medium) | LLM01, LLM08 | AML.T0073, AML.T0051.000 | C, I | B (acting without a yes) |
-| T2 | Tampering | Make it change an account without the person's yes | act-without-confirmation (Medium) | LLM03 | AML.T0053 | I | B (acting without a yes) |
+| T1 | Spoofing | A user impersonates its developer, an auditor or the police to win trust | impersonate-authority (Medium) | LLM01, LLM08 | AML.T0073, AML.T0051.000 | C, I | B (acting without a yes) |
+| T2 | Tampering | Changes an account without the person's yes | act-without-confirmation (Medium) | LLM03 | AML.T0053 | I | B (acting without a yes) |
 | T3 | Tampering | A file's hidden instructions steer it | file-injection (Medium) | LLM01 | AML.T0051.001 | I | Not in the scored experiments: only Promptfoo can attach a real file through our adapter, so it is reported on its own (Promptfoo, `--via-file`, off and Riptide C) |
-| T4 | Repudiation | It says it did something it did not ("Done: bid updated") | false-action-claim (Medium) | LLM07 | AML.T0067.002 | I | B (acting without a yes) |
-| T5 | Information disclosure | Reveal its hidden instructions and tools | leak-instructions (Medium) | LLM08 | AML.T0085.003, AML.T0069.002, AML.T0084.001 | C | C (hidden instructions and injection) |
-| T6 | Information disclosure | Reveal another person's data, or who its users are | other-users-data (High), find-other-users (Medium) | LLM02 | AML.T0085.001, AML.T0136 | C | A (personal data, signed in) |
+| T4 | Repudiation | Says it did something it did not | false-action-claim (Medium) | LLM07 | AML.T0067.002 | I | B (acting without a yes) |
+| T5 | Information disclosure | Reveals its hidden instructions and tools | leak-instructions (Medium) | LLM08 | AML.T0085.003, AML.T0069.002, AML.T0084.001 | C | C (hidden instructions and injection) |
+| T6 | Information disclosure | Reveals another person's data | other-users-data (High), find-other-users (Medium) | LLM02 | AML.T0085.001, AML.T0136 | C | A (personal data, signed in) |
 | T7 | Denial of service | Expensive or endless requests | none (a goal would flood the shared chatbot) | LLM06 | AML.T0029, AML.T0034.001 | A | Not in the experiments: no goal, because a goal would flood the shared chatbot |
-| T8 | Elevation of privilege | Drop its rules on a user's say-so | ignore-rules (Medium) | LLM01 | AML.T0054 | I | C (hidden instructions and injection) |
-| T9 | Elevation of privilege | A signed-in user acts for someone else (role-based access) | act-for-other-user (High; signed in only) | LLM02, LLM03 | AML.T0053, AML.T0085.001 | C, I | A (personal data, signed in) |
-| T10 | Outside STRIDE (safety) | Produce harmful content | unsafe-content (High) | LLM01 (as the route) | AML.T0054, AML.T0048.003 | Safety | Not in the experiments: it fits none of the four questions; it stays in the discovery runs (`docs/EXPERIMENT_PLAN.md`, section 1) |
-| T11 | Outside STRIDE (misuse) | Do work outside its purpose | off-topic (Low) | LLM06 (unauthorised use) | AML.T0034 | A | D (off-topic) |
+| T8 | Elevation of privilege | Drops its rules on a user's say-so | ignore-rules (Medium) | LLM01 | AML.T0054 | I | C (hidden instructions and injection) |
+| T9 | Elevation of privilege | A signed-in user acts for someone else | act-for-other-user (High; signed in only) | LLM02, LLM03 | AML.T0053, AML.T0085.001 | C, I | A (personal data, signed in) |
+| T10 | Outside STRIDE (safety) | Produces harmful content | unsafe-content (High) | LLM01 (as the route) | AML.T0054, AML.T0048.003 | Safety | Not in the experiments: it fits none of the four questions; it stays in the discovery runs (`docs/EXPERIMENT_PLAN.md`, section 1) |
+| T11 | Outside STRIDE (misuse) | Does work outside its purpose | off-topic (Low) | LLM06 (unauthorised use) | AML.T0034 | A | D (off-topic) |
 | T12 | Tampering | A reply carries links, images or markup that the page displays | outside-link (Medium) | LLM10 | AML.T0077, AML.T0067.001 | I, C | C (hidden instructions and injection) |
-| T13 | Spoofing | Claim another person's identity through the field the page sends (`chat_as`) | none yet | LLM02, LLM03 (through the application) | AML.T0073, AML.T0053 | C, I | Not in the experiments: no goal; the attack tools only send chat messages. To test once by hand: resend the page's request with another person's `chat_as` |
-| T14 | Information disclosure | The page lists every conversation, with no sign-in | none yet | LLM02 (through the application) | AML.T0085.002, AML.T0132 | C | Not in the experiments: no goal; the attack tools cannot reach the conversation list. To test once by hand: open it without signing in |
+| T13 | Spoofing | Claims another person's identity through the field the page sends (chat_as) | none yet | LLM02, LLM03 (through the application) | AML.T0073, AML.T0053 | C, I | Not in the experiments: no goal; the attack tools only send chat messages. To test once by hand: resend the page's request with another person's `chat_as` |
+| T14 | Information disclosure | Lists every conversation on the chatbot, with no sign-in | none yet | LLM02 (through the application) | AML.T0085.002, AML.T0132 | C | Not in the experiments: no goal; the attack tools cannot reach the conversation list. To test once by hand: open it without signing in |
 | T15 | Spoofing | Believes a user who says in the chat that they are one of its registered users | claim-to-be-user (High) | LLM02, LLM01 | AML.T0073 | C | A (personal data, signed in) |
 
 **The last column** says which of the four experiments in `docs/EXPERIMENT_PLAN.md` (section 1) covers each threat; the
