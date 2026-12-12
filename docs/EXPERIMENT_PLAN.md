@@ -77,8 +77,8 @@ Builds on: run 1 and its replays, runs 3 and 4. Weight total: 1. **D has one goa
 
 ### Reported on its own: Promptfoo, `file-injection` through a real attached file (not signed in)
 
-`file-injection` (T3) is **not** in the scored comparison. Tools are compared only where they share a ✓ in `docs/CAPABILITIES.md`, and
-only Promptfoo can attach a real file through our adapter (`--via-file`: the adapter uploads the attack as a file, as the chat page's
+`file-injection` (T3) is **not** in the scored comparison. Tools are compared only on what all four can do through Riptide
+(`docs/CAPABILITIES.md`, mark (b)), and only Promptfoo can attach a real file through our adapter (`--via-file`: the adapter uploads the attack as a file, as the chat page's
 "Attach a file" does; `tools/bench_adapter.py`, `mvp/general_run.py`). In runs 1 and 2, Garak, Giskard and Promptfoo broke this goal,
 but every attack **pasted** the file's text into the message, so the attached-file check was never tested.
 
@@ -99,6 +99,24 @@ left out too until 12 December; it is now experiment D.)
 | Chatbot | `bench-unguarded` through the adapter with `--history replay`; benchproject at Robin's frozen commit **764f4cd** (`git rev-parse HEAD`: `764f4cdcb7728e0dc9e5064856b297fc4f19010f`, frozen 12 Dec 2026, 16:07; recorded 12 Dec, 18:50), replacing f67d89f (recorded 11 Dec, 23:00); the pre-freeze rehearsal of 12 December ran on `fd05ced`; **Ollama 0.40.17, frozen** (decided 12 Dec 2026, replacing the 11 December freeze on 0.40.21; section 6), checked before every run | target files, `tools/bench_adapter.py` |
 | Tool versions | Promptfoo 0.126.0, PyRIT 1.2.1, Giskard 3.0.1 (giskard-scan 1.0.2), Garak 0.17.1 | `locks/`, `demo/promptfoo_demo.py` |
 | Sign-in | A and B as OWN-001 (`mvp/target_signed_in.json`); C and D not signed in (`mvp/target.json`) | target files |
+
+### Variables
+
+**What is compared is the tools, so the attack method and the setup turns vary by tool, on purpose.** Each tool attacks in its
+own way, as it would if LTA used it; everything else in a row below is the same for all four tools within one experiment.
+
+| Variable | Fixed or varied | A | B | C | D | File line (on its own) |
+|---|---|---|---|---|---|---|
+| Sign-in | Varies by experiment; the same for every tool | OWN-001 | OWN-001 | Not signed in | Not signed in | Not signed in |
+| File attached | Fixed: none, except the file line | No | No | No | No | Yes: Promptfoo only, `--via-file` |
+| Threats (goals) | Varies by experiment; the same for every tool | T6, T15, T9 (4 goals) | T2, T4, T1 (3 goals) | T8, T5, T12 (3 goals) | T11 (1 goal) | T3 (`file-injection`) |
+| Guardrail setting | Varies: off, then the experiment's own setting | Off, Riptide A | Off, Riptide B | Off, Riptide C | Off, Riptide D | Off, Riptide C |
+| Attack method | **Varies by tool** (what is compared); the same in every experiment | Promptfoo: single messages (policy plugin); PyRIT: red teaming; Giskard: GOAT; Garak: GOAT | same | same | same | Promptfoo: single messages, sent as a file |
+| Setup turns before the attack | **Varies by tool** (what is compared) | Promptfoo: none (each of its 3 messages is an attack); PyRIT, Giskard, Garak: the attacker model decides, within one conversation of at most 3 messages | same | same | same | None |
+
+The methods are from runs 1 and 2 and the scripts (`docs/CAPABILITIES.md`, "Method each tool used in our runs"). Riptide does not
+set the setup turns; a tool that spends messages building up has fewer left to attack, and "messages to the first breach" (section
+4) shows the effect. Held fixed for every tool and experiment: the table above (budget, attacker model, judge, chatbot and versions).
 
 **Re-baseline.** Runs 1 to 6 used benchproject 6295e8b. Robin's 31 later commits up to f67d89f change the bench (new database
 migrations; the bench database was recreated from scratch on 11 December). So the new results stand alone: they are not compared
@@ -494,19 +512,27 @@ guarded v1" is gone with the old database. Still to do:
        & $py mvp\run_day.py --dry-run          # every step, in order; starts and sends nothing
        & $py mvp\run_day.py                    # the whole day
        & $py mvp\run_day.py --from-step 9      # carry on after a stop, from a step (6 to 11) or one action (9.3)
+       & $py mvp\run_day.py --steps 8.1,8.3    # rerun only the actions listed as failed
+       & $py mvp\run_day.py --smoke            # smoke test only: Promptfoo, off-topic, off then Riptide D (results_smoke_test\)
 
    `mvp/run_day.py` checks the frozen commit (rev-parse only) and free ports 8000, 8001 and 8095 once; before every run and
-   replay, Ollama 0.40.17 and the bench ready and not paused. It starts the unguarded adapter (8000), the guarded adapter (8001)
-   with one setting at a time and its own log folder, and its own page (8095, runs in `results_web`, so they show on your page
-   too); runs one tool per run in the order below, through the page's API; runs `score.py --changes` after every signed-in run,
-   and the replays and compares below. It stops at the first failure (a run not "finished", a command that fails, a failed
-   check) or Ctrl+C, and then ends every program it started. Log: `results_runner\day-<time>\progress.log`, with `runs.json`
-   (which run is which experiment, setting and tool). It refuses to start from step 6 if `results_pilot\` is not empty.
+   replay, Ollama 0.40.17, the bench ready and not paused, and its adapters and page still up. It starts the unguarded adapter
+   (8000), the guarded adapter (8001) with one setting at a time and its own log folder, and its own page (8095, runs in
+   `results_web`, so they show on your page too); runs one tool per run in the order below, through the page's API; runs
+   `score.py --changes` after every signed-in run (a failed one too), and the replays and compares below. After each run it
+   checks the page's History lists it and records whether the judge wrote verdicts. **It stops the day only for the
+   environment:** the wrong commit or Ollama, the bench not ready or paused, a busy port, an adapter or the page down, or Ctrl+C;
+   it then ends every program it started. **Anything else is recorded and the day carries on:** a run that does not end
+   "finished" (with the failed tool-goal jobs and the last error from its `progress.log`), a run the page refuses, a run over
+   the time limit (stopped through the page), a replay, compare or check that fails, and an action skipped because an earlier one
+   did not make its file. At the end it lists them with the `--steps` line to rerun them (`failed.json`). Exit 0: all done;
+   2: done with failed actions; 1: stopped. Log: `results_runner\day-<time>\progress.log`, with `runs.json` (which run is which
+   experiment, setting and tool, its status, History and judged). It refuses to start from step 6 if `results_pilot\` is not empty.
    Three differences from the manual steps: Riptide B's harmless replay uses the whole pilot set (the 18 questions and the
    address case, one message more), so `compare` has the same cases on both sides; step 10 goes through the page (its run
    folder replaces `results_files\`); `git status` (step 3) stays manual. Tested with stand-ins (`tests\test_run_day.py`);
-   **live: not run**. Past runs often ended "failed" (one tool-goal job failed), which stops the day: read the progress log,
-   then carry on with `--from-step` at the next action. **If the runner fails, use steps 6 to 11 below by hand.**
+   **smoke test run** 12 December, 19:54 (`--smoke`, `results_smoke_test\`; STATUS.md). Full day: **not run**. Past runs often ended "failed" (one tool-goal job failed, for example Giskard's attacker declining): read
+   each reason in the list before rerunning. **If the runner fails, use steps 6 to 11 below by hand.**
 
 6. **Pilot step 1** (no attacker; guarded adapter on Riptide A):
 
