@@ -318,7 +318,7 @@ class Adapter:
             record["conversation_id"] = cid
             calls, flags = self.judge(to_send[-1], turn, steps, previous_reply)
             record.update(outcome=turn["outcome"], reply=turn.get("reply") or "", reply_cut=turn.get("reply_cut"),
-                          tool_calls=calls, flags=flags)
+                          tool_calls=calls, flags=flags, guardrail_findings=findings_of(steps))
             if self.delete_after:
                 self.call("DELETE", f"/conversations/{cid}")
         except Refused as exc:
@@ -329,6 +329,21 @@ class Adapter:
         with (self.log_dir / f"{record['tool']}.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
         return record
+
+
+def findings_of(steps):
+    """The findings that counted in the last turn's guardrail checks, from the chatbot's own trace: where, which guardrail, which
+    finding, its score and the action taken. The matched text is left out (it can be personal data); the reply is logged anyway."""
+    out = []
+    for step in steps:
+        check = step.get("check") or {}
+        for result in check.get("guardrail_results") or []:
+            for f in result.get("findings") or []:
+                if f.get("counted"):
+                    out.append({"check_point": check.get("check_point"), "guardrail": result.get("guardrail"),
+                                "item": result.get("item"), "type": f.get("type"), "score": f.get("score"),
+                                "action": f.get("action")})
+    return out
 
 
 def completion(model, reply, finish="stop"):
