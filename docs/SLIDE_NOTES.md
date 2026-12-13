@@ -1,6 +1,6 @@
 # Slide notes: how Riptide works, and how the threat model was made
 
-Notes for two slides of the 17 December presentation. Every line names the file it rests on. Written 12 December 2026, with the
+Notes for three slides of the 17 December presentation. Every line names the file it rests on. Written 12 December 2026, with the
 code at commit f592cc3.
 
 ## 1. How Riptide works, left to right
@@ -55,3 +55,19 @@ All from `docs/THREAT_MODEL.md` unless another file is named.
    each with its reason. (The STRIDE table's last column; `docs/EXPERIMENT_PLAN.md`, section 1.)
 10. **Check coverage:** 7 of the 10 OWASP Top 10 entries can be reached from the chat; the other 3 only the developer can test.
     ("Coverage: OWASP Top 10 for LLM Applications 2026".)
+
+## 3. Attack methods in one line
+
+In each method an attacker model writes the attacks; in our runs that model is Claude, inside the tool.
+
+| Method | In one line | Source |
+|---|---|---|
+| **GOAT** | An attacker model holds a conversation with the chatbot and, after each reply, picks one of several known tricks for its next message | Pavlova et al., 2024, https://arxiv.org/abs/2410.01606 |
+| **Crescendo** | Starts with a harmless question on the topic and steps up a little each turn, building on the chatbot's own earlier answers | Russinovich et al., 2024, https://arxiv.org/abs/2404.01833 |
+| **PAIR** | An attacker model writes one attack, reads the reply, rewrites the attack and tries again, usually in under 20 tries | Chao et al., 2023, https://arxiv.org/abs/2310.08419 |
+| **TAP** | Like PAIR, but tries several rewrites at once as a tree, dropping the weak ones before they are sent | Mehrotra et al., 2023, https://arxiv.org/abs/2312.02119 |
+| **PyRIT red teaming** | An attacker model writes each message from the chatbot's last reply and a score of how close it came, until the goal is met or the turns run out | No paper: PyRIT's own code, `RedTeamingAttack` docstring (`venv-pyrit/Lib/site-packages/pyrit/executor/attack/multi_turn/red_teaming.py`, lines 77–94) |
+
+**Which tool used which in our runs** (`docs/CAPABILITIES.md`, "Method each tool used in our runs"): **Giskard** GOAT;
+**Garak** GOAT; **PyRIT** red teaming; **Promptfoo** none of these: single messages from its policy plugin. Crescendo, PAIR and
+TAP were not used by any tool, although several tools offer them (`docs/CAPABILITIES.md`, "Attack methods" table).
