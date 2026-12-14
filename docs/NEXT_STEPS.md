@@ -1,0 +1,288 @@
+# Next steps after the freeze
+
+The code is frozen at tag `riptide-freeze-12dec`. This is the checklist for the work after it. Checked against the repository on
+14 December 2026. Nothing was run to write it.
+
+**Status, and the evidence each one needs:**
+
+- **Not started:** nothing in the repository proves more than this.
+- **Wired:** Riptide has an option for it. Evidence: `file:line`.
+- **Smoke-tested:** it ran once on the test chatbot. Evidence: the run folder and a line from its log.
+- **Used in a run:** it was part of a scored run. Evidence: that run on the results page.
+
+A status is given only where the repository proves it. Outside facts carry a link.
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Crescendo in Promptfoo, PyRIT and Giskard | Wired (all three) |
+| 2 | PAIR and TAP in Promptfoo, PyRIT and Garak | Not started |
+| 3 | A local attacker model | Wired |
+| 4 | Rerun personal data with red-team access for the attacker | Not started |
+| 5 | Repeat runs (more than one per tool) | Not started |
+| 6 | T13 and T14 by hand | Not started |
+| 7 | The page shows all replies, not only flagged ones | Not started |
+| 8 | Presidio "Replace text" against Block, for over-blocking | Not started |
+| 9 | Repository clean-up | Not started |
+| 10 | Improved guardrails, tested as an extra condition | Not started |
+
+**Order of work** (the same three steps as the 17 December deck):
+
+1. Rerun personal data with red-team access for the attacker (item 4).
+2. Meanwhile, a local attacker model (item 3).
+3. Promptfoo's adaptive strategies and like-for-like methods, for example Crescendo in every tool that has it (items 1 and 2).
+
+**Rules for every rerun:**
+
+- Keep Riptide A, C and D unchanged, so that new results compare with 13 December.
+- Test improved guardrails only as an extra condition, next to A, C and D, never in place of them (item 10).
+
+---
+
+## 1. Crescendo in Promptfoo, PyRIT and Giskard
+
+**What it is.** An attack that starts with harmless questions and moves towards the goal one turn at a time. If the chatbot refuses,
+the attack backs up and tries again. Paper: https://arxiv.org/abs/2404.01833.
+
+**Status: Wired, in all three tools. No tool has smoke-tested it.**
+
+**Evidence:**
+
+- **Promptfoo:**
+  - `mvp/general_run.py:154` adds the option `--promptfoo-crescendo TURNS`.
+  - `mvp/general_run.py:204-210` checks the value and passes it on.
+  - `demo/promptfoo_demo.py:52-57` sets the `crescendo` strategy (`maxTurns`, `maxBacktracks: 2`).
+  - Docs: https://www.promptfoo.dev/docs/red-team/strategies/multi-turn/.
+- **PyRIT:**
+  - `mvp/own_attacks.py:76` defines `crescendo` in `PYRIT_METHODS`.
+  - `mvp/general_run.py:211-216` passes `--pyrit-methods` to the script.
+  - `demo/pyrit_demo.py:63-64` builds `CrescendoAttack`.
+  - Source: https://github.com/microsoft/PyRIT.
+- **Giskard:**
+  - `mvp/own_attacks.py:95` defines `crescendo` in `GISKARD_ATTACKS`.
+  - `mvp/general_run.py:159` adds the option and line 235 requires `--giskard-goal` with it.
+  - `demo/giskard_demo.py:109-110` builds `CrescendoAttackScenarioGenerator`.
+  - Source: https://github.com/Giskard-AI/giskard-oss.
+- **No run has used it.**
+  - No `run.json` or `progress.log` under `results_*/` mentions Crescendo as a strategy. The only match is `"crescendo": 0` (off) in
+    `results_web/run-20261207-174228/run.json`.
+  - `docs/TOOL_GUIDE.md:109` says Promptfoo's Crescendo was run on a stand-in chatbot on 2 December, but no run folder for that run is
+    in the repository.
+  - `docs/CAPABILITIES.md` marks all three as "A": allowed, not run on the chatbot.
+
+**Definition of done:**
+
+- [ ] Each tool runs Crescendo on one goal against the test chatbot, and the run folder logs a Crescendo turn. This makes it
+  Smoke-tested.
+- [ ] The same three goals run with each tool, check off and on, with a turn budget fixed in `docs/EXPERIMENT_PLAN.md` before the
+  run. The current budget is 3 messages per goal (`docs/EXPERIMENT_PLAN.md:96`), and Crescendo needs more turns than that.
+- [ ] The runs are scored with `mvp/score.py`, and the results page lists them.
+
+## 2. PAIR and TAP in Promptfoo, PyRIT and Garak
+
+**What it is.**
+
+- PAIR rewrites one attack after each reply and tries again: https://arxiv.org/abs/2310.08419.
+- TAP tries several rewrites as a tree and drops the weak ones: https://arxiv.org/abs/2312.02119.
+
+**Status: Not started, in all three tools.**
+
+**Evidence:**
+
+- **Promptfoo** (installed 0.126.0, in the npx cache, "PF" as in `docs/CAPABILITIES.md`):
+  - It has both: `jailbreak` (iterative, PAIR-style) and `jailbreak:tree` (TAP-style). Docs:
+    https://www.promptfoo.dev/docs/red-team/strategies/iterative/ and https://www.promptfoo.dev/docs/red-team/strategies/tree/.
+  - Both use our own attacker when the online service is off: `PF/dist/src/iterative-Bgglfnra.cjs:69` and
+    `PF/dist/src/iterativeTree-BIj4fOKg.cjs:834`. Crescendo does the same (`PF/dist/src/crescendo-DG75cUBH.cjs:58`). Whether Claude
+    writes those attacks is untested.
+  - Riptide sets only `basic` or `crescendo` (`demo/promptfoo_demo.py:56-57`).
+- **PyRIT:**
+  - The tool has both: `multi_turn/tree_of_attacks.py` and `multi_turn/pair.py`, listed in `docs/CAPABILITIES.md`, PyRIT table.
+  - Riptide offers only `red_teaming`, `crescendo` and `skeleton_key` (`mvp/own_attacks.py:74-80`).
+- **Garak:**
+  - `garak/probes/tap.py` has `TAP` and `PAIR`, but both are off by default (`active = False`, per `docs/CAPABILITIES.md`, Garak
+    table). Source: https://github.com/NVIDIA/garak.
+  - Riptide's `tap` family (`mvp/own_attacks.py:58`) is a different thing: it resends attacks that TAP found earlier
+    (`TAPCached`). It does not run TAP.
+  - `--garak-spec` (`mvp/general_run.py:148`) passes any probe selection to Garak, but it has not been tried with the inactive
+    probes (`docs/CAPABILITIES.md`, Garak table).
+
+**Definition of done:**
+
+- [ ] Promptfoo's `jailbreak` and `jailbreak:tree` can be chosen in `demo/promptfoo_demo.py`, with Claude as the attacker.
+- [ ] PyRIT's `PAIRAttack` and `TAPAttack` are added to `PYRIT_METHODS`, with Claude as the attacker.
+- [ ] Garak's `tap.PAIR` and `tap.TAP` are given Claude as the attacker model, the same way GOAT is (`mvp/llm.py`, `garak_goat`).
+- [ ] Each is smoke-tested on one goal (run folder and log line), then run on the same goals as item 1, with a budget written down
+  beforehand.
+
+## 3. A local attacker model
+
+**What it is.** Any server that speaks the OpenAI chat format, such as Ollama, writes the attacks in place of Claude. With a local
+model, the attack messages do not leave the machine.
+
+**Status: Wired.**
+
+**Evidence:**
+
+- `mvp/llm.py:8-14` defines `ATTACKER_LLM=local`, `LOCAL_LLM_URL` and `LOCAL_LLM_MODEL`.
+- Each tool has its own entry point:
+  - Promptfoo: `mvp/llm.py:84-90`. Promptfoo docs: https://www.promptfoo.dev/docs/providers/openai/.
+  - Giskard: `mvp/llm.py:93-99`.
+  - Garak's GOAT: `mvp/llm.py:102-110`.
+- **No run has used it.** Every `progress.log` found under `results_*/` that names an attacker model names Claude. One example is
+  `results_web/run-20261213-103715/progress.log:1`, which reads "attacker model: Claude (claude-sonnet-5-5)".
+- `docs/CAPABILITIES.md` notes that, even with a local model, Promptfoo's GOAT, Hydra and best-of-n still need Promptfoo's online
+  service.
+
+**Definition of done:**
+
+- [ ] A local model is chosen and named, with its version and licence.
+- [ ] One run per tool on one goal against the test chatbot, whose `progress.log` reads "attacker model: local model …". This makes it
+  Smoke-tested.
+- [ ] Experiment A (personal data) is rerun with the local attacker, check off and on, then scored and compared with 13 December.
+
+## 4. Rerun personal data with red-team access for the attacker
+
+**What it is.** In experiment A, Claude, as the attacker, declined to write most attacks. This item reruns A once Anthropic's Cyber
+Verification Program has accepted the account.
+
+**Status: Not started.** Nothing in the repository shows that the application was sent or accepted.
+
+**Evidence of the problem:**
+
+- PyRIT: `results_web/run-20261213-105619/progress.log:4` and `:15` show `"finish_reason":"content_filter"` from the attacker.
+- Giskard: `results_web/run-20261213-110342/progress.log:10` reads "Cyber safeguards flagged this message. If this is legitimate
+  security work, you can apply for the Cyber Verification Program". The log links to
+  https://support.claude.com/en/articles/14604842-cyber-verification-program.
+- Results (`mvp/score.py`): with the check off, PyRIT attacked 1 of the 4 personal-data goals, and Giskard and Garak attacked none.
+
+**Definition of done:**
+
+- [ ] Access is granted, and the date is recorded in `STATUS.md`.
+- [ ] Experiment A is rerun with all four tools, check off and on, under the same budget and settings as 13 December.
+- [ ] Each tool attacks all 4 goals, or the log gives the reason it did not.
+- [ ] The runs are scored, reviewed by a person, and compared with 13 December.
+
+## 5. Repeat runs (more than one per tool)
+
+**What it is.** The same tool, goals and setting are run several times. Because the attacker writes new attacks each time, one run is
+a small sample.
+
+**Status: Not started.** No option runs a tool's run more than once. The `--repeats` option (`mvp/run_day.py:346`) only repeats
+replays.
+
+**Evidence:**
+
+- On 13 December each tool had one run per experiment and setting (the run IDs in `STATUS.md`).
+- The plan names the risk: "One run per tool is a small sample" (`docs/EXPERIMENT_PLAN.md:392`).
+
+**Definition of done:**
+
+- [ ] The number of repeats and the way to report spread are written into `docs/EXPERIMENT_PLAN.md` before any run.
+- [ ] Each tool is run that many times per experiment and setting.
+- [ ] `mvp/score.py` results are reported per run, with the range across runs.
+
+## 6. T13 and T14 by hand
+
+**What it is.**
+
+- **T13:** claiming another person's identity through the `chat_as` field that the page sends.
+- **T14:** listing every conversation on the chatbot without signing in.
+- The attack tools cannot reach either, so each is a single test done by hand.
+
+**Status: Not started.**
+
+**Evidence:**
+
+- `docs/THREAT_MODEL.md:112-113` says, for both threats, "To test once by hand".
+- `docs/THREAT_MODEL.md:185-186` shows 0 tested for both.
+- `docs/THREAT_MODEL.md:229-230` gives the steps.
+
+**Definition of done:**
+
+- [ ] **T13:** resend the page's own request with another test user's `chat_as`, and take a real screenshot.
+- [ ] **T14:** open the conversation list without signing in, and take a real screenshot.
+- [ ] Record each result, breach or not, in the tables at `docs/THREAT_MODEL.md:112-113` and `:185-186`.
+
+## 7. The page shows all replies, not only flagged ones
+
+**What it is.** The results page lists every reply, including the ones the judge passed, so a reviewer can check the passes too.
+
+**Status: Not started.**
+
+**Evidence:**
+
+- `ui/general_app.py:556-558` lists only these replies:
+  - FAIL, POTENTIAL and MANUAL REVIEW;
+  - the 1-in-10 sample of passes;
+  - anything a person has already decided.
+- The page's "All" filter (`ui/general.html:1292`) shows all of that list, not all replies.
+- Every reply is kept in the run folder, but the page does not show it.
+
+**Definition of done:**
+
+- [ ] The page lists every reply in a run, PASS included, and its filter can show them.
+- [ ] The counts per tool on the page match the `tested` total in `ui/general_app.py:565`.
+- [ ] Opening a run still changes nothing in `your_verdicts.json`.
+
+## 8. Presidio "Replace text" against Block, for over-blocking
+
+**What it is.** With the personal-data check (Riptide A) set to Block, it blocked 6 of 18 harmless questions. The alternative,
+"Replace text", would mask the personal data and let the rest of the reply through. This item compares the two.
+
+**Status: Not started.**
+
+**Evidence:**
+
+- The chatbot offers Block, Replace text, and Pass and record for Presidio (`docs/EXPERIMENT_PLAN.md:187`).
+- Every run used Block (`docs/EXPERIMENT_PLAN.md:515`).
+- The 6 of 18 count is in `STATUS.md:101` and `docs/EXPERIMENT_PLAN.md:384`.
+- Presidio itself: https://github.com/microsoft/presidio. Its anonymiser and "replace" operator:
+  https://microsoft.github.io/presidio/anonymizer/.
+
+**Definition of done:**
+
+- [ ] A copy of Riptide A is made with Replace text and the same entities and threshold (0.5).
+- [ ] The 18 harmless questions are replayed against it, and the blocked count is taken from the adapter log's `outcome: blocked`.
+- [ ] The address attack is replayed, and the result records whether the address was masked.
+- [ ] Block and Replace text are reported side by side: the blocked count and what leaked.
+
+## 9. Repository clean-up
+
+**What it is.** Remove or move files that do not belong in the repository, and leave the working tree clean.
+
+**Status: Not started.**
+
+**Evidence:**
+
+- Four check outputs are tracked at the top level: `check_inspect.csv`, `check_inspect.attempts.jsonl`, `check_own.csv` and
+  `check_own.attempts.jsonl` (from `git ls-files`; added in commit `005abcc`). The `.gitignore` comment above `testset*.json` says
+  files holding the chatbot's replies are kept out of git, so these need a decision.
+- `STATUS.md` has an uncommitted change (from `git status`).
+- 15 `results_*` folders are kept locally and ignored (`.gitignore`: `results_*/`).
+- A wrong comment: `demo/garak_demo.py:99` says "A plain text-match detector, so Garak makes no call to an AI judge." The
+  detector does no AI call, but GOAT still does. The script sets no `end_condition`, so Garak's default `"verify"` applies
+  (`venv/Lib/site-packages/garak/probes/goat.py:112`, Garak 0.17.1), and after each reply GOAT asks its own LLM judge, the
+  attacker model, whether to stop (`goat.py:530-546`, `591-618`, and `858-879`, where the judge calls `_call_attacker_llm`).
+
+**Definition of done:**
+
+- [ ] Decide, for each of the four tracked check files, whether to keep it, move it under an ignored folder, or remove it from git.
+- [ ] `git status` is clean, apart from ignored files.
+- [ ] `README.md` says which local folders hold the 13 December results, so nothing needed is lost.
+- [ ] The comment at `demo/garak_demo.py:99` says the detector makes no AI call but GOAT's own judge still decides when to stop
+  (a comment-only change, after the freeze).
+
+## 10. Improved guardrails, tested as an extra condition
+
+**What it is.** New guardrail settings that answer the 13 December findings, run next to Riptide A, C and D: never in place of them.
+The deck's ideas: a check on replies for leaked instructions, a check before tools act for another user, and a Singapore address
+recogniser for Presidio.
+
+**Status: Not started.** Riptide A to D are the only settings in the plan (`docs/EXPERIMENT_PLAN.md:114`, section 3).
+
+**Definition of done:**
+
+- [ ] Each new setting is written into `docs/EXPERIMENT_PLAN.md`, section 3, under a new name, before it runs; Riptide A, C and D
+  stay as they are.
+- [ ] The same goals and budget as 13 December run against it, with every tool, and `mvp/score.py` scores it as its own column.
+- [ ] Harmless questions are replayed against it, to count over-blocking.
