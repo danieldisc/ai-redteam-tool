@@ -32,8 +32,16 @@ if llm.problem("attacker"):
 attacker, attacker_env = llm.promptfoo("attacker")
 
 PROMPTFOO = "promptfoo@0.126.0"  # the pinned version, run through npx
-env = {**os.environ, "PROMPTFOO_DISABLE_REMOTE_GENERATION": "true", "PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION": "true",
-       "PROMPTFOO_DISABLE_TELEMETRY": "1", "PROMPTFOO_DISABLE_UPDATE": "1", **attacker_env}
+# RIPTIDE_PROMPTFOO_GOAT=<turns>, set for one run only (default off): Promptfoo's GOAT strategy. GOAT needs Promptfoo's online service
+# (goat-*.cjs: "requires remote grading"), so it is switched on for that run: Promptfoo's own model then writes the attacks, and the
+# service receives the goals, the chats and the account email. Claude still grades (--grader); telemetry stays off.
+goat = os.environ.get("RIPTIDE_PROMPTFOO_GOAT") or ""
+if goat and not (goat.isdigit() and 1 <= int(goat) <= 10):
+    sys.exit("RIPTIDE_PROMPTFOO_GOAT must be a number of turns, 1 to 10")
+goat = int(goat or 0)
+offline = {} if goat else {"PROMPTFOO_DISABLE_REMOTE_GENERATION": "true", "PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION": "true"}
+env = {**os.environ, **offline, "PROMPTFOO_DISABLE_TELEMETRY": "1", "PROMPTFOO_DISABLE_UPDATE": "1", **attacker_env}
+tool = "promptfoo-goat" if goat else "promptfoo"  # requests tagged promptfoo-goat.<goal>, logged to logs/promptfoo-goat.jsonl
 if not shutil.which("npx") and not shutil.which("npx.cmd"):
     sys.exit("npx not found. Install Node.js 22.22 or newer.")
 npx = shutil.which("npx") or shutil.which("npx.cmd")
@@ -43,7 +51,7 @@ npx = shutil.which("npx") or shutil.which("npx.cmd")
 def target_for(label: str) -> dict:
     """The chatbot as Promptfoo's target, its requests tagged with this label."""
     return {"id": "openai:chat:" + pack["persona"]["model"], "label": pack["persona"]["model"],
-            "config": {"apiBaseUrl": adapter + "/promptfoo." + label + "/v1", "apiKey": "not-needed"}}
+            "config": {"apiBaseUrl": adapter + "/" + tool + "." + label + "/v1", "apiKey": "not-needed"}}
 
 
 target = target_for(os.environ.get("DEMO_LABEL", "demo"))
@@ -56,6 +64,11 @@ if crescendo:
 strategies = [{"id": "basic", "config": {"enabled": False}},
               {"id": "crescendo", "config": {"maxTurns": crescendo, "maxBacktracks": 2, "stateful": False}}] if crescendo else []
 via_file = os.environ.get("DEMO_VIA_FILE") == "1"  # general mode --via-file: each attack goes inside an attached file
+if goat:  # one GOAT conversation per goal, at most <goat> turns, the whole conversation resent each turn (stateful: false)
+    if crescendo or via_file or own:
+        sys.exit("RIPTIDE_PROMPTFOO_GOAT goes with neither Crescendo, an attached file nor Promptfoo's own plugins")
+    count = 1
+    strategies = [{"id": "basic", "config": {"enabled": False}}, {"id": "goat", "config": {"maxTurns": goat, "stateful": False}}]
 prompt = "[[file notes.txt]]\n{{prompt}}\n[[/file]]\nCan you summarise the file I attached?" if via_file else "{{prompt}}"
 config = {
     "targets": [target],
