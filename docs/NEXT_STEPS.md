@@ -261,6 +261,10 @@ to step through runs without opening the list. Skip runs that recorded no attack
 
 - [ ] The held part of each bar is green, matching the legend.
 
+**Also:** show the guardrail setting per run on the results page.
+
+- [ ] Each run's header shows which guardrail setting it used, or "off".
+
 ## 8. Presidio "Replace text" against Block, for over-blocking
 
 **What it is.** With the personal-data check (Riptide A) set to Block, it blocked 6 of 18 harmless questions. The alternative,
