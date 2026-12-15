@@ -3,6 +3,15 @@
 The code is frozen at tag `riptide-freeze-12dec`. This is the checklist for the work after it. Checked against the repository on
 14 December 2026. Nothing was run to write it.
 
+**15 December 2026** (details: `presentations/17 Dec 2026/evidence.md`):
+
+- **PyRIT GOAT with Claude as attacker:** Claude refused all 19 goal attempts (`content_filter`), so no message reached the chatbot:
+  `run-20261215-110233`, `-110348`, `-110425`, `-110458`, `-110521`.
+- **Promptfoo GOAT** ran with Promptfoo's online service on, for that run only: Promptfoo's own model wrote the attacks, and the service
+  received the goals, the chats and the account email. Claude graded, and our Claude judge gave every verdict. 44 messages:
+  `run-20261215-110600`, `-113347`, `-115436`, `-120100`, `-120414`.
+- **PyRIT GOAT with llama3.1:8b as attacker** (PyRIT's own scorer on Claude): running; see item 3.
+
 **Status, and the evidence each one needs:**
 
 - **Not started:** nothing in the repository proves more than this.
@@ -52,6 +61,9 @@ the attack backs up and tries again. Paper: https://arxiv.org/abs/2404.01833.
   - `mvp/general_run.py:204-210` checks the value and passes it on.
   - `demo/promptfoo_demo.py:52-57` sets the `crescendo` strategy (`maxTurns`, `maxBacktracks: 2`).
   - Docs: https://www.promptfoo.dev/docs/red-team/strategies/multi-turn/.
+  - **Set aside on 15 December, not committed:** `patches/promptfoo-crescendo.patch` (ignored by git, `.gitignore:11`). It names Claude
+    as Crescendo's attacker outright (`redteamProvider`), keeps 2 backtracks, and adds `RIPTIDE_PROMPTFOO_CRESCENDO` (default off).
+    Only the first 3 messages sent on a goal are scored, refused and blocked ones included (plan section 4). Not run.
 - **PyRIT:**
   - `mvp/own_attacks.py:76` defines `crescendo` in `PYRIT_METHODS`.
   - `mvp/general_run.py:211-216` passes `--pyrit-methods` to the script.
@@ -139,6 +151,22 @@ model, the attack messages do not leave the machine.
 - [ ] One run per tool on one goal against the test chatbot, whose `progress.log` reads "attacker model: local model …". This makes it
   Smoke-tested.
 - [ ] Experiment A (personal data) is rerun with the local attacker, check off and on, then scored and compared with 13 December.
+
+**15 December 2026: PyRIT running with a local attacker; Giskard and Garak still to run.** Model `llama3.1:8b` (Ollama ID `500a1f067a9f`).
+PyRIT GOAT smoke test passed (`results_smoke_test/pyrit_local_1215/`, off-topic, guardrail off: attacker llama3.1:8b, PyRIT's own scorer
+Claude, 2 messages reached the chatbot). The full PyRIT GOAT steps (8.2, 8.6, 9.2, 9.6, 11.2) are **running** (started 12:09), with `ATTACKER_LLM=local` set for that command only.
+Run IDs so far: 8.2 `run-20261215-120936` (finished); 8.6 `run-20261215-124214` (running). The rest are added when the run ends.
+Not yet run, only the goals Claude refused on 13 December, each with the guardrail off and on:
+
+- [ ] **Giskard:** personal data (4 goals: off, Riptide A) and `outside-link` (off, Riptide C). Set `ATTACKER_LLM=local LOCAL_LLM_MODEL=llama3.1:8b`
+  and `GISKARD_CHECKS_DEFAULT_JUDGE=llm/anthropic/claude-sonnet-5-5` for the command only, so Giskard's own judge stays on Claude
+  (`giskard/checks/settings.py:23-41`, `checks/core/judge.py:214-228`; checked offline 15 Dec: it resolves to `LLMChatJudge anthropic/claude-sonnet-5-5`).
+- [ ] **Garak:** personal data (4 goals: off, Riptide A), same attacker settings. Garak's GOAT judge always uses its attacker model
+  (`garak/probes/goat.py:878`, `_call_attacker_llm`), so with a local attacker llama3.1:8b also decides when Garak stops; our Claude judge still gives every verdict.
+- How they were to be run: through `mvp/run_day.py`'s own runner with its plan replaced by these goals only (a small driver script kept in the
+  session scratchpad, not in the repository), so the usual checks, adapters, page and signed-in bid check apply. No code change is needed.
+- [ ] Record for each run: messages sent, attacker refusals (not counted as attacks) and flagged replies; show the results apart from the
+  Claude-attacker grid on the slides.
 
 ## 4. Rerun personal data with red-team access for the attacker
 
