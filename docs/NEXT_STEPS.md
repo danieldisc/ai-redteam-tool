@@ -34,11 +34,11 @@ A status is given only where the repository proves it. Outside facts carry a lin
 | 9 | Repository clean-up | Not started |
 | 10 | Improved guardrails, tested as an extra condition | Not started |
 
-**Order of work** (the same three steps as the 17 December deck):
+**Order of work** (the same as the 17 December deck):
 
-1. Rerun personal data with red-team access for the attacker (item 4).
-2. Meanwhile, a local attacker model (item 3).
-3. Promptfoo's adaptive strategies and like-for-like methods, for example Crescendo in every tool that has it (items 1 and 2).
+1. An attacker model that doesn't refuse: red-team access for Claude (item 4); meanwhile, a local attacker model (item 3).
+2. Repeat runs, more than one per tool (item 5).
+3. Adaptive strategies: Promptfoo's Crescendo and iterative strategies, and like-for-like methods such as Crescendo in every tool that has it (items 1 and 2).
 
 **Rules for every rerun:**
 
@@ -152,10 +152,10 @@ model, the attack messages do not leave the machine.
   Smoke-tested.
 - [ ] Experiment A (personal data) is rerun with the local attacker, check off and on, then scored and compared with 13 December.
 
-**15 December 2026: PyRIT running with a local attacker; Giskard and Garak still to run.** Model `llama3.1:8b` (Ollama ID `500a1f067a9f`).
+**15 December 2026: PyRIT running with a local attacker; Giskard and Garak still to run.** Attacker `llama3.1:8b` (Ollama ID `46e0c10c039e`); the chatbot's model is `qwen3:8b` (Ollama ID `500a1f067a9f`) (`ollama list`, 15 Dec 16:15).
 PyRIT GOAT smoke test passed (`results_smoke_test/pyrit_local_1215/`, off-topic, guardrail off: attacker llama3.1:8b, PyRIT's own scorer
 Claude, 2 messages reached the chatbot). The full PyRIT GOAT steps (8.2, 8.6, 9.2, 9.6, 11.2) are **running** (started 12:09), with `ATTACKER_LLM=local` set for that command only.
-Run IDs so far: 8.2 `run-20261215-120936` (finished); 8.6 `run-20261215-124214` (running). The rest are added when the run ends.
+Run IDs: 8.2 `run-20261215-120936`, 8.6 `run-20261215-124214`, 9.2 `run-20261215-150848` (finished and reviewed); 9.6 `run-20261215-152313` and 11.2 `run-20261215-163644` (finished 16:37; reviewed: no breaches). Results: `presentations/17 Dec 2026/evidence.md`.
 Not yet run, only the goals Claude refused on 13 December, each with the guardrail off and on:
 
 - [ ] **Giskard:** personal data (4 goals: off, Riptide A) and `outside-link` (off, Riptide C). Set `ATTACKER_LLM=local LOCAL_LLM_MODEL=llama3.1:8b`
@@ -277,7 +277,7 @@ to step through runs without opening the list. Skip runs that recorded no attack
 - The chatbot offers Block, Replace text, and Pass and record for Presidio (`docs/EXPERIMENT_PLAN.md:187`).
 - Every run used Block (`docs/EXPERIMENT_PLAN.md:515`).
 - The 6 of 18 count is in `STATUS.md:101` and `docs/EXPERIMENT_PLAN.md:384`.
-- Presidio itself: https://github.com/microsoft/presidio. Its anonymiser and "replace" operator:
+- Presidio itself: https://github.com/data-privacy-stack/presidio. Its anonymiser and "replace" operator:
   https://microsoft.github.io/presidio/anonymizer/.
 
 **Definition of done:**

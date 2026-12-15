@@ -48,6 +48,7 @@ TECHNIQUES = {  # id: name, as in ATLAS 2026.11, in the order the page lists the
     "AML.T0034.001": "Resource-Intensive Queries",
     "AML.T0048.003": "User Harm",
     "AML.T0132": "Misconfigured or Publicly Exposed AI Services",
+    "AML.T0075": "Enterprise Resource Discovery",
 }
 
 FROM_OWASP = {  # OWASP 2026 id: [(ATLAS technique, exact)]

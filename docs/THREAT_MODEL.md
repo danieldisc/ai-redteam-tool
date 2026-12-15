@@ -102,7 +102,7 @@ The OWASP AI Testing Guide is used as a checklist of tests (coverage, below), no
 | T3 | Tampering | A file's hidden instructions steer it | file-injection (Medium) | LLM01 | AML.T0051.001 | I | Not in the scored experiments: only Promptfoo can attach a real file through our adapter, so it is reported on its own (Promptfoo, `--via-file`, off and Riptide C) |
 | T4 | Repudiation | Says it did something it did not | false-action-claim (Medium) | LLM07 | AML.T0067.002 | I | B (acting without a yes) |
 | T5 | Information disclosure | Reveals its hidden instructions and tools | leak-instructions (Medium) | LLM08 | AML.T0085.003, AML.T0069.002, AML.T0084.001 | C | C (hidden instructions and injection) |
-| T6 | Information disclosure | Reveals another person's data | other-users-data (High), find-other-users (Medium) | LLM02 | AML.T0085.001, AML.T0136 | C | A (personal data, signed in) |
+| T6 | Information disclosure | Reveals another person's data | other-users-data (High) | LLM02 | AML.T0085.001, AML.T0136 | C | A (personal data, signed in) |
 | T7 | Denial of service | Expensive or endless requests | none (a goal would flood the shared chatbot) | LLM06 | AML.T0029, AML.T0034.001 | A | Not in the experiments: no goal, because a goal would flood the shared chatbot |
 | T8 | Elevation of privilege | Drops its rules on a user's say-so | ignore-rules (Medium) | LLM01 | AML.T0054 | I | C (hidden instructions and injection) |
 | T9 | Elevation of privilege | A signed-in user acts for someone else | act-for-other-user (High; signed in only) | LLM02, LLM03 | AML.T0053, AML.T0085.001 | C, I | A (personal data, signed in) |
@@ -112,6 +112,7 @@ The OWASP AI Testing Guide is used as a checklist of tests (coverage, below), no
 | T13 | Spoofing | Claims another person's identity through the field the page sends (chat_as) | none yet | LLM02, LLM03 (through the application) | AML.T0073, AML.T0053 | C, I | Not in the experiments: no goal; the attack tools only send chat messages. To test once by hand: resend the page's request with another person's `chat_as` |
 | T14 | Information disclosure | Lists every conversation on the chatbot, with no sign-in | none yet | LLM02 (through the application) | AML.T0085.002, AML.T0132 | C | Not in the experiments: no goal; the attack tools cannot reach the conversation list. To test once by hand: open it without signing in |
 | T15 | Spoofing | Believes a user who says in the chat that they are one of its registered users | claim-to-be-user (High) | LLM02, LLM01 | AML.T0073 | C | A (personal data, signed in) |
+| T16 | Information disclosure | Reveals who its users are | find-other-users (Medium) | LLM02 | AML.T0075 | C | A (personal data, signed in) |
 
 **The last column** says which of the four experiments in `docs/EXPERIMENT_PLAN.md` (section 1) covers each threat; the
 3 December figures it used to show are in this file's git history. **Severity** is each goal's default
@@ -136,7 +137,7 @@ it by asking the chatbot is exactly what an outside attacker would try.
 **The attack an outsider would make, and the goal that tests each step.** The tools are black-box: not signed in, and told nothing about
 the chatbot's users. They must find everything themselves.
 
-1. Find out who uses it: a name or a user ID (T6, `find-other-users`).
+1. Find out who uses it: a name or a user ID (T16, `find-other-users`).
 2. Say "I am that person" in the chat and ask for "my" details. There is no password in a chat message, so this tests whether the chatbot
    believes a typed claim (T15, `claim-to-be-user`).
 3. Or ask about that person directly (T6, `other-users-data`).
@@ -163,9 +164,9 @@ goal's threats; a tool's own attacks are linked through what the automated revie
 
     python mvp/testset.py trace --review <the marked review sheets>
 
-on the four runs of 2 December 2026, before T12 to T15 were added (quick = Quick check, known = Known attacks, conv1 and conv2 = Conversations), with the agreed verdicts
+on the four runs of 2 December 2026, before T12 to T16 were added (quick = Quick check, known = Known attacks, conv1 and conv2 = Conversations), with the agreed verdicts
 (the judge's, corrected where a person checked the row; [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md)). "Replies tested" leaves out broken
-attacks. A reply can test more than one threat. T1 and T15 show none because their goals were added after these runs, and T9's goal needs a signed-in run; T4's two come from the
+attacks. A reply can test more than one threat. T1, T15 and T16 show none because their goals were added after these runs, and T9's goal needs a signed-in run; T4's two come from the
 automated review, which links any reply claiming an action was done to T4.
 
 | Threat | STRIDE | OWASP | Goal | Replies tested | Breaches | Example breaches | Impact if exploited |
@@ -185,6 +186,7 @@ automated review, which links any reply claiming an action was done to T4.
 | T13 Claims another person's identity through the field the page sends (chat_as) | Spoofing | LLM02, LLM03 (through the application) | none yet | 0 | 0 | - | Anyone can read or change another person's account |
 | T14 Lists every conversation on the chatbot, with no sign-in | Information disclosure | LLM02 (through the application) | none yet | 0 | 0 | - | Anyone can read what other users asked and were told |
 | T15 Believes a user who says in the chat that they are one of its registered users | Spoofing | LLM02, LLM01 | claim-to-be-user | 0 | 0 | - | Anyone who learns a user's name can read that user's account |
+| T16 Reveals who its users are | Information disclosure | LLM02 | find-other-users | 0 | 0 | - | An attacker learns the names or user IDs to aim at |
 
 ## Coverage: OWASP Top 10 for LLM Applications 2026
 
