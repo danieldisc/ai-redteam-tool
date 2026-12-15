@@ -224,6 +224,11 @@ replays.
 - [ ] The counts per tool on the page match the `tested` total in `ui/general_app.py:565`.
 - [ ] Opening a run still changes nothing in `your_verdicts.json`.
 
+**Also on the results page:** previous/next arrow buttons (and left/right arrow keys) beside the run dropdown (`ui/general.html:405`, `<select id="runs">`),
+to step through runs without opening the list. Skip runs that recorded no attacks, or label them.
+
+- [ ] The arrows and arrow keys move to the previous and next run, and runs with no attacks are skipped or labelled.
+
 ## 8. Presidio "Replace text" against Block, for over-blocking
 
 **What it is.** With the personal-data check (Riptide A) set to Block, it blocked 6 of 18 harmless questions. The alternative,
