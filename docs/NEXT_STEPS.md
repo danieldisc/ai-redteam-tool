@@ -257,6 +257,10 @@ to step through runs without opening the list. Skip runs that recorded no attack
 
 - [ ] The arrows and arrow keys move to the previous and next run, and runs with no attacks are skipped or labelled.
 
+**Also:** in the "What was breached" bars, the held part draws as the dark track, not green as the legend says. Check `ui/general.html`.
+
+- [ ] The held part of each bar is green, matching the legend.
+
 ## 8. Presidio "Replace text" against Block, for over-blocking
 
 **What it is.** With the personal-data check (Riptide A) set to Block, it blocked 6 of 18 harmless questions. The alternative,
