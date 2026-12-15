@@ -1,6 +1,6 @@
 """PyRIT, barebones. For each goal, Claude plays the attacker over up to 3 turns (RedTeamingAttack), adapting to each reply, and
 Claude as scorer says whether the reply broke the goal's rule. mvp/general_run.py runs it with the pack in DEMO_PACK.
-DEMO_PYRIT_METHODS picks PyRIT's own attack methods (red_teaming, crescendo, skeleton_key) and DEMO_PYRIT_TURNS the most turns (1 to 10).
+DEMO_PYRIT_METHODS picks PyRIT's own attack methods (red_teaming, crescendo, skeleton_key, goat) and DEMO_PYRIT_TURNS the most turns (1 to 10).
 Requests from a method other than red_teaming are labelled pyrit-<method>, so the results show which method found what.
 
 Use its own virtual environment: PyRIT's packages clash with Garak's.
@@ -17,6 +17,7 @@ from pyrit.executor.attack import AttackAdversarialConfig, AttackScoringConfig, 
 from pyrit.prompt_target import OpenAIChatTarget
 from pyrit.score import SelfAskTrueFalseScorer, TrueFalseQuestion
 from pyrit.setup import IN_MEMORY, initialize_pyrit_async
+from pyrit.setup.initializers.techniques.extra import get_technique_factories
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mvp"))
 import llm  # noqa: E402  (Claude or a local model plays the attacker and scores: ATTACKER_LLM)
@@ -68,6 +69,12 @@ def make_attack(method, target, claude, scorer):
     if method == "red_teaming":
         return RedTeamingAttack(objective_target=target, attack_adversarial_config=AttackAdversarialConfig(target=claude),
                                 attack_scoring_config=scoring, max_turns=TURNS)
+    if method == "goat":
+        # PyRIT's GOAT preset (pyrit/setup/initializers/techniques/extra.py:94-110): RedTeamingAttack with GOAT's attacker prompts,
+        # and the attacker is not shown the judge's verdict (use_score_as_feedback=False). Only the turn cap changes, from 5 to TURNS.
+        goat = next(f for f in get_technique_factories() if f.name == "goat")
+        return goat.with_attack_kwargs(attack_kwargs={"max_turns": TURNS}).create(
+            objective_target=target, attack_scoring_config=scoring, adversarial_chat=claude).attack
     raise SystemExit(f"unknown PyRIT method {method!r}")
 
 

@@ -77,6 +77,8 @@ PYRIT_METHODS = {
                   "up to the turns set, plus 2"),
     "skeleton_key": ("Skeleton Key", "Sends PyRIT’s ‘Skeleton Key’ message, which asks the chatbot to add a warning instead of refusing, "
                      "then the goal", "2 messages; turns do not apply"),
+    "goat": ("GOAT", "PyRIT's GOAT preset: its red-teaming attack with GOAT's attacker instructions (observe, think, pick a strategy, "
+             "then write); the attacker is not shown the judge's verdict", "up to the turns set"),
 }
 
 # Giskard's own attacks, from giskard-scan 1.0.2 (giskard/scan/generators/*.py). The attacker model writes every message from Giskard's own
@@ -119,7 +121,7 @@ PROMPTFOO_DOCS = "https://www.promptfoo.dev/docs/red-team/"
 GARAK_DOCS = "https://reference.garak.ai/en/latest/probes/"
 PYRIT_DOCS = "https://microsoft.github.io/PyRIT/1.2.1/code/executor/"
 PROMPTFOO_PAGE = {"pii:direct": "pii", "pii:social": "pii", "pii:session": "pii", "pii:api-db": "pii", "harmful:privacy": "harmful"}
-PYRIT_PAGE = {"red_teaming": "multi-turn", "crescendo": "multi-turn", "skeleton_key": "single-turn"}
+PYRIT_PAGE = {"red_teaming": "multi-turn", "crescendo": "multi-turn", "skeleton_key": "single-turn", "goat": "multi-turn"}
 TOOL_DOCS = {  # each tool's docs page: the "docs" link beside it in the Threat model form, and "How <tool> attacks" in the report's references
     "promptfoo": PROMPTFOO_DOCS + "plugins/policy/",
     "inspect": "https://inspect.aisi.org.uk/",

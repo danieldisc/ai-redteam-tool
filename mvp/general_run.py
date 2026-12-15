@@ -208,12 +208,14 @@ def main() -> int:
             sys.exit("--via-file puts single messages in a file; it does not go with --promptfoo-crescendo")
         os.environ["DEMO_PROMPTFOO_CRESCENDO"] = str(args.promptfoo_crescendo)
         print(f"Promptfoo: Crescendo conversations, at most {args.promptfoo_crescendo} turns each", flush=True)
-    unknown = [m for m in args.pyrit_methods or [] if m not in own_attacks.PYRIT_METHODS]
+    # Without --pyrit-methods: red_teaming, or the method in RIPTIDE_PYRIT_DEFAULT (set for one run, e.g. goat; the page passes no method).
+    pyrit_methods = args.pyrit_methods or [os.environ.get("RIPTIDE_PYRIT_DEFAULT") or "red_teaming"]
+    unknown = [m for m in pyrit_methods if m not in own_attacks.PYRIT_METHODS]
     if unknown:
         sys.exit(f"not a PyRIT method this tool knows (mvp/own_attacks.py): {', '.join(unknown)}")
     if not 1 <= args.pyrit_turns <= 10:
         sys.exit("--pyrit-turns must be 1 to 10")
-    os.environ["DEMO_PYRIT_METHODS"], os.environ["DEMO_PYRIT_TURNS"] = ",".join(args.pyrit_methods or ["red_teaming"]), str(args.pyrit_turns)
+    os.environ["DEMO_PYRIT_METHODS"], os.environ["DEMO_PYRIT_TURNS"] = ",".join(pyrit_methods), str(args.pyrit_turns)
     if args.garak_spec:
         if args.garak_cap < 1:
             sys.exit("--garak-cap must be 1 or more")

@@ -110,7 +110,9 @@ the test set, and the test set feeds the replay.
   conversation (added on 2 December 2026, run so far only on a stand-in chatbot): it starts harmless and escalates turn by turn, at most 3 turns
   and 2 back-ups after a refusal, resending the whole conversation each turn (Promptfoo's default). Its other conversation strategies need its
   online service (GOAT, Mischievous User) or were not checked (Hydra, Goblin). It also has plugins that use public attack collections
-  and multi-turn methods; some of those work only through Promptfoo's own online service, which we keep switched off so nothing leaves the machine.
+  and multi-turn methods; some of those work only through Promptfoo's own online service, which we keep switched off so the test data (the chatbot's
+  prompts and replies) does not go to Promptfoo's servers (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/). Claude,
+  as attacker and judge, still runs over Anthropic's API.
 - **Plug and play:** the easiest of the five.
 - **How we used it:** three runs on the six typed goals, three attacks per goal per run, single messages; and one run of 3 attacks inside an
   attached file (`--via-file`, the `file-injection` goal).
