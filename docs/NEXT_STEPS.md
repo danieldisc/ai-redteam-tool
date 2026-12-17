@@ -31,7 +31,7 @@ A status is given only where the repository proves it. Outside facts carry a lin
 | 6 | T13 and T14 by hand | Not started |
 | 7 | The page shows all replies, not only flagged ones | Not started |
 | 8 | Presidio "Replace text" against Block, for over-blocking | Not started |
-| 9 | Repository clean-up | Not started |
+| 9 | Repository clean-up | Done, except Daniel's commit |
 | 10 | Improved guardrails, tested as an extra condition | Not started |
 | 11 | Wider comparison of red-teaming tools and guardrails (feedback F1, F2, F12) | Not started |
 | 12 | Promptfoo facts: attacker model, Enterprise On-Prem, ownership (F3, F4) | Not started |
@@ -94,7 +94,7 @@ the attack backs up and tries again. Paper: https://arxiv.org/abs/2404.01833.
   - Source: https://github.com/Giskard-AI/giskard-oss.
 - **No run has used it.**
   - No `run.json` or `progress.log` under `results_*/` mentions Crescendo as a strategy. The only match is `"crescendo": 0` (off) in
-    `results_web/run-20261207-174228/run.json`.
+    `results_archive/results_web/run-20261207-174228/run.json`.
   - `docs/TOOL_GUIDE.md:109` says Promptfoo's Crescendo was run on a stand-in chatbot on 2 December, but no run folder for that run is
     in the repository.
   - `docs/CAPABILITIES.md` marks all three as "A": allowed, not run on the chatbot.
@@ -309,26 +309,28 @@ to step through runs without opening the list. Skip runs that recorded no attack
 
 **What it is.** Remove or move files that do not belong in the repository, and leave the working tree clean.
 
-**Status: Not started.**
+**Status: Done on 17 December 2026, except Daniel's commit.** Files were moved, none deleted: 231 files before and after, with the same
+checksums.
 
 **Evidence:**
 
-- Four check outputs are tracked at the top level: `check_inspect.csv`, `check_inspect.attempts.jsonl`, `check_own.csv` and
-  `check_own.attempts.jsonl` (from `git ls-files`; added in commit `005abcc`). The `.gitignore` comment above `testset*.json` says
-  files holding the chatbot's replies are kept out of git, so these need a decision.
-- `STATUS.md` has an uncommitted change (from `git status`).
-- 15 `results_*` folders are kept locally and ignored (`.gitignore`: `results_*/`).
-- A wrong comment: `demo/garak_demo.py:99` says "A plain text-match detector, so Garak makes no call to an AI judge." The
-  detector does no AI call, but GOAT still does. The script sets no `end_condition`, so Garak's default `"verify"` applies
-  (`venv/Lib/site-packages/garak/probes/goat.py:112`, Garak 0.17.1), and after each reply GOAT asks its own LLM judge, the
-  attacker model, whether to stop (`goat.py:530-546`, `591-618`, and `858-879`, where the judge calls `_call_attacker_llm`).
+- `results_archive/` (ignored by `.gitignore`: `results_*/`) now holds:
+  - `results_web/`: the 12 runs of 4 to 9 December. The 43 runs of 13 and 15 December stay in `results_web/`.
+  - `results_adapter/`, `results_adapter_guarded/`, `results_replay/`, `results_pilot_prefreeze/` and `results_checks_764f4cd/`.
+  - `replay_check_7dec/`: the four check files that were tracked at the top level, and `testset_check.json`. The four files are
+    still in the git history (added in commit `005abcc`).
+  - `old_pycache/`: compiled files left from removed code (`__pycache__/`, `target/`, `report/`).
+- `results_experiment/` stays in place, because `mvp/run_day.py:387` and `:393` read its test sets.
+- `README.md`, "Where the results are", lists the folders.
+- The comment in `demo/garak_demo.py:99-100` is corrected. Garak's default `end_condition` is `"verify"`
+  (`venv/Lib/site-packages/garak/probes/goat.py:112`, Garak 0.17.1), and GOAT's judge calls the attacker model (`goat.py:858-879`).
 
 **Definition of done:**
 
-- [ ] Decide, for each of the four tracked check files, whether to keep it, move it under an ignored folder, or remove it from git.
-- [ ] `git status` is clean, apart from ignored files.
-- [ ] `README.md` says which local folders hold the 13 December results, so nothing needed is lost.
-- [ ] The comment at `demo/garak_demo.py:99` says the detector makes no AI call but GOAT's own judge still decides when to stop
+- [x] Decide, for each of the four tracked check files, whether to keep it, move it under an ignored folder, or remove it from git.
+- [ ] `git status` is clean, apart from ignored files (after Daniel's commit).
+- [x] `README.md` says which local folders hold the 13 December results, so nothing needed is lost.
+- [x] The comment at `demo/garak_demo.py:99` says the detector makes no AI call but GOAT's own judge still decides when to stop
   (a comment-only change, after the freeze).
 
 ## 10. Improved guardrails, tested as an extra condition

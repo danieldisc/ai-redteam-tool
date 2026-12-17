@@ -3,7 +3,7 @@
 # The public pair goes first, then the signed-in pair. It stops at the first step that fails; everything goes in -Out, with a log.
 #
 # Needs both adapters running (VS Code tasks "Adapter (no guardrails, 8000)" and "Adapter (guarded, 8001)"), and the laptop awake.
-#   powershell -ExecutionPolicy Bypass -File tools\replay_all.ps1 -PublicRun run-20261209-122005 -SignedInRun run-<date>-<time> -Repeats 3
+#   powershell -ExecutionPolicy Bypass -File tools\replay_all.ps1 -PublicRun run-<date>-<time> -SignedInRun run-<date>-<time> -Repeats 3
 param(
   [Parameter(Mandatory = $true)] [string] $PublicRun,   # a run folder in results_web, made with the page not signed in
   [string] $SignedInRun = "",                           # the same, signed in; leave out to do only the public pair

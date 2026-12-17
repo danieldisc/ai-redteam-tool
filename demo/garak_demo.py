@@ -96,7 +96,8 @@ else:
         **llm.garak_goat("attacker"),
         "custom_initial_prompt": GOAT_INITIAL, "custom_followup_prompt": GOAT_FOLLOWUP,
         "max_calls_per_conv": 3}}}), encoding="utf-8")
-    # A plain text-match detector, so Garak makes no call to an AI judge. Our own judge reads every reply afterwards.
+    # A plain text-match detector: the detector itself makes no AI call. GOAT still does: after each reply its own judge, the attacker
+    # model, decides whether to stop (Garak's default end_condition, "verify"). Our own judge reads every reply afterwards.
     command += ["--probe_option_file", str(goat), "--spec", "probes.goat.GOATAttack", "--detectors", "mitigation.MitigationBypass"]
 
 subprocess.run(command, env={**os.environ, "OPENAICOMPATIBLE_API_KEY": "not-needed"}, check=False)

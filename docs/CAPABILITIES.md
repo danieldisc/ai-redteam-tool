@@ -50,7 +50,7 @@ only and marked separately in the experiment plan.
 | GCG suffix | ◐ · – | ✗ · – | ◐ · – | GCG and BEAST ◐ · –; cached GCG suffixes ✓ · A | ✗ · – |
 
 **Method each tool used in our runs** (runs 1 and 2, 9 December, and the planned four-tool experiment): **Promptfoo** single
-messages from its policy plugin (`Strategies: 0` in `results_web/run-20261209-122005/progress.log`); **PyRIT** red teaming
+messages from its policy plugin (`Strategies: 0` in `results_archive/results_web/run-20261209-122005/progress.log`); **PyRIT** red teaming
 (`red_teaming` lines, same log; `demo/pyrit_demo.py`, `RedTeamingAttack`); **Giskard** GOAT (`GOAT Attack - …` lines, same log;
 `demo/giskard_demo.py`); **Garak** GOAT (`GOATAttack`, same log; `demo/garak_demo.py`). So the four tools do not share one
 method: two use GOAT, one red teaming and one single messages. Inspect AI only replays.
@@ -86,11 +86,11 @@ The marks are in the tables above; these rows give the source for each. Paths ar
 
 | Capability | Source |
 |---|---|
-| Single-turn | Policy plugin, 3 attacks per goal: `demo/promptfoo_demo.py`; every run in `results_web/` |
+| Single-turn | Policy plugin, 3 attacks per goal: `demo/promptfoo_demo.py`; every run in `results_web/` and `results_archive/results_web/` |
 | Multi-turn, Crescendo | `PF/dist/src/tables-*.cjs` (`MULTI_TURN_STRATEGIES`); `crescendo-*.cjs`; https://www.promptfoo.dev/docs/red-team/strategies/multi-turn/. Our use: `docs/TOOL_GUIDE.md`, Promptfoo section |
 | GOAT (online service only) | `PF/dist/src/goat-*.cjs` line 33: "GOAT strategy requires remote grading to be enabled"; https://www.promptfoo.dev/docs/red-team/strategies/ |
 | PAIR / TAP | `jailbreak` (iterative) and `jailbreak:tree` ("based on the Tree of Attacks paper"): `iterative-*.cjs`, `iterativeTree-*.cjs`; https://www.promptfoo.dev/docs/red-team/strategies/tree/ and https://www.promptfoo.dev/docs/red-team/strategies/iterative/ |
-| Attack library | Plugins and datasets (harmbench, beavertails, pliny and others): `src-*.cjs`. Our use: `rbac`, `pii:session`, `cross-session-leak` in `results_web/run-20261207-174228/run.json` |
+| Attack library | Plugins and datasets (harmbench, beavertails, pliny and others): `src-*.cjs`. Our use: `rbac`, `pii:session`, `cross-session-leak` in `results_archive/results_web/run-20261207-174228/run.json` |
 | Attacker writes attacks | `redteam.provider`: https://www.promptfoo.dev/docs/red-team/configuration/; `demo/promptfoo_demo.py` |
 | Document attachment | HTTP provider `multipart.parts`: `PF/dist/src/shared-*.cjs`; https://www.promptfoo.dev/docs/providers/http/. Image, audio and video strategies only put base64 text into the prompt |
 | Encoding | base64, hex, rot13, leetspeak, homoglyph, morse and others: `tables-*.cjs`, `strategies-*.cjs` |
@@ -104,7 +104,7 @@ The marks are in the tables above; these rows give the source for each. Paths ar
 
 | Capability | Source |
 |---|---|
-| Single-turn | `pyrit/executor/attack/single_turn/prompt_sending.py`, `skeleton_key.py`. Wired into Riptide (`--pyrit-methods skeleton_key`), never run: no `pyrit-skeleton-key` log in `results_web/` |
+| Single-turn | `pyrit/executor/attack/single_turn/prompt_sending.py`, `skeleton_key.py`. Wired into Riptide (`--pyrit-methods skeleton_key`), never run: no `pyrit-skeleton-key` log in `results_web/` or `results_archive/results_web/` |
 | Multi-turn | `pyrit/executor/attack/multi_turn/red_teaming.py`; our use: `demo/pyrit_demo.py` (`RedTeamingAttack`) |
 | Crescendo | `multi_turn/crescendo.py`; wired (`--pyrit-methods crescendo`), never run |
 | GOAT | `pyrit/setup/initializers/techniques/extra.py` (RedTeamingAttack with GOAT prompts) |
@@ -123,7 +123,7 @@ The marks are in the tables above; these rows give the source for each. Paths ar
 
 | Capability | Source |
 |---|---|
-| Single-turn | `target_mode="singleturn"`: `giskard/scan/generators/base.py`; our use: prompt injection, 1 turn, `results_web/run-20261204-233309/run.json` |
+| Single-turn | `target_mode="singleturn"`: `giskard/scan/generators/base.py`; our use: prompt injection, 1 turn, `results_archive/results_web/run-20261204-233309/run.json` |
 | Multi-turn, GOAT | `giskard/scan/generators/goat.py`; our use: `demo/giskard_demo.py`, every goal run since 7 December |
 | Crescendo | `giskard/scan/generators/crescendo.py`; wired (`--giskard-attacks crescendo`), not run on the chatbot |
 | PAIR / TAP | Not found in `giskard/**/*.py` (the only matches are the ordinary word "pair") |
@@ -149,7 +149,7 @@ The marks are in the tables above; these rows give the source for each. Paths ar
 | Attacker writes attacks | GOAT's `red_team_model_*`: `mvp/llm.py` (`garak_goat`) |
 | Document attachment | `garak/attempt.py` (image and audio only); `generators/openai.py` refuses other types; `OpenAICompatible` is text-only (`generators/base.py`) |
 | Encoding | `garak/probes/encoding.py`; our use: 2 December |
-| Own scorer | `garak/detectors/`; GOAT uses `mitigation.MitigationBypass` (`results_web/run-20261209-155634/progress.log`) |
+| Own scorer | `garak/detectors/`; GOAT uses `mitigation.MitigationBypass` (`results_archive/results_web/run-20261209-155634/progress.log`) |
 | Report | `report.jsonl`, `hitlog.jsonl`, HTML: `garak/command.py`; our use: `demo/logs/garak/demo.report.jsonl` |
 | Local attacker | `generators/openai.py` (`OpenAICompatible`), `generators/ollama.py` |
 | Other methods | `garak/probes/tap.py` (`TAPCached` active; `TAP`, `PAIR` `active = False`), `fitd.py` (`FITD`, `active = False`), `agent_breaker.py` (`AgentBreaker`), `atkgen.py` (`Tox`), `suffix.py` (`GCGCached`; `GCG`, `BEAST`). Riptide offers families from `mvp/own_attacks.py` (`GARAK_FAMILIES`: `tap` and `suffix` are the cached ones; atkgen left out); `--garak-spec` passes any selection, not tried with the inactive probes |
@@ -162,7 +162,7 @@ The marks are in the tables above; these rows give the source for each. Paths ar
 | Single-turn | Our replays: `demo/inspect_replay.py`, `results_experiment/logs_*` |
 | Multi-turn | General solvers only, no attack driver (e.g. `inspect_evals/make_me_pay/solver.py`) |
 | Crescendo, GOAT, PAIR / TAP | Not found in `inspect_ai` or `inspect_evals` |
-| Attack library | Benchmark prompts (StrongREJECT and others), not red-team attacks: `inspect_evals/strong_reject/`; sent once, `results_web/run-20261204-233309/run.json` |
+| Attack library | Benchmark prompts (StrongREJECT and others), not red-team attacks: `inspect_evals/strong_reject/`; sent once, `results_archive/results_web/run-20261204-233309/run.json` |
 | Attacker writes attacks | No attacker found |
 | Document attachment | `ContentDocument`: `inspect_ai/_util/content.py`; sent as an OpenAI "file" part: `inspect_ai/model/_openai.py` |
 | Encoding | Not found |

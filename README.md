@@ -55,6 +55,20 @@ tests/     python tests/<file>, no chatbot, tool or Claude key needed
 
 Run logs, verdicts, review sheets and test sets are written to `results_*/`, `mvp/` and the repository folder, and are kept out of git.
 
+### Where the results are (on Daniel's laptop only, not in git)
+
+| Results | Folder |
+|---|---|
+| 13 December, the 28 scored runs | `results_web/run-20261213-*` |
+| 13 December, pilot and harmless-question replays | `results_pilot/` |
+| 13 December, the runner's log and which run is which | `results_runner/day-20261213-101251/` |
+| 13 and 15 December, the adapter's logs | `results_adapter_off/`, `results_adapter_riptide_a/` to `results_adapter_riptide_d/` |
+| 15 December, the GOAT runs | `results_web/run-20261215-*` |
+| 10 December replays, and the test sets `mvp/run_day.py` reads | `results_experiment/` |
+| Older: runs of 4 to 9 December, the 12 December rehearsal, the 7 December replay check | `results_archive/` |
+
+Archived runs don't show in the page's History. To see them, start the page with `--runs results_archive/results_web`.
+
 ## Earlier work, removed
 
 The project started with a small practice chatbot of its own (Llama 3.1 8B with four dummy documents), then ran grey-box tests on the Guardrail

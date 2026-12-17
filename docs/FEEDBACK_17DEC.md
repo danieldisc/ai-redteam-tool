@@ -4,7 +4,7 @@ The supervisors' feedback, and what was decided for each point. The work it crea
 
 ## Two audiences from now on
 
-- **Bosses:** high level, no technical terms.
+- **Bosses:** high level, no technical terms. Date of the bosses presentation is on 21 Jan 2027.
 - **Workshop for learners:** in depth (GOAT, how each tool differs, scoring, the pipeline).
 
 ## Feedback and decisions
@@ -64,4 +64,4 @@ cloud: Azure Prompt Shields, AWS Bedrock Guardrails, Google Model Armor, Lakera.
 - [ ] Supervisor: source for "distilled model based on an open-source model"?
 - [ ] Supervisor: did "these 4" mean the tools or the guardrails?
 - [ ] Robin: reasons for the bench's guardrail choices, and can he set up each guardrail on its own for the handshake runs?
-- [ ] Date of the workshop and the next bosses' presentation: not recorded.
+- [ ] Date of the workshop is still not confirmed and the next bosses' presentation is on 21 Jan 2027.

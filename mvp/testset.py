@@ -31,8 +31,9 @@ started with --history replay). The chatbot's replies are new each time; the att
 
 Who sends the messages (--engine): inspect (Inspect AI, the default: demo/inspect_replay.py, in venv-inspect; each case is one Inspect sample,
 each repeat one epoch, and Inspect keeps its own log in <logs>/inspect) or own (this file's own sender, without Inspect AI). Either way the same
-judge reads the replies. On 7 Dec 2026 both engines replayed the same 78 cases with the same verdict on every case (check_own.csv,
-check_inspect.csv). compare refuses two replays made with different engines, so both sides of a comparison are sent the same way.
+judge reads the replies. On 7 Dec 2026 both engines replayed the same 78 cases with the same verdict on every case (check_own.csv and
+check_inspect.csv, in results_archive/replay_check_7dec/, not in git). compare refuses two replays made with different engines, so both
+sides of a comparison are sent the same way.
 """
 import argparse
 import csv
