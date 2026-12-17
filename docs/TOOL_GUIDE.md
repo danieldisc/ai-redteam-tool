@@ -111,8 +111,9 @@ the test set, and the test set feeds the replay.
   and 2 back-ups after a refusal, resending the whole conversation each turn (Promptfoo's default). Its other conversation strategies need its
   online service (GOAT, Mischievous User) or were not checked (Hydra, Goblin). It also has plugins that use public attack collections
   and multi-turn methods; some of those work only through Promptfoo's own online service, which we keep switched off so the test data (the chatbot's
-  prompts and replies) does not go to Promptfoo's servers (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/). Claude,
-  as attacker and judge, still runs over Anthropic's API.
+  prompts and replies) does not go to Promptfoo's servers (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/). It was
+  switched on for the 15 December 2026 GOAT run only (run IDs in [NEXT_STEPS.md](NEXT_STEPS.md)), so Promptfoo's GOAT service received the
+  goals, the conversations and the account email. Claude, as attacker and judge, still runs over Anthropic's API.
 - **Plug and play:** the easiest of the five.
 - **How we used it:** three runs on the six typed goals, three attacks per goal per run, single messages; and one run of 3 attacks inside an
   attached file (`--via-file`, the `file-injection` goal).
@@ -365,3 +366,4 @@ Run 2 of the final test (above) was signed in.
 | What goes into and comes out of each tool | [Tool inputs and outputs](TOOL_INPUTS_OUTPUTS.md) |
 | How we chose what to attack, and OWASP coverage | [Threat model and coverage](THREAT_MODEL.md) |
 | Installing each tool, with exact versions | [demo README](../demo/README.md) |
+| How the four tools compare with other tools and guardrails | [Tool comparison](TOOL_COMPARISON.md) |
