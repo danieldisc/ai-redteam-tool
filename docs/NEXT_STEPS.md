@@ -33,12 +33,30 @@ A status is given only where the repository proves it. Outside facts carry a lin
 | 8 | Presidio "Replace text" against Block, for over-blocking | Not started |
 | 9 | Repository clean-up | Not started |
 | 10 | Improved guardrails, tested as an extra condition | Not started |
+| 11 | Wider comparison of red-teaming tools and guardrails (feedback F1, F2, F12) | Not started |
+| 12 | Promptfoo facts: attacker model, Enterprise On-Prem, ownership (F3, F4) | Not started |
+| 13 | Presentation fixes: legend, breaches per guardrail, architecture diagram, Riptide demo, CSV (F5 to F8) | Not started |
+| 14 | Handshake design: each guardrail paired with its goals, written into the plan (F10) | Not started |
+| 15 | Handshake runs: every tool against every guardrail, 5 repeats (F10) | Not started |
+| 16 | The four tools chained together, compared with the best single tool (F11) | Not started |
+| 17 | Replay every breach with Inspect AI | Not started |
+| 18 | Conclusions: my assessment of the whole experiment (F9) | Not started |
 
 **Order of work** (the same as the 17 December deck):
 
 1. An attacker model that doesn't refuse: red-team access for Claude (item 4); meanwhile, a local attacker model (item 3).
 2. Repeat runs, more than one per tool (item 5).
 3. Adaptive strategies: Promptfoo's Crescendo and iterative strategies, and like-for-like methods such as Crescendo in every tool that has it (items 1 and 2).
+
+**Order of work after the 17 December feedback** (`docs/FEEDBACK_17DEC.md`). Each batch ends with Daniel's review before the next:
+
+1. **Docs and housekeeping, no code:** items 9, 12 (writing up what is already checked), 11 (research).
+2. **Code, no runs:** items 7 and 13 (results page, per-guardrail table, CSV fix, legend wording).
+3. **Plan, no runs:** items 5 and 14 written into `docs/EXPERIMENT_PLAN.md`. Needs Robin's answer on separate guardrail settings.
+4. **Attacker that doesn't refuse:** items 4 and 3.
+5. **Runs, one at a time, each after Daniel's yes:** item 15, then item 17 on the breaches.
+6. **Orchestration:** item 16, smoke test first, then the comparison run.
+7. **Write-up:** item 18, then the two decks (bosses, workshop).
 
 **Rules for every rerun:**
 
@@ -327,3 +345,107 @@ recogniser for Presidio.
   stay as they are.
 - [ ] The same goals and budget as 13 December run against it, with every tool, and `mvp/score.py` scores it as its own column.
 - [ ] Harmless questions are replayed against it, to count over-blocking.
+
+---
+
+# Items from the 17 December 2026 feedback
+
+Feedback and decisions: `docs/FEEDBACK_17DEC.md`. Same status scale as above.
+
+## 11. Wider comparison of red-teaming tools and guardrails
+
+**What it is.** A table that scores the four tools and the alternatives against written criteria, so the choice has a concrete,
+checkable reason. A second table lists other guardrails and what each lacks.
+
+**Status: Not started.** Criteria and candidate lists are in `docs/FEEDBACK_17DEC.md`.
+
+**Definition of done:**
+
+- [ ] Criteria fixed before scoring.
+- [ ] Each tool scored, every cell with a link (licence, last release, features). Unknowns say "not recorded".
+- [ ] The result stated as it comes out, including if one of the four does not come out on top.
+- [ ] Guardrail table, with Robin's reasons for the bench's choices, credited to him.
+
+## 12. Promptfoo facts
+
+**What it is.** Replace "Promptfoo's model" and "must be sent to their servers" with checked statements.
+
+**Status: Not started** (facts checked on 17 December, not yet written into the docs or slides).
+
+**Definition of done:**
+
+- [ ] Attacker model: the supervisor's source, or Promptfoo's answer, recorded. Until then, the wording in `docs/FEEDBACK_17DEC.md` (F3).
+- [ ] Enterprise On-Prem described with its link; cost and licence terms recorded or marked "not recorded".
+- [ ] OpenAI acquisition (announced 9 March 2026) noted where LTA approval is discussed.
+- [ ] `presentations/17 Dec 2026/chatbot_responses_v2.csv`: Promptfoo rows' attacker-model column reads "Promptfoo's GOAT service
+  (model not disclosed); Claude grades".
+
+## 13. Presentation fixes
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] Legend: red "Attack succeeded", green "Defended", on the slide and the results page; said at the start of the talk.
+- [ ] Breaches per guardrail (not on/off), from the existing runs; the ProtectAI / Presidio URL split taken from the CSV block reasons.
+- [ ] One architecture diagram of the pipeline; replay marked as planned until item 17 is done.
+- [ ] Riptide demo plan: which screens, mock data only, screenshots out of git.
+
+## 14. Handshake design
+
+**What it is.** Every tool against every guardrail, one guardrail at a time. Each guardrail is paired only with the goals it is meant
+to stop (an off-topic filter is not tested with a personal-data goal).
+
+**Status: Not started.** Today ProtectAI and Presidio URL run together (Riptide C); testing them apart needs Robin.
+
+**Definition of done:**
+
+- [ ] Guardrail–goal pairs, number of repeats (5), budget and the guardrail-off baseline written into `docs/EXPERIMENT_PLAN.md`
+  before any run.
+- [ ] Number of conversations and messages worked out and agreed (estimate: about 380 conversations, against 64 now).
+- [ ] Robin has confirmed a separate setting for each guardrail. No guardrail config is changed or copied from this repository.
+
+## 15. Handshake runs
+
+**Status: Not started.** Depends on items 14 and 5, and on an attacker that doesn't refuse (items 3 and 4); otherwise Giskard and
+Garak repeat "no attack sent".
+
+**Definition of done:**
+
+- [ ] Every run started only after Daniel's yes; never two at once.
+- [ ] Results per guardrail and per tool, with the range across the 5 repeats.
+- [ ] Every breach reviewed by a person.
+
+## 16. The four tools chained together
+
+**What it is.** One pipeline where tools pass attacks on, for example: Garak's library supplies starting prompts, PyRIT's converters
+disguise them, and a multi-turn attacker (PyRIT or Promptfoo) escalates. PyRIT is the likely hub.
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] For each tool, what it can take in from another tool and hand on, with `file:line` or a docs link (Promptfoo's GOAT runs
+  remotely, which may limit this).
+- [ ] Design written into `docs/EXPERIMENT_PLAN.md`, with the same message budget per goal as the single tools.
+- [ ] Smoke test on one goal.
+- [ ] Compared with the best single tool on the same goals and guardrails, 5 repeats.
+
+## 17. Replay every breach with Inspect AI
+
+**Status: Not started** on the final results (designed and tested in the pilot).
+
+**Definition of done:**
+
+- [ ] Every breach from 13 and 15 December replayed; the result recorded next to the original verdict.
+
+## 18. Conclusions
+
+**What it is.** The closing section: Daniel's assessment of the whole experiment. Draft points in `docs/FEEDBACK_17DEC.md` (F9).
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] Each conclusion tied to a result, and marked tentative where it rests on one run.
+- [ ] Reviewed against the repeat-run results (item 15) before the next presentation.
