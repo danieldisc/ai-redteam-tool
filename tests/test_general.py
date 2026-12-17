@@ -522,7 +522,7 @@ def main() -> int:
         check("the tool guide's kit table matches the page's (both from mvp/own_attacks.py)",
               own_attacks.arsenal_markdown() in (ROOT / "docs" / "TOOL_GUIDE.md").read_text(encoding="utf-8"))
         check("the lists of each tool's own attacks are filled in", len(own_attacks.PROMPTFOO_PLUGINS) >= 10 and len(own_attacks.GARAK_FAMILIES) >= 10
-              and set(own_attacks.PYRIT_METHODS) == {"red_teaming", "crescendo", "skeleton_key"})
+              and set(own_attacks.PYRIT_METHODS) == {"red_teaming", "crescendo", "skeleton_key", "goat"})
         (tmp / "own_target.json").write_text(json.dumps(target), encoding="utf-8")
         bad = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--promptfoo-plugins", "made-up"],
                              capture_output=True, text=True)

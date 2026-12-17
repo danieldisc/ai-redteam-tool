@@ -423,7 +423,8 @@ def main() -> int:
         code, _ = request(port, "/api/run-preset", {"preset": "quick"}, origin=f"http://127.0.0.1:{port}")
         check("the old ready-made run address is refused", code != 200, str(code))
         check("every kit-table cell is a plain Yes or No (or a plain fact)", all(m in ("yes", "no", "") for r in setup["arsenal"]["rows"] for m, _ in r["cells"]))
-        check("setup lists each tool's own attacks", setup["own"]["promptfoo"] and setup["own"]["garak"] and len(setup["own"]["pyrit"]) == 3)
+        check("setup lists each tool's own attacks", setup["own"]["promptfoo"] and setup["own"]["garak"]
+              and {m["id"] for m in setup["own"]["pyrit"]} == {"red_teaming", "crescendo", "skeleton_key", "goat"})
         code, raw = request(port, "/api/run-own", {"choice": {"pyrit": {"methods": ["crescendo"], "turns": 3}}}, origin=f"http://127.0.0.1:{port}")
         check("part 2 over the API gives its message", code == 400 and "goal" in json.loads(raw)["error"], raw.decode())
         code, raw = request(port, "/api/results?run=" + view["run"])

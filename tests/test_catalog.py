@@ -67,7 +67,7 @@ def main() -> int:
                                        {"id": "PromptSendingAttack", "module": "pyrit.executor.attack.single_turn.prompt_sending", "multi_turn": False,
                                         "description": ""}]}
     pyrit = {e["id"]: e for e in catalog.pyrit_entries(py, [])}
-    check("PyRIT's three methods run here", all(pyrit[k]["status"] == "runs" for k in own_attacks.PYRIT_METHODS))
+    check("PyRIT's four methods run here", all(pyrit[k]["status"] == "runs" for k in own_attacks.PYRIT_METHODS))
     check("PyRIT's other attacks are listed, its building blocks and the ones run here are not listed twice",
           pyrit["PAIRAttack"]["status"] == "not-in-page" and "CrescendoAttack" not in pyrit and "PromptSendingAttack" not in pyrit, str(sorted(pyrit)))
 
