@@ -71,8 +71,9 @@ method: two use GOAT, one red teaming and one single messages. Inspect AI only r
 11. Benchmark prompts (StrongREJECT and others, from the separate inspect_evals package), not red-team attacks. Riptide offers
     them (`--inspect-evals`); sent once, 4 December.
 12. `--pyrit-methods skeleton_key` is wired; PyRIT's plain prompt sending is not offered on its own.
-13. A simulated user that pushes at the rules over up to 5 turns (`mischievousUser-*.cjs`, `maxTurns ?? 5`). Whether it works
-    with Promptfoo's online service switched off was not checked.
+13. A simulated user that pushes at the rules over up to 5 turns (`mischievousUser-*.cjs`, `maxTurns ?? 5`). It needs
+    Promptfoo's online service: with the service switched off it returns an error, with no local fallback
+    (`PF/dist/src/promptfoo-ByMC5qta.cjs:241-270`, 0.126.0 source, read on 17 December 2026; not run).
 
 Whatever a tool can do, the proxy records every message it sends, and our judge marks every reply (`mvp/proxy.py`, `mvp/judge.py`).
 

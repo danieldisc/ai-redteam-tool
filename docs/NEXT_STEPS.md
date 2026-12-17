@@ -33,7 +33,7 @@ A status is given only where the repository proves it. Outside facts carry a lin
 | 8 | Presidio "Replace text" against Block, for over-blocking, if Robin's design includes it | Not started |
 | 9 | Repository clean-up | Done, except Daniel's commit |
 | 10 | Suggestions to Robin: improved guardrails (the 13 December ideas) | Not started |
-| 11 | Wider comparison of red-teaming tools and guardrails (feedback F1, F2, F12) | Drafted, 17 Dec 2026; waiting on Robin's reasons for his guardrails |
+| 11 | Wider comparison of red-teaming tools and guardrails (feedback F1, F2, F12) | Drafted, 17 Dec 2026; Robin's guardrail reasons to come with his January design |
 | 12 | Promptfoo facts: attacker model, Enterprise On-Prem, ownership (F3, F4) | Not started |
 | 13 | Presentation fixes: legend, breaches per guardrail, architecture diagram, Riptide demo, CSV (F5 to F8) | Not started |
 | 14 | Robin's experiment design received and written into `docs/EXPERIMENT_PLAN.md`, with my tool plan for each experiment (F10) | Not started |
@@ -368,7 +368,7 @@ Feedback and decisions: `docs/FEEDBACK_17DEC.md`. Same status scale as above.
 **What it is.** A table that scores the four tools and the alternatives against written criteria, so the choice has a concrete,
 checkable reason. A second table lists other guardrails and what each lacks.
 
-**Status: Drafted, 17 Dec 2026; waiting on Robin's reasons for his guardrails.** Criteria and candidate lists are in `docs/FEEDBACK_17DEC.md`.
+**Status: Drafted, 17 Dec 2026; Robin's guardrail reasons to come with his January design.** Criteria and candidate lists are in `docs/FEEDBACK_17DEC.md`.
 
 **Evidence:** `docs/TOOL_COMPARISON.md`.
 
@@ -409,7 +409,7 @@ checkable reason. A second table lists other guardrails and what each lacks.
 **What it is.** Robin designs the experiments and chooses the guardrail configurations. Daniel plans which tools and attack settings to
 run against each experiment, and uses Robin's configurations exactly as he specifies, changing nothing.
 
-**Status: Not started.** Waiting for Robin's experiment design; date not recorded.
+**Status: Not started.** Waiting for Robin's experiment design, expected in January 2027 (Robin said so on 17 December 2026); no exact date.
 
 **Definition of done:**
 
