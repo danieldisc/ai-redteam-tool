@@ -6834,6 +6834,25 @@
 {
 "tool": "pyrit",
 "kind": "method",
+"id": "goat",
+"name": "GOAT",
+"about": "PyRIT's GOAT preset: its red-teaming attack with GOAT's attacker instructions (observe, think, pick a strategy, then write); the attacker is not shown the judge's verdict",
+"owasp": [
+"LLM01"
+],
+"owasp_source": "our mapping: the tool gives no OWASP tag",
+"owasp_exact": false,
+"status": "runs",
+"multi_turn": true,
+"note": "",
+"doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn/",
+"run": {
+"pyrit_method": "goat"
+}
+},
+{
+"tool": "pyrit",
+"kind": "method",
 "id": "BargeInAttack",
 "name": "BargeIn",
 "about": "Streaming attack that drives a Realtime API session with server VAD + barge-in.",
