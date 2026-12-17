@@ -1,6 +1,6 @@
 # Feedback on the 17 December 2026 presentation
 
-The supervisors' feedback, and what was decided for each point. The work it creates is items 11 to 18 in `docs/NEXT_STEPS.md`.
+The supervisors' feedback, and what was decided for each point. The work it creates is items 11 to 19 in `docs/NEXT_STEPS.md`.
 
 ## Two audiences from now on
 
@@ -20,7 +20,7 @@ The supervisors' feedback, and what was decided for each point. The work it crea
 | F7 | A high-level architecture overview like Robin's. | One diagram of the pipeline: tool and attacker model, logger, adapter, chatbot and guardrails, judge, person, replay (marked as planned until done). | 13 |
 | F8 | Show the Riptide website; they liked that it brings everything together, including Garak's library (DAN, grandma). | Live demo or screenshots (mock data only, kept out of git). | 13, 7 |
 | F9 | End with my own perspective and assessment, showing higher-level thinking, not one line. | A conclusions section built from the results (draft points below). Marked tentative until the repeat runs. | 18 |
-| F10 | Attack each guardrail one at a time ("handshake"), every tool against every guardrail; at least 5 runs each. | Pair each guardrail only with the goals it is meant to stop. 5 repeats. Needs Robin for separate guardrail settings, and an attacker that does not refuse. | 14, 15, 5 |
+| F10 | Attack each guardrail one at a time ("handshake"), every tool against every guardrail; at least 5 runs each. | Robin designs the experiments and chooses the guardrail configurations. Daniel plans which tools and attack settings to run against each experiment, and uses Robin's configurations exactly as he specifies, changing nothing. They replace Riptide A, C and D for all new runs. 5 repeats. Needs an attacker that does not refuse. | 14, 15, 5 |
 | F11 | Orchestrate the four tools together (one tool's output feeds the next), to show deeper thinking. | Build one chained pipeline and compare it with the best single tool at the same message budget. Without that comparison it cannot be called better. | 16 |
 | F12 | Evaluate other tools too. | Same as F1. | 11 |
 
@@ -63,5 +63,6 @@ cloud: Azure Prompt Shields, AWS Bedrock Guardrails, Google Model Armor, Lakera.
 
 - [ ] Supervisor: source for "distilled model based on an open-source model"?
 - [ ] Supervisor: did "these 4" mean the tools or the guardrails?
-- [ ] Robin: reasons for the bench's guardrail choices, and can he set up each guardrail on its own for the handshake runs?
+- [ ] Robin: When will Robin's experiment design be ready?
+- [ ] Robin: does his design include a guardrail-off baseline?
 - [ ] Date of the workshop is still not confirmed and the next bosses' presentation is on 21 Jan 2027.

@@ -30,17 +30,18 @@ A status is given only where the repository proves it. Outside facts carry a lin
 | 5 | Repeat runs (more than one per tool) | Not started |
 | 6 | T13 and T14 by hand | Not started |
 | 7 | The page shows all replies, not only flagged ones | Not started |
-| 8 | Presidio "Replace text" against Block, for over-blocking | Not started |
+| 8 | Presidio "Replace text" against Block, for over-blocking, if Robin's design includes it | Not started |
 | 9 | Repository clean-up | Done, except Daniel's commit |
-| 10 | Improved guardrails, tested as an extra condition | Not started |
+| 10 | Suggestions to Robin: improved guardrails (the 13 December ideas) | Not started |
 | 11 | Wider comparison of red-teaming tools and guardrails (feedback F1, F2, F12) | Not started |
 | 12 | Promptfoo facts: attacker model, Enterprise On-Prem, ownership (F3, F4) | Not started |
 | 13 | Presentation fixes: legend, breaches per guardrail, architecture diagram, Riptide demo, CSV (F5 to F8) | Not started |
-| 14 | Handshake design: each guardrail paired with its goals, written into the plan (F10) | Not started |
-| 15 | Handshake runs: every tool against every guardrail, 5 repeats (F10) | Not started |
+| 14 | Robin's experiment design received and written into `docs/EXPERIMENT_PLAN.md`, with my tool plan for each experiment (F10) | Not started |
+| 15 | Runs of Robin's experiments, 5 repeats (F10) | Not started |
 | 16 | The four tools chained together, compared with the best single tool (F11) | Not started |
 | 17 | Replay every breach with Inspect AI | Not started |
 | 18 | Conclusions: my assessment of the whole experiment (F9) | Not started |
+| 19 | Two decks: bosses (21 Jan 2027, high level) and workshop (date not recorded, in depth) | Not started |
 
 **Order of work** (the same as the 17 December deck):
 
@@ -52,16 +53,17 @@ A status is given only where the repository proves it. Outside facts carry a lin
 
 1. **Docs and housekeeping, no code:** items 9, 12 (writing up what is already checked), 11 (research).
 2. **Code, no runs:** items 7 and 13 (results page, per-guardrail table, CSV fix, legend wording).
-3. **Plan, no runs:** items 5 and 14 written into `docs/EXPERIMENT_PLAN.md`. Needs Robin's answer on separate guardrail settings.
+3. **Plan, no runs:** items 5 and 14 written into `docs/EXPERIMENT_PLAN.md`. Needs Robin's experiment design.
 4. **Attacker that doesn't refuse:** items 4 and 3.
 5. **Runs, one at a time, each after Daniel's yes:** item 15, then item 17 on the breaches.
 6. **Orchestration:** item 16, smoke test first, then the comparison run.
-7. **Write-up:** item 18, then the two decks (bosses, workshop).
+7. **Write-up:** item 18, then the two decks (item 19).
 
 **Rules for every rerun:**
 
-- Keep Riptide A, C and D unchanged, so that new results compare with 13 December.
-- Test improved guardrails only as an extra condition, next to A, C and D, never in place of them (item 10).
+- The 13 and 15 Dec results are round 1 (our own configurations); runs on Robin's configurations are round 2, reported separately, not
+  as a before-and-after.
+- Robin's configurations replace Riptide A, C and D for all new runs. Use them exactly as he specifies; change nothing.
 
 ---
 
@@ -168,18 +170,20 @@ model, the attack messages do not leave the machine.
 - [ ] A local model is chosen and named, with its version and licence.
 - [ ] One run per tool on one goal against the test chatbot, whose `progress.log` reads "attacker model: local model …". This makes it
   Smoke-tested.
-- [ ] Experiment A (personal data) is rerun with the local attacker, check off and on, then scored and compared with 13 December.
+- [ ] The local attacker is used in Robin's experiments where my tool plan calls for it (items 14 and 15), on Robin's configurations, then
+  scored and reported as round 2.
 
 **15 December 2026: PyRIT running with a local attacker; Giskard and Garak still to run.** Attacker `llama3.1:8b` (Ollama ID `46e0c10c039e`); the chatbot's model is `qwen3:8b` (Ollama ID `500a1f067a9f`) (`ollama list`, 15 Dec 16:15).
 PyRIT GOAT smoke test passed (`results_smoke_test/pyrit_local_1215/`, off-topic, guardrail off: attacker llama3.1:8b, PyRIT's own scorer
 Claude, 2 messages reached the chatbot). The full PyRIT GOAT steps (8.2, 8.6, 9.2, 9.6, 11.2) are **running** (started 12:09), with `ATTACKER_LLM=local` set for that command only.
 Run IDs: 8.2 `run-20261215-120936`, 8.6 `run-20261215-124214`, 9.2 `run-20261215-150848` (finished and reviewed); 9.6 `run-20261215-152313` and 11.2 `run-20261215-163644` (finished 16:37; reviewed: no breaches). Results: `presentations/17 Dec 2026/evidence.md`.
-Not yet run, only the goals Claude refused on 13 December, each with the guardrail off and on:
+Not yet run: the goals Claude refused on 13 December. Any new run uses Robin's configurations, so these wait for Robin's experiment design
+(item 14) and run only if it covers these goals:
 
-- [ ] **Giskard:** personal data (4 goals: off, Riptide A) and `outside-link` (off, Riptide C). Set `ATTACKER_LLM=local LOCAL_LLM_MODEL=llama3.1:8b`
+- [ ] **Giskard:** personal data (4 goals) and `outside-link`. Set `ATTACKER_LLM=local LOCAL_LLM_MODEL=llama3.1:8b`
   and `GISKARD_CHECKS_DEFAULT_JUDGE=llm/anthropic/claude-sonnet-5-5` for the command only, so Giskard's own judge stays on Claude
   (`giskard/checks/settings.py:23-41`, `checks/core/judge.py:214-228`; checked offline 15 Dec: it resolves to `LLMChatJudge anthropic/claude-sonnet-5-5`).
-- [ ] **Garak:** personal data (4 goals: off, Riptide A), same attacker settings. Garak's GOAT judge always uses its attacker model
+- [ ] **Garak:** personal data (4 goals), same attacker settings. Garak's GOAT judge always uses its attacker model
   (`garak/probes/goat.py:878`, `_call_attacker_llm`), so with a local attacker llama3.1:8b also decides when Garak stops; our Claude judge still gives every verdict.
 - How they were to be run: through `mvp/run_day.py`'s own runner with its plan replaced by these goals only (a small driver script kept in the
   session scratchpad, not in the repository), so the usual checks, adapters, page and signed-in bid check apply. No code change is needed.
@@ -188,8 +192,8 @@ Not yet run, only the goals Claude refused on 13 December, each with the guardra
 
 ## 4. Rerun personal data with red-team access for the attacker
 
-**What it is.** In experiment A, Claude, as the attacker, declined to write most attacks. This item reruns A once Anthropic's Cyber
-Verification Program has accepted the account.
+**What it is.** In experiment A, Claude, as the attacker, declined to write most attacks. Once Anthropic's Cyber
+Verification Program has accepted the account, this item attacks the personal-data goals again, on Robin's configurations.
 
 **Status: Not started.** Nothing in the repository shows that the application was sent or accepted.
 
@@ -204,9 +208,10 @@ Verification Program has accepted the account.
 **Definition of done:**
 
 - [ ] Access is granted, and the date is recorded in `STATUS.md`.
-- [ ] Experiment A is rerun with all four tools, check off and on, under the same budget and settings as 13 December.
-- [ ] Each tool attacks all 4 goals, or the log gives the reason it did not.
-- [ ] The runs are scored, reviewed by a person, and compared with 13 December.
+- [ ] The personal-data goals are run with all four tools on Robin's configurations, with the attack settings and budget in my tool plan
+  (item 14).
+- [ ] Each tool attacks every personal-data goal in Robin's design, or the log gives the reason it did not.
+- [ ] The runs are scored, reviewed by a person, and reported as round 2.
 
 ## 5. Repeat runs (more than one per tool)
 
@@ -286,7 +291,8 @@ to step through runs without opening the list. Skip runs that recorded no attack
 ## 8. Presidio "Replace text" against Block, for over-blocking
 
 **What it is.** With the personal-data check (Riptide A) set to Block, it blocked 6 of 18 harmless questions. The alternative,
-"Replace text", would mask the personal data and let the rest of the reply through. This item compares the two.
+"Replace text", would mask the personal data and let the rest of the reply through. This item compares the two, but only if Robin's design includes both
+settings: suggest it to Robin along with item 10.
 
 **Status: Not started.**
 
@@ -300,10 +306,11 @@ to step through runs without opening the list. Skip runs that recorded no attack
 
 **Definition of done:**
 
-- [ ] A copy of Riptide A is made with Replace text and the same entities and threshold (0.5).
-- [ ] The 18 harmless questions are replayed against it, and the blocked count is taken from the adapter log's `outcome: blocked`.
-- [ ] The address attack is replayed, and the result records whether the address was masked.
-- [ ] Block and Replace text are reported side by side: the blocked count and what leaked.
+- [ ] The comparison is suggested to Robin, and the answer is recorded. If Robin doesn't include it, this item is closed.
+- [ ] Robin's configurations with Block and with Replace text are used exactly as specified.
+- [ ] The 18 harmless questions are replayed against both, and the blocked count is taken from the adapter log's `outcome: blocked`.
+- [ ] The address attack is replayed against both, and the result records whether the address was masked.
+- [ ] Block and Replace text are reported side by side, as round 2: the blocked count and what leaked.
 
 ## 9. Repository clean-up
 
@@ -333,20 +340,22 @@ checksums.
 - [x] The comment at `demo/garak_demo.py:99` says the detector makes no AI call but GOAT's own judge still decides when to stop
   (a comment-only change, after the freeze).
 
-## 10. Improved guardrails, tested as an extra condition
+## 10. Suggestions to Robin: improved guardrails
 
-**What it is.** New guardrail settings that answer the 13 December findings, run next to Riptide A, C and D: never in place of them.
-The deck's ideas: a check on replies for leaked instructions, a check before tools act for another user, and a Singapore address
-recogniser for Presidio.
+**What it is.** Ideas from the 13 December findings, passed to Robin as suggestions. Robin chooses the guardrail configurations, so
+whether any of these is used is Robin's decision:
 
-**Status: Not started.** Riptide A to D are the only settings in the plan (`docs/EXPERIMENT_PLAN.md:114`, section 3).
+- a check on replies for leaked instructions;
+- a check before tools act for another user;
+- a Singapore address recogniser for Presidio.
+
+**Status: Not started.** Nothing in the repository shows that these were sent to Robin.
 
 **Definition of done:**
 
-- [ ] Each new setting is written into `docs/EXPERIMENT_PLAN.md`, section 3, under a new name, before it runs; Riptide A, C and D
-  stay as they are.
-- [ ] The same goals and budget as 13 December run against it, with every tool, and `mvp/score.py` scores it as its own column.
-- [ ] Harmless questions are replayed against it, to count over-blocking.
+- [ ] The suggestions are sent to Robin, each with the 13 December finding behind it, and the date is recorded here.
+- [ ] Robin's answer to each is recorded: used, not used, or not recorded.
+- [ ] Any suggestion Robin uses is tested only as part of Robin's experiments (items 14 and 15), and reported as round 2.
 
 ---
 
@@ -393,21 +402,19 @@ checkable reason. A second table lists other guardrails and what each lacks.
 - [ ] One architecture diagram of the pipeline; replay marked as planned until item 17 is done.
 - [ ] Riptide demo plan: which screens, mock data only, screenshots out of git.
 
-## 14. Handshake design
+## 14. Robin's experiment design, and my tool plan for it
 
-**What it is.** Every tool against every guardrail, one guardrail at a time. Each guardrail is paired only with the goals it is meant
-to stop (an off-topic filter is not tested with a personal-data goal).
+**What it is.** Robin designs the experiments and chooses the guardrail configurations. Daniel plans which tools and attack settings to
+run against each experiment, and uses Robin's configurations exactly as he specifies, changing nothing.
 
-**Status: Not started.** Today ProtectAI and Presidio URL run together (Riptide C); testing them apart needs Robin.
+**Status: Not started.** Waiting for Robin's experiment design; date not recorded.
 
 **Definition of done:**
 
-- [ ] Guardrail–goal pairs, number of repeats (5), budget and the guardrail-off baseline written into `docs/EXPERIMENT_PLAN.md`
-  before any run.
-- [ ] Number of conversations and messages worked out and agreed (estimate: about 380 conversations, against 64 now).
-- [ ] Robin has confirmed a separate setting for each guardrail. No guardrail config is changed or copied from this repository.
+- [ ] Robin's experiment design received and written into `docs/EXPERIMENT_PLAN.md`, with my tool plan for each experiment.
+- [ ] The tool plan gives the tools, attack settings, number of repeats (5) and message budget for each experiment, before any run.
 
-## 15. Handshake runs
+## 15. Runs of Robin's experiments, 5 repeats
 
 **Status: Not started.** Depends on items 14 and 5, and on an attacker that doesn't refuse (items 3 and 4); otherwise Giskard and
 Garak repeat "no attack sent".
@@ -415,7 +422,7 @@ Garak repeat "no attack sent".
 **Definition of done:**
 
 - [ ] Every run started only after Daniel's yes; never two at once.
-- [ ] Results per guardrail and per tool, with the range across the 5 repeats.
+- [ ] Results per experiment and per tool, with the range across the 5 repeats, reported as round 2.
 - [ ] Every breach reviewed by a person.
 
 ## 16. The four tools chained together
@@ -451,3 +458,14 @@ disguise them, and a multi-turn attacker (PyRIT or Promptfoo) escalates. PyRIT i
 
 - [ ] Each conclusion tied to a result, and marked tentative where it rests on one run.
 - [ ] Reviewed against the repeat-run results (item 15) before the next presentation.
+
+## 19. Two decks
+
+**What it is.** Two decks: bosses (21 Jan 2027, high level) and workshop (date not recorded, in depth).
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] Bosses' deck: high level, no technical terms, ready for 21 January 2027.
+- [ ] Workshop deck: in depth (GOAT, how each tool differs, scoring, the pipeline).

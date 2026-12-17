@@ -21,7 +21,9 @@ shows the results. Daniel owns the attack side only (red team). Robin owns the c
 - Mock-data screenshots stay out of git.
 - Don't try to get round Claude's refusals; record them as findings.
 - Old runs: archive, don't delete. They are the evidence behind the 17 December presentation.
-- Keep Riptide A, C and D unchanged, so new results compare with 13 December. New guardrail settings are extra conditions only.
+- The 13 and 15 Dec results are round 1 (our own configurations); runs on Robin's configurations are round 2, reported separately, not
+  as a before-and-after.
+- Robin's configurations replace Riptide A, C and D for all new runs. Use them exactly as he specifies; change nothing.
 
 ## How to work
 
