@@ -6845,7 +6845,7 @@
 "status": "runs",
 "multi_turn": true,
 "note": "",
-"doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn/",
+"doc": "https://github.com/microsoft/PyRIT/blob/v1.2.1/pyrit/datasets/executors/red_teaming/goat.yaml",
 "run": {
 "pyrit_method": "goat"
 }
