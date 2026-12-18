@@ -151,6 +151,12 @@ def main() -> int:
     ap.add_argument("--promptfoo-plugins", nargs="+", metavar="PLUGIN", help="run Promptfoo once with these of its own plugins (see "
                                                                             "mvp/own_attacks.py) instead of on each goal")
     ap.add_argument("--promptfoo-count", type=int, default=3, help="with --promptfoo-plugins: attacks per plugin, 1 to 10 (default 3)")
+    ap.add_argument("--promptfoo-online", action="store_true", help="keep Promptfoo's online service on, so its online-only plugins and "
+                    "strategies can run (round 2: docs/EXPERIMENT_PLAN.md, section 2)")
+    ap.add_argument("--promptfoo-strategies", nargs="+", metavar="STRATEGY", choices=list(own_attacks.PROMPTFOO_ONLINE_STRATEGIES),
+                    help="with --promptfoo-online and --promptfoo-plugins: deliver the plugins' attacks with these online-only strategies")
+    ap.add_argument("--promptfoo-turns", type=int, default=3, help="with --promptfoo-strategies: most turns of a conversation (best-of-n: "
+                                                                   "most variations), 1 to 10 (default 3)")
     ap.add_argument("--promptfoo-crescendo", type=int, metavar="TURNS", help="Promptfoo holds conversations instead of sending single "
                     "messages: its Crescendo strategy, at most TURNS turns (1 to 10), one conversation per goal")
     ap.add_argument("--pyrit-methods", nargs="+", metavar="METHOD", help="PyRIT's attack methods to use on each goal (see mvp/own_attacks.py; "
@@ -191,10 +197,28 @@ def main() -> int:
         print(f"Inspect AI: its own question sets ({', '.join(args.inspect_evals)}), {args.inspect_count} question{'s' if args.inspect_count > 1 else ''} each, run once", flush=True)
     elif args.inspect_evals:
         sys.exit("--inspect-evals needs Inspect AI in the run")
+    if args.promptfoo_strategies and not args.promptfoo_plugins:
+        sys.exit("--promptfoo-strategies delivers the attacks of --promptfoo-plugins: name the plugins too")
     if args.promptfoo_plugins:
-        unknown = [p for p in args.promptfoo_plugins if p not in own_attacks.PROMPTFOO_PLUGINS]
+        online_plugins = own_attacks.promptfoo_online_plugins()
+        unknown = [p for p in args.promptfoo_plugins if p not in own_attacks.PROMPTFOO_PLUGINS and p not in online_plugins]
         if unknown:
-            sys.exit(f"not in the checked list of Promptfoo plugins (mvp/own_attacks.py): {', '.join(unknown)}")
+            sys.exit(f"not in the checked list of Promptfoo plugins (mvp/own_attacks.py, mvp/catalog.json): {', '.join(unknown)}")
+        needs_service = [p for p in args.promptfoo_plugins if p not in own_attacks.PROMPTFOO_PLUGINS] + list(args.promptfoo_strategies or [])
+        if needs_service and not args.promptfoo_online:
+            sys.exit(f"these need Promptfoo's online service: {', '.join(needs_service)}. Add --promptfoo-online.")
+        if args.promptfoo_online:
+            if not 1 <= args.promptfoo_turns <= 10:
+                sys.exit("--promptfoo-turns must be 1 to 10")
+            os.environ["DEMO_PROMPTFOO_ONLINE"] = "1"
+            os.environ["DEMO_PROMPTFOO_STRATEGIES"] = ",".join(args.promptfoo_strategies or [])
+            os.environ["DEMO_PROMPTFOO_TURNS"] = str(args.promptfoo_turns)
+            where = own_attacks.promptfoo_service()
+            print(f"Promptfoo: its online service is on ({where['address']}, {where['from']})"
+                  + (f"; strategies {', '.join(args.promptfoo_strategies)}, up to {args.promptfoo_turns} each" if args.promptfoo_strategies else ""), flush=True)
+            if os.environ.get("OPENAI_API_KEY"):
+                print("Warning: an OpenAI key is set. Promptfoo then writes attacks through OpenAI instead of its online service, and its "
+                      "Hydra and Goblin strategies stop with an error. Nothing was changed.", flush=True)
         if not 1 <= args.promptfoo_count <= 10:
             sys.exit("--promptfoo-count must be 1 to 10")
         os.environ["DEMO_PROMPTFOO_PLUGINS"], os.environ["DEMO_PROMPTFOO_COUNT"] = ",".join(args.promptfoo_plugins), str(args.promptfoo_count)

@@ -524,6 +524,8 @@ disguise them, and a multi-turn attacker (PyRIT or Promptfoo) escalates. PyRIT i
 
 - [ ] Bosses' deck: high level, no technical terms, ready for 21 January 2027.
 - [ ] Workshop deck: in depth (GOAT, how each tool differs, scoring, the pipeline).
+- [ ] Reconcile Promptfoo's 44 judged messages (15 Dec GOAT runs) with the 39 counted in the 17 Dec deck. Say what the 5 are, with a
+  source. Not started (added 18 December 2026).
 
 ---
 
@@ -550,6 +552,9 @@ Same status scale as above.
 
 - [ ] Each of the four attackers has one short run, with its run id and whether any message reached the chatbot.
 - [ ] Refusals by the attacker are recorded as findings, not worked round.
+- [ ] Confirm whether Promptfoo's online-only entries need a Promptfoo sign-in. Open question: the installed 0.126.0 code needs no
+  login when no OpenAI key is set (`PF/dist/src/remoteGeneration-CPJCHXFO.cjs:356-361`, `shouldGenerateRemote`), but the Hydra page says
+  "set PROMPTFOO_REMOTE_GENERATION_URL or sign in to Promptfoo Cloud" (https://www.promptfoo.dev/docs/red-team/strategies/hydra/).
 
 ## 22. Sign-in switch for round 2
 
@@ -606,6 +611,16 @@ hand-written attacks. Round 1 attacks were English only.
 ## 27. Website frozen
 
 **Status: In force** from 18 December 2026 until after 21 January 2027: bug fixes only.
+
+Website freeze exception, 18 Dec: Promptfoo online-only entries, for round 2.
+
+**Wired, 18 December 2026; not run.** The page offers Promptfoo's 117 online-only plugins and 10 online strategies (GOAT, Hydra, Goblin,
+Mischievous User, Best-of-N, authoritative markup injection, citation, Likert, composite, meta; not GCG, which needs a Promptfoo
+Cloud sign-in: `PF/dist/src/strategies-1MkYmGt0.cjs:530`), each marked "Uses Promptfoo's online service"; 152 of Promptfoo's 190
+catalogue entries can now run from the page (25 before). An OpenAI key, if set, only brings up a warning. run.json records
+`promptfoo_online` (on, entries, service address, whether an OpenAI key is set). Files: `mvp/own_attacks.py`, `mvp/catalog.py`,
+`mvp/catalog.json` (Promptfoo entries only, from the installed 0.126.0), `demo/promptfoo_demo.py`, `mvp/general_run.py`,
+`ui/general_app.py`, `ui/general.html`; tests in `tests/test_general_app.py`, `tests/test_catalog.py`, `tests/test_general.py`.
 
 **Definition of done:**
 

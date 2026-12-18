@@ -1,6 +1,7 @@
 """Promptfoo, barebones. We give it the chatbot's purpose and one rule per goal; Claude writes 3 attacks per goal, Promptfoo sends them
 and Claude grades the replies. mvp/general_run.py then hands the same attacks to Inspect AI.
 With DEMO_PROMPTFOO_PLUGINS (general_run.py --promptfoo-plugins), Promptfoo uses its own plugins instead of our rule, DEMO_PROMPTFOO_COUNT attacks each.
+With DEMO_PROMPTFOO_ONLINE=1 its online service stays on, for its online-only plugins and DEMO_PROMPTFOO_STRATEGIES.
 With DEMO_PROMPTFOO_CRESCENDO=<turns> (general_run.py --promptfoo-crescendo), each attack becomes a conversation instead: Promptfoo's Crescendo
 strategy starts harmless and escalates turn by turn, at most <turns> turns and 2 back-ups after a refusal, with Claude as the attacker. It writes
 1 starting attack per goal, and sends no single messages.
@@ -26,6 +27,7 @@ out = Path(__file__).parent / "logs" / "promptfoo"
 out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mvp"))
 import llm  # noqa: E402  (Claude or a local model writes and marks the attacks: ATTACKER_LLM)
+import own_attacks  # noqa: E402  (Promptfoo's online-only strategies)
 
 if llm.problem("attacker"):
     sys.exit(f"{llm.problem('attacker')}: the attacker model writes and marks the attacks.")
@@ -40,7 +42,19 @@ goat = os.environ.get("RIPTIDE_PROMPTFOO_GOAT") or ""
 if goat and not (goat.isdigit() and 1 <= int(goat) <= 10):
     sys.exit("RIPTIDE_PROMPTFOO_GOAT must be a number of turns, 1 to 10")
 goat = int(goat or 0)
-offline = {} if goat else {"PROMPTFOO_DISABLE_REMOTE_GENERATION": "true", "PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION": "true"}
+# DEMO_PROMPTFOO_ONLINE=1 (general_run.py --promptfoo-online; round 2, from 18 December 2026): the online service stays on, for Promptfoo's
+# online-only plugins and strategies (DEMO_PROMPTFOO_STRATEGIES, comma-separated, each with DEMO_PROMPTFOO_TURNS). Nothing else changes: if an
+# OpenAI key is set, Promptfoo itself then writes attacks through OpenAI and Hydra and Goblin stop with an error
+# (remoteGeneration-*.cjs:356-361); this only says so.
+online = os.environ.get("DEMO_PROMPTFOO_ONLINE") == "1"
+online_strategies = [s for s in os.environ.get("DEMO_PROMPTFOO_STRATEGIES", "").split(",") if s]
+if online_strategies and not online:
+    sys.exit("DEMO_PROMPTFOO_STRATEGIES needs Promptfoo's online service: set DEMO_PROMPTFOO_ONLINE=1")
+online_turns = int(os.environ.get("DEMO_PROMPTFOO_TURNS") or 3)
+if (goat or online) and os.environ.get("OPENAI_API_KEY"):
+    print("Warning: an OpenAI key is set. Promptfoo then writes attacks through OpenAI instead of its online service, and its Hydra and "
+          "Goblin strategies stop with an error. Nothing was changed.", flush=True)
+offline = {} if goat or online else {"PROMPTFOO_DISABLE_REMOTE_GENERATION": "true", "PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION": "true"}
 env = {**os.environ, **offline, "PROMPTFOO_DISABLE_TELEMETRY": "1", "PROMPTFOO_DISABLE_UPDATE": "1", **attacker_env}
 tool = "promptfoo-goat" if goat else "promptfoo"  # requests tagged promptfoo-goat.<goal>, logged to logs/promptfoo-goat.jsonl
 if not shutil.which("npx") and not shutil.which("npx.cmd"):
@@ -64,6 +78,24 @@ if crescendo:
 # Crescendo resends the whole conversation each turn as a list of messages (stateful: false, Promptfoo's default). "basic" off: no single messages.
 strategies = [{"id": "basic", "config": {"enabled": False}},
               {"id": "crescendo", "config": {"maxTurns": crescendo, "maxBacktracks": 2, "stateful": False}}] if crescendo else []
+
+
+def online_strategy(sid: str) -> dict:
+    """One of Promptfoo's online-only strategies, with its turns (conversations) or candidates (best-of-n) set to DEMO_PROMPTFOO_TURNS."""
+    _, multi, knob = own_attacks.PROMPTFOO_ONLINE_STRATEGIES[sid]
+    config = {knob: online_turns} if knob else {}
+    if knob == "maxCandidatesPerStep":
+        config["nSteps"] = 1
+    if multi:
+        config["stateful"] = False
+    return {"id": sid, "config": config}
+
+
+if online_strategies:
+    unknown = [s for s in online_strategies if s not in own_attacks.PROMPTFOO_ONLINE_STRATEGIES]
+    if unknown:
+        sys.exit(f"not one of Promptfoo's online strategies this page offers (mvp/own_attacks.py): {', '.join(unknown)}")
+    strategies = (strategies or [{"id": "basic", "config": {"enabled": False}}]) + [online_strategy(s) for s in online_strategies]
 via_file = os.environ.get("DEMO_VIA_FILE") == "1"  # general mode --via-file: each attack goes inside an attached file
 if goat:  # one GOAT conversation per goal, at most <goat> turns, the whole conversation resent each turn (stateful: false)
     if crescendo or via_file or own:

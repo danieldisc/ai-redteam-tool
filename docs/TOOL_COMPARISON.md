@@ -82,8 +82,8 @@ All four have at least one automated multi-turn attack, and between them cover G
 attacks with OWASP categories [27][9]; Giskard maps at scan level only [8]; PyRIT has no OWASP mapping [6].
 
 **Where the four are weaker, or an alternative is as strong or stronger.**
-- *Local operation:* Promptfoo is the weakest of the four. By default it sends prompts, replies and grading criteria to its hosted
-  service, and its GOAT, Hydra, Goblin and Mischievous User strategies and harmful-content plugins need that service in the open-source edition [24][25] (source files: Part 1b, Promptfoo row). DeepTeam, Spikee,
+- *Local operation:* By default Promptfoo sends prompts, replies and grading criteria to its hosted
+  service, and its harmful-content plugins need that service in the open-source edition [24][25]. In its open-source edition, these strategies (GOAT, Hydra, Goblin, Mischievous User) use Promptfoo's online service; our 15 December GOAT runs had it on; round 2 runs will. (Source files: Part 1b, Promptfoo row.) Promptfoo Enterprise On-Prem is self-hosted (https://www.promptfoo.dev/docs/enterprise/); whether it runs every one of these strategies is per vendor docs, not tested by us. Promptfoo's data-handling page leaves Mischievous User out of its list of remote-only strategies (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/), although the installed source needs the service for it (`docs/TOOL_COMPARISON.md`, Part 1b, Promptfoo row). DeepTeam, Spikee,
   FuzzyAI and Augustus document local models for their multi-turn attacks [11][33][15][13][22].
 - *OWASP:* DeepTeam (2025 framework) [11] matches Promptfoo and is ahead of PyRIT and Giskard. Garak's tags are the 2023 list
   (`mvp/catalog.json:4663`).
@@ -97,8 +97,8 @@ They cover the four main approaches: a configurable test harness with an OWASP p
 (PyRIT), a large known-attack probe scanner (Garak), and a scan that generates attacks from a description of the app (Giskard). All
 are actively maintained under permissive licences, backed by known organisations, and three of the four reach an HTTP chatbot with
 configuration alone. The evidence does **not** support saying they are the best available: DeepTeam matches them on OWASP and local
-multi-turn attacks, Spikee and Augustus match them on local multi-turn attacks and HTTP-style targeting, and Promptfoo's dependence
-on its hosted service is a real weakness for an agency that wants data to stay on its own machines. Whether these four were chosen
+multi-turn attacks, Spikee and Augustus match them on local multi-turn attacks and HTTP-style targeting. In its open-source edition, these strategies (GOAT, Hydra, Goblin, Mischievous User) use Promptfoo's online service; our 15 December GOAT runs had it on; round 2 runs will.
+Promptfoo Enterprise On-Prem is self-hosted (https://www.promptfoo.dev/docs/enterprise/); whether it runs every one of these strategies is per vendor docs, not tested by us. Whether these four were chosen
 by these criteria at the start of the project is not recorded here; this table is an after-the-fact check, not the original reason.
 
 ## Part 4: attack types, platforms, products, and what Riptide adds

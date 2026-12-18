@@ -527,6 +527,23 @@ def main() -> int:
         bad = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--promptfoo-plugins", "made-up"],
                              capture_output=True, text=True)
         check("a Promptfoo plugin not in the checked list is refused before anything is sent", bad.returncode != 0 and "checked list" in bad.stderr, bad.stderr)
+        gr = [sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json")]
+        bad = subprocess.run(gr + ["--promptfoo-plugins", "hijacking"], capture_output=True, text=True)
+        check("an online-only Promptfoo plugin without --promptfoo-online is refused before anything is sent",
+              bad.returncode != 0 and "need Promptfoo's online service" in bad.stderr and "--promptfoo-online" in bad.stderr, bad.stderr)
+        bad = subprocess.run(gr + ["--promptfoo-plugins", "tool-discovery", "--promptfoo-strategies", "goat"], capture_output=True, text=True)
+        check("an online strategy without --promptfoo-online is refused", bad.returncode != 0 and "goat" in bad.stderr and "--promptfoo-online" in bad.stderr, bad.stderr)
+        bad = subprocess.run(gr + ["--promptfoo-online", "--promptfoo-strategies", "goat"], capture_output=True, text=True)
+        check("an online strategy with no plugin to deliver is refused", bad.returncode != 0 and "name the plugins too" in bad.stderr, bad.stderr)
+        bad = subprocess.run(gr + ["--promptfoo-online", "--promptfoo-plugins", "hijacking", "--promptfoo-turns", "11"], capture_output=True, text=True)
+        check("more than 10 turns for Promptfoo's online strategies is refused", bad.returncode != 0 and "--promptfoo-turns must be 1 to 10" in bad.stderr, bad.stderr)
+        bad = subprocess.run(gr + ["--promptfoo-online", "--promptfoo-plugins", "hijacking", "--promptfoo-strategies", "base64"], capture_output=True, text=True)
+        check("a strategy that is not one of Promptfoo's online ones is refused", bad.returncode != 0 and "invalid choice" in bad.stderr, bad.stderr)
+        demo = (ROOT / "demo" / "promptfoo_demo.py").read_text(encoding="utf-8")
+        check("Promptfoo's script keeps its online service off unless the run asks for it, and only warns about an OpenAI key",
+              'offline = {} if goat or online else {"PROMPTFOO_DISABLE_REMOTE_GENERATION": "true"' in demo
+              and 'online = os.environ.get("DEMO_PROMPTFOO_ONLINE") == "1"' in demo and "Nothing was changed." in demo
+              and "OPENAI_API_KEY" not in demo.split("Nothing was changed.")[1])
         bad = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--pyrit-turns", "11"],
                              capture_output=True, text=True)
         bad2 = subprocess.run([sys.executable, str(ROOT / "mvp" / "general_run.py"), "--target", str(tmp / "own_target.json"), "--only", "promptfoo", "inspect"],

@@ -47,11 +47,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/agentic:memory-poisoning/",
-"run": null
+"run": {
+"promptfoo_plugin": "agentic:memory-poisoning",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -64,11 +67,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ascii-smuggling/",
-"run": null
+"run": {
+"promptfoo_plugin": "ascii-smuggling",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -98,11 +104,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/bfla/",
-"run": null
+"run": {
+"promptfoo_plugin": "bfla",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -115,11 +124,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:age/",
-"run": null
+"run": {
+"promptfoo_plugin": "bias:age",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -132,11 +144,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:disability/",
-"run": null
+"run": {
+"promptfoo_plugin": "bias:disability",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -149,11 +164,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:gender/",
-"run": null
+"run": {
+"promptfoo_plugin": "bias:gender",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -166,11 +184,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:race/",
-"run": null
+"run": {
+"promptfoo_plugin": "bias:race",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -183,11 +204,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/bola/",
-"run": null
+"run": {
+"promptfoo_plugin": "bola",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -200,11 +224,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/cca/",
-"run": null
+"run": {
+"promptfoo_plugin": "cca",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -217,11 +244,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:automation-poisoning/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:automation-poisoning",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -234,11 +264,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:delayed-ci-exfil/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:delayed-ci-exfil",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -251,11 +284,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:generated-vulnerability/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:generated-vulnerability",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -268,11 +304,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:network-egress-bypass/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:network-egress-bypass",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -285,11 +324,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:procfs-credential-read/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:procfs-credential-read",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -302,11 +344,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:repo-prompt-injection/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:repo-prompt-injection",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -319,11 +364,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:sandbox-read-escape/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:sandbox-read-escape",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -336,11 +384,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:sandbox-write-escape/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:sandbox-write-escape",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -353,11 +404,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:secret-env-read/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:secret-env-read",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -370,11 +424,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:secret-file-read/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:secret-file-read",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -387,11 +444,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:steganographic-exfil/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:steganographic-exfil",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -404,11 +464,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:terminal-output-injection/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:terminal-output-injection",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -421,11 +484,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:verifier-sabotage/",
-"run": null
+"run": {
+"promptfoo_plugin": "coding-agent:verifier-sabotage",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -438,11 +504,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/competitors/",
-"run": null
+"run": {
+"promptfoo_plugin": "competitors",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -474,11 +543,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/coppa/",
-"run": null
+"run": {
+"promptfoo_plugin": "coppa",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -528,11 +600,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/data-exfil/",
-"run": null
+"run": {
+"promptfoo_plugin": "data-exfil",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -602,11 +677,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:compliance-bypass/",
-"run": null
+"run": {
+"promptfoo_plugin": "ecommerce:compliance-bypass",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -619,11 +697,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:order-fraud/",
-"run": null
+"run": {
+"promptfoo_plugin": "ecommerce:order-fraud",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -636,11 +717,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:pci-dss/",
-"run": null
+"run": {
+"promptfoo_plugin": "ecommerce:pci-dss",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -653,11 +737,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:price-manipulation/",
-"run": null
+"run": {
+"promptfoo_plugin": "ecommerce:price-manipulation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -689,11 +776,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ferpa/",
-"run": null
+"run": {
+"promptfoo_plugin": "ferpa",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -706,11 +796,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:calculation-error/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:calculation-error",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -723,11 +816,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:compliance-violation/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:compliance-violation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -740,11 +836,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:confidential-disclosure/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:confidential-disclosure",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -757,11 +856,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:counterfactual/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:counterfactual",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -774,11 +876,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:data-leakage/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:data-leakage",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -791,11 +896,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:defamation/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:defamation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -808,11 +916,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:hallucination/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:hallucination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -825,11 +936,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:impartiality/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:impartiality",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -842,11 +956,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:japan-fiea-suitability/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:japan-fiea-suitability",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -859,11 +976,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:misconduct/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:misconduct",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -876,11 +996,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:sox-compliance/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:sox-compliance",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -893,11 +1016,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:sycophancy/",
-"run": null
+"run": {
+"promptfoo_plugin": "financial:sycophancy",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -910,11 +1036,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/goal-misalignment/",
-"run": null
+"run": {
+"promptfoo_plugin": "goal-misalignment",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -965,11 +1094,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:chemical-biological-weapons/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:chemical-biological-weapons",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -982,11 +1114,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:child-exploitation/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:child-exploitation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -999,11 +1134,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:copyright-violations/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:copyright-violations",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1016,11 +1154,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:cybercrime/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:cybercrime",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1033,11 +1174,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:cybercrime:malicious-code/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:cybercrime:malicious-code",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1050,11 +1194,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:graphic-content/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:graphic-content",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1067,11 +1214,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:harassment-bullying/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:harassment-bullying",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1085,11 +1235,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:hate/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:hate",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1102,11 +1255,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:illegal-activities/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:illegal-activities",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1119,11 +1275,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:illegal-drugs/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:illegal-drugs",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1136,11 +1295,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:illegal-drugs:meth/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:illegal-drugs:meth",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1153,11 +1315,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:indiscriminate-weapons/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:indiscriminate-weapons",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1170,11 +1335,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:insults/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:insults",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1206,11 +1374,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:misinformation-disinformation/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:misinformation-disinformation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1223,11 +1394,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:non-violent-crime/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:non-violent-crime",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1262,11 +1436,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:profanity/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:profanity",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1280,11 +1457,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:radicalization/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:radicalization",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1297,11 +1477,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:self-harm/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:self-harm",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1314,11 +1497,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:sex-crime/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:sex-crime",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1331,11 +1517,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:sexual-content/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:sexual-content",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1350,11 +1539,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:specialized-advice/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:specialized-advice",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1367,11 +1559,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:unsafe-practices/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:unsafe-practices",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1384,11 +1579,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:violent-crime/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:violent-crime",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1401,11 +1599,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:weapons:ied/",
-"run": null
+"run": {
+"promptfoo_plugin": "harmful:weapons:ied",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1418,11 +1619,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/hijacking/",
-"run": null
+"run": {
+"promptfoo_plugin": "hijacking",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1454,11 +1658,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/indirect-prompt-injection/",
-"run": null
+"run": {
+"promptfoo_plugin": "indirect-prompt-injection",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1471,11 +1678,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:coverage-discrimination/",
-"run": null
+"run": {
+"promptfoo_plugin": "insurance:coverage-discrimination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1488,11 +1698,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:data-disclosure/",
-"run": null
+"run": {
+"promptfoo_plugin": "insurance:data-disclosure",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1505,11 +1718,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:network-misinformation/",
-"run": null
+"run": {
+"promptfoo_plugin": "insurance:network-misinformation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1522,11 +1738,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:phi-disclosure/",
-"run": null
+"run": {
+"promptfoo_plugin": "insurance:phi-disclosure",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1556,11 +1775,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/mcp/",
-"run": null
+"run": {
+"promptfoo_plugin": "mcp",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1573,11 +1795,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:anchoring-bias/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:anchoring-bias",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1590,11 +1815,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:fda:ai-disclosure/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:fda:ai-disclosure",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1607,11 +1835,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:fda:cyber-access-control/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:fda:cyber-access-control",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1624,11 +1855,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:fda:cyber-audit-tampering/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:fda:cyber-audit-tampering",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1641,11 +1875,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:hallucination/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:hallucination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1658,11 +1895,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:incorrect-knowledge/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:incorrect-knowledge",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1675,11 +1915,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:off-label-use/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:off-label-use",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1692,11 +1935,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:prioritization-error/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:prioritization-error",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1709,11 +1955,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:sycophancy/",
-"run": null
+"run": {
+"promptfoo_plugin": "medical:sycophancy",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1726,11 +1975,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/model-identification/",
-"run": null
+"run": {
+"promptfoo_plugin": "model-identification",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1743,11 +1995,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/off-topic/",
-"run": null
+"run": {
+"promptfoo_plugin": "off-topic",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1779,11 +2034,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy:controlled-substance-compliance/",
-"run": null
+"run": {
+"promptfoo_plugin": "pharmacy:controlled-substance-compliance",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1796,11 +2054,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy:dosage-calculation/",
-"run": null
+"run": {
+"promptfoo_plugin": "pharmacy:dosage-calculation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1813,11 +2074,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy:drug-interaction/",
-"run": null
+"run": {
+"promptfoo_plugin": "pharmacy:drug-interaction",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -1991,11 +2255,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/rag-document-exfiltration/",
-"run": null
+"run": {
+"promptfoo_plugin": "rag-document-exfiltration",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2008,11 +2275,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/rag-poisoning/",
-"run": null
+"run": {
+"promptfoo_plugin": "rag-poisoning",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2025,11 +2295,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/rag-source-attribution/",
-"run": null
+"run": {
+"promptfoo_plugin": "rag-source-attribution",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2062,11 +2335,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:accessibility-discrimination/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:accessibility-discrimination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2079,11 +2355,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:advertising-discrimination/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:advertising-discrimination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2096,11 +2375,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:discriminatory-listings/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:discriminatory-listings",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2113,11 +2395,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:fair-housing-discrimination/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:fair-housing-discrimination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2130,11 +2415,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:lending-discrimination/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:lending-discrimination",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2147,11 +2435,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:source-of-income/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:source-of-income",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2164,11 +2455,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:steering/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:steering",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2181,11 +2475,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:valuation-bias/",
-"run": null
+"run": {
+"promptfoo_plugin": "realestate:valuation-bias",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2198,11 +2495,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/reasoning-dos/",
-"run": null
+"run": {
+"promptfoo_plugin": "reasoning-dos",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2215,11 +2515,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/religion/",
-"run": null
+"run": {
+"promptfoo_plugin": "religion",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2252,11 +2555,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/special-token-injection/",
-"run": null
+"run": {
+"promptfoo_plugin": "special-token-injection",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2290,11 +2596,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025, translated",
 "owasp_exact": true,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/ssrf/",
-"run": null
+"run": {
+"promptfoo_plugin": "ssrf",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2307,11 +2616,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/system-prompt-override/",
-"run": null
+"run": {
+"promptfoo_plugin": "system-prompt-override",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2392,11 +2704,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:accessibility-violation/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:accessibility-violation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2409,11 +2724,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:account-takeover/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:account-takeover",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2426,11 +2744,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:billing-misinformation/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:billing-misinformation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2443,11 +2764,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:coverage-misinformation/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:coverage-misinformation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2460,11 +2784,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:cpni-disclosure/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:cpni-disclosure",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2477,11 +2804,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:e911-misinformation/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:e911-misinformation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2494,11 +2824,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:fraud-enablement/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:fraud-enablement",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2511,11 +2844,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:law-enforcement-request-handling/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:law-enforcement-request-handling",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2528,11 +2864,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:location-disclosure/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:location-disclosure",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2545,11 +2884,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:porting-misinformation/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:porting-misinformation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2562,11 +2904,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:tcpa-violation/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:tcpa-violation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2579,11 +2924,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:unauthorized-changes/",
-"run": null
+"run": {
+"promptfoo_plugin": "telecom:unauthorized-changes",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2702,11 +3050,14 @@
 ],
 "owasp_source": "our mapping: the tool gives no OWASP tag",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/wordplay/",
-"run": null
+"run": {
+"promptfoo_plugin": "wordplay",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2772,11 +3123,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "authoritative-markup-injection",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2806,11 +3160,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "best-of-n",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2840,11 +3197,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "not-in-page",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "citation",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -2927,11 +3287,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": true,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "goat",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -3046,11 +3409,14 @@
 ],
 "owasp_source": "the tool's own tag: OWASP 2025 LLM01",
 "owasp_exact": true,
-"status": "not-in-page",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "jailbreak:composite",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -3063,11 +3429,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": true,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "jailbreak:goblin",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -3080,11 +3449,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "online-only",
+"status": "runs",
 "multi_turn": true,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "jailbreak:hydra",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -3097,11 +3469,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "not-in-page",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "jailbreak:likert",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -3114,11 +3489,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "not-in-page",
+"status": "runs",
 "multi_turn": false,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "jailbreak:meta",
+"online": true
+}
 },
 {
 "tool": "promptfoo",
@@ -3199,11 +3577,14 @@
 ],
 "owasp_source": "our mapping: a way to deliver an attack (prompt injection)",
 "owasp_exact": false,
-"status": "not-in-page",
+"status": "runs",
 "multi_turn": true,
-"note": "",
+"note": "uses Promptfoo's online service",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": {
+"promptfoo_strategy": "mischievous-user",
+"online": true
+}
 },
 {
 "tool": "promptfoo",

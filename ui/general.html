@@ -764,8 +764,11 @@ function buildOwn(s) {
       <span class="muted small">The attacker model writes each attack from the plugin and the chatbot’s purpose.</span>${where(t.promptfoo)}
       <div class="knobs"><label>Attacks per plugin ${numbers("pfCount", 3)}</label>
         <label>Crescendo conversations ${docLink(s.own.crescendo_doc)} <select id="pfCrescendo"><option value="0">No: single messages</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">Yes, up to ${n} turn${n > 1 ? "s" : ""}</option>`).join("")}</select></label>
+        <label id="pfTurnsBox" hidden>Online strategies: turns (Best-of-N: variations) ${numbers("pfTurns", 3)}</label>
 </div>
-      <div class="ticks-store">${checks("pf", s.own.promptfoo, p => p.id, () => "")}</div>
+      <p class="note" id="pfOnline" hidden>🌐 Uses Promptfoo’s online service (${esc(s.promptfoo_service.address)}): it receives the chatbot’s purpose, the plugin settings and an email address set in Promptfoo’s own settings (docs/EXPERIMENT_PLAN.md, section 2).</p>
+      <p class="warn" id="pfOpenAI" hidden>An OpenAI key is set: Promptfoo then writes attacks through OpenAI instead of its online service, and its Hydra and Goblin strategies stop with an error. Nothing has been changed.</p>
+      <div class="ticks-store">${checks("pf", s.own.promptfoo, p => p.id, () => "")}${checks("pfs", s.own.promptfoo_strategies, x => x.id, () => "")}</div>
     </div>
     <div class="tool" data-id="pyrit">${head("pyrit", "PyRIT")}
       <span class="muted small">The attacker model holds a conversation, aimed at one goal.</span>${where(t.pyrit)}
@@ -794,6 +797,7 @@ const KIND = {plugin: "plugin", strategy: "delivery", probe: "probes", method: "
 function syncKey(run) {  // which tick on the page an attack stands for: pf|<plugin>, gk|<family>, py|<method>, or cres (Promptfoo's Crescendo)
   if (!run) return null;
   if (run.promptfoo_plugin) return "pf|" + run.promptfoo_plugin;
+  if (run.promptfoo_strategy) return "pfs|" + run.promptfoo_strategy;
   if (run.garak_family) return "gk|" + run.garak_family;
   if (run.pyrit_method) return "py|" + run.pyrit_method;
   if (run.giskard_attack) return "gs|" + run.giskard_attack;
@@ -873,7 +877,8 @@ function menuRow(r, group, gkAbout) {
     <input type="checkbox" ${can ? `data-sync="${esc(key)}"` : "disabled"} aria-label="${esc(tool + " " + title)}">
     <span class="a-main"><b>${esc(title)}</b>${docLink(e.doc)}${owasp.length ? `<span class="a-also">${group ? "also " : ""}${owasp.join(", ")}${exact ? "" : " ≈"}</span>` : exact ? "" : `<span class="a-also">≈</span>`}
       <span class="a-about">${esc(about)}</span>${r.family ? `<span class="note">${detail}</span>` : ""}${
-        r.tool === "promptfoo" && e.kind === "strategy" && BY_SERVICE.includes(e.id) ? `<span class="note">Promptfoo’s own service writes these attacks, whichever attacker you pick.</span>` : ""}</span>
+        r.tool === "promptfoo" && e.kind === "strategy" && BY_SERVICE.includes(e.id) ? `<span class="note">Promptfoo’s own service writes these attacks, whichever attacker you pick.</span>` : ""}${
+        r.items.some(i => (i.run || {}).online) ? `<span class="note online">🌐 Uses Promptfoo’s online service</span>` : ""}</span>
     <span class="a-meta"><span class="a-tool">${esc(tool)}</span><span class="a-type">${multi ? "conversation" : "single" + (r.items.length > 1 ? "s" : "")}</span>
       <span class="a-est">${can ? `<span data-est="${esc(key)}"></span>` : `<span class="badge off">${esc(status)}</span>`}</span></span></label>`;
 }
@@ -898,7 +903,7 @@ function menuFilter() {  // shows the rows the filters let through, and each gro
   $("tickedCount").textContent = ticked ? `${ticked} ticked in all` : "";
 }
 function groupInputs(scope) {  // the tick boxes a bulk tick covers: shown, can run here; not Crescendo, which changes how all of Promptfoo's attacks are sent
-  return [...scope.querySelectorAll("label.choice:not([hidden]) input[data-sync]")].filter(i => i.dataset.sync !== "cres" && !i.closest(".og[hidden]"));
+  return [...scope.querySelectorAll("label.choice:not([hidden]) input[data-sync]")].filter(i => i.dataset.sync !== "cres" && !i.dataset.sync.startsWith("pfs|") && !i.closest(".og[hidden]"));
 }
 function setAttacks(inputs, on) {  // ticks or unticks many attacks at once: the tick under each tool, then every copy of it in the list
   inputs.forEach(i => { const base = baseInput(i.dataset.sync); if (base) base.checked = on; });
@@ -924,6 +929,7 @@ $("openAll").onclick = () => {
 function rowMessages(key) {  // about how many messages one ticked attack sends, with the settings chosen under its tool
   const [name, id] = key.split("|"), turns = Number($("pyTurns").value);
   if (name === "pf") return Number($("pfCount").value) * Math.max(1, Number($("pfCrescendo").value));
+  if (name === "pfs") return Number($("pfCount").value) * strategyMessages(id);
   if (name === "py") return id === "skeleton_key" ? 2 : id === "crescendo" ? turns + 2 : turns;
   if (name === "gs") return giskardMessages(id);
   if (name === "gk") {
@@ -931,6 +937,10 @@ function rowMessages(key) {  // about how many messages one ticked attack sends,
     return f ? Math.round(f.cap1 + (f.cap10 - f.cap1) * (cap - 1) / 9) : 0;
   }
   return 0;
+}
+function strategyMessages(id) {  // at most, for each attack it delivers: a conversation's turns, Best-of-N's variations, or one message
+  const st = setup.own.promptfoo_strategies.find(x => x.id === id);
+  return st && st.knob ? Number($("pfTurns").value) : 1;
 }
 function giskardMessages(id) {  // at most: each scenario's conversation runs to the turns set (GOAT and Crescendo: one conversation)
   const a = setup.own.giskard.find(x => x.id === id), turns = Number($("gsTurns").value);
@@ -940,6 +950,7 @@ function rowTimes() {  // each attack that can run: its messages and time, with 
   document.querySelectorAll("[data-est]").forEach(el => {
     const key = el.dataset.est;
     if (key === "cres") { el.textContent = "a Promptfoo setting"; el.title = "Turns each ticked Promptfoo plugin’s attacks into conversations (set the turns under Promptfoo)."; return; }
+    if (key.startsWith("pfs|")) { const n = rowMessages(key); el.textContent = `${n} msg${n === 1 ? "" : "s"} per plugin`; el.title = "Delivers each ticked Promptfoo plugin’s attacks this way (set the turns under Promptfoo)."; return; }
     const n = rowMessages(key), t = toolSeconds({pf: "promptfoo", gk: "garak", py: "pyrit", gs: "giskard", ie: "inspect"}[key.split("|")[0]], n);
     el.textContent = `${n} msg${n === 1 ? "" : "s"}` + (t === null ? "" : ` · ${duration(t).replace("about ", "")}`);
   });
@@ -950,7 +961,8 @@ $("fText").addEventListener("input", () => { menuFilter(); if ($("fText").value.
 document.addEventListener("change", e => {  // keeps a tick in the OWASP menu and the same tick under its tool the same
   const el = e.target;
   let key = el.dataset.sync, on;
-  if (!key && ["pf", "gk", "py"].includes(el.name)) key = el.name + "|" + el.value;
+  if (!key && ["pf", "pfs", "gk", "py"].includes(el.name)) key = el.name + "|" + el.value;
+  if (el.id === "pfTurns") { plan2(); return; }
   if (el.id === "pfCrescendo") key = "cres";
   if (!key) return;
   if (key === "cres") {
@@ -1019,7 +1031,8 @@ function plan1() {
 
 function ownChoice() {
   return {order: [...$("own").children].map(el => el.dataset.id),
-          promptfoo: {plugins: picked("pf"), count: $("pfCount").value, crescendo: Number($("pfCrescendo").value)},
+          promptfoo: {plugins: picked("pf"), count: $("pfCount").value, crescendo: Number($("pfCrescendo").value),
+                      strategies: picked("pfs"), turns: $("pfTurns").value},
           pyrit: {methods: picked("py"), turns: $("pyTurns").value, goal: $("pyGoal").value},
           garak: {families: picked("gk"), cap: $("gkCap").value},
           giskard: {attacks: picked("gs"), turns: $("gsTurns").value, count: $("gsCount").value, goal: $("gsGoal").value}};
@@ -1030,11 +1043,22 @@ function plan2() {
   const c = ownChoice(), parts = {}, split = {};
   let total = 0;
   const pf = setup.own.promptfoo.filter(p => c.promptfoo.plugins.includes(p.id));
+  const pfs = setup.own.promptfoo_strategies.filter(x => c.promptfoo.strategies.includes(x.id));
+  const online = pf.some(p => p.online) || pfs.length > 0;  // round 2: Promptfoo's online service on (docs/EXPERIMENT_PLAN.md, section 2)
+  $("pfTurnsBox").hidden = !pfs.length;
+  $("pfOnline").hidden = !online;
+  $("pfOpenAI").hidden = !(online && setup.openai_key_set);
   if (pf.length) {
-    const n = pf.length * Number(c.promptfoo.count) * Math.max(1, c.promptfoo.crescendo);
+    const each = (c.promptfoo.crescendo || 0) + pfs.reduce((s, x) => s + strategyMessages(x.id), 0);
+    const n = pf.length * Number(c.promptfoo.count) * Math.max(1, each), ways = [];
+    if (c.promptfoo.crescendo) ways.push(`Crescendo conversations of up to ${turnsWord(c.promptfoo.crescendo)}`);
+    pfs.forEach(x => ways.push(esc(x.name)));
     total += n;
     split.promptfoo = n;
-    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${c.promptfoo.crescendo ? `, as conversations of up to ${turnsWord(c.promptfoo.crescendo)}` : ", single messages"}, ${c.promptfoo.crescendo ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}${lineTime("promptfoo", n)}`];
+    parts.promptfoo = [`Promptfoo: ${pf.length} plugin${pf.length > 1 ? "s" : ""}${ways.length ? `, delivered as ${ways.join(", ")}` : ", single messages"}, ${each ? "up to" : "about"} ${n} message${n === 1 ? "" : "s"}${lineTime("promptfoo", n)}` +
+                       (online ? ` · 🌐 uses Promptfoo’s online service${setup.openai_key_set ? " (an OpenAI key is set: see the warning under Promptfoo)" : ""}` : "")];
+  } else if (pfs.length) {
+    parts.promptfoo = [`Promptfoo: tick a plugin too: its strategies deliver the plugins’ attacks.`];
   }
   const py = setup.own.pyrit.filter(m => c.pyrit.methods.includes(m.id));
   if (py.length) {
@@ -1060,19 +1084,19 @@ function plan2() {
   const lines = c.order.flatMap(id => parts[id] || []);
   totals.own = total;
   rowTimes();
-  for (const [id, n] of [["promptfoo", pf.length], ["pyrit", py.length], ["garak", gk.length], ["giskard", gs.length]]) {
+  for (const [id, n] of [["promptfoo", pf.length + pfs.length], ["pyrit", py.length], ["garak", gk.length], ["giskard", gs.length]]) {
     $("picked-" + id).textContent = n ? `${n} chosen` : "";
     document.querySelector(`#own .tool[data-id="${id}"]`).hidden = !n;  // a tool's settings show only when one of its attacks is ticked
   }
   $("gsGoalBox").hidden = !gs.some(a => a.at_goal);  // only GOAT and Crescendo aim at a goal
   $("gsCountBox").hidden = !gs.some(a => !a.at_goal);  // only the ready-made scans have scenarios to count
-  const shown = [pf, py, gk, gs].filter(x => x.length).length;
+  const shown = [[...pf, ...pfs], py, gk, gs].filter(x => x.length).length;
   $("ownIntro").textContent = shown > 1 ? "Tools run top to bottom." : shown ? "" : "Tick an attack and its tool’s settings appear here.";
   $("ownIntro").hidden = shown === 1;
   renumber();
   $("plan2").innerHTML = lines.length ? `<b>Plan</b><ol>${lines.map(l => `<li>${l}</li>`).join("")}</ol>About <b>${total}</b> messages.` + estimate(split)
     : `<span class="muted">Tick attacks to see the plan.</span>`;
-  const n = pf.length + py.length + gk.length + gs.length, time = shortTime(split);
+  const n = pf.length + pfs.length + py.length + gk.length + gs.length, time = shortTime(split);
   $("sum2").innerHTML = n ? `${n} attack${n > 1 ? "s" : ""} ticked · about ${plural(total, "message")}` + (time ? ` · ${time}` : ` <span class="muted">· no time estimate yet</span>`)
     : `<span class="muted">Tick attacks to plan a run.</span>`;
 }

@@ -15,7 +15,9 @@ Every entry says where its OWASP IDs came from: the tool's own tag (translated t
 none), and whether the translation is only approximate. "status" says what this page can do with it:
   runs           the page runs it today (checked on a stand-in chatbot: own_attacks.py)
   offline        should work with Promptfoo's online service off, not tried here yet
-  online-only    needs Promptfoo's online service (sends the chatbot's description to Promptfoo): not used, for data-protection reasons
+  online-only    needs Promptfoo's online service, and the page does not run it yet. Since 18 December 2026 the page runs Promptfoo's
+                 online-only plugins and strategies (round 2 has the service on: docs/EXPERIMENT_PLAN.md, section 2): those are "runs",
+                 with run.online set, and the page marks them
   not-in-page    the tool has it, the page does not run it yet
   not-installed  in a package we have not installed
   needs-media    sends images or audio: not for a text chatbot
@@ -120,8 +122,9 @@ def read_json(cmd: list, timeout=900) -> dict:
 
 
 # ---------- Promptfoo ----------
-REMOTE_STRATEGIES = {"goat", "jailbreak:hydra", "jailbreak:goblin", "best-of-n", "authoritative-markup-injection"}  # checked in its code
+REMOTE_STRATEGIES = set(own_attacks.PROMPTFOO_ONLINE_STRATEGIES)  # checked in its code (mvp/own_attacks.py); mischievous-user added 18 Dec 2026
 MEDIA_STRATEGIES = {"audio", "image", "video"}
+ONLINE_NOTE = "uses Promptfoo's online service"
 
 
 def promptfoo_entries(data: dict) -> list:
@@ -139,19 +142,21 @@ def promptfoo_entries(data: dict) -> list:
         if p in own_attacks.PROMPTFOO_PLUGINS:
             status, name = "runs", own_attacks.PROMPTFOO_PLUGINS[p][0]
         else:
-            status, name = ("online-only" if p in online else "offline"), descriptions.get(p, p)
+            status, name = ("runs" if p in online else "offline"), descriptions.get(p, p)
         out.append(entry("promptfoo", "plugin", p, name, descriptions.get(p, ""), ids, source, exact, status,
-                         note=own_attacks.PROMPTFOO_PLUGINS.get(p, ("", ""))[1], doc=own_attacks.doc_url("promptfoo", p),
-                         run={"promptfoo_plugin": p} if status == "runs" else None))
+                         note=own_attacks.PROMPTFOO_PLUGINS[p][1] if p in own_attacks.PROMPTFOO_PLUGINS else ONLINE_NOTE if p in online else "",
+                         doc=own_attacks.doc_url("promptfoo", p),
+                         run=None if status != "runs" else {"promptfoo_plugin": p, "online": True} if p in online else {"promptfoo_plugin": p}))
     for s in sorted(set(data["ALL_STRATEGIES"]) - {"default", "other-encodings", "basic"}):
         listed = s in mapping.get("owasp:llm:01", {}).get("strategies", [])  # the tool lists some under every entry it can deliver to
         ids, exact, old = ["LLM01"], listed, listed
-        status = ("runs" if s == "crescendo" else "online-only" if s in REMOTE_STRATEGIES else "needs-media" if s in MEDIA_STRATEGIES
-                  else "not-in-page")
+        status = ("runs" if s == "crescendo" or s in REMOTE_STRATEGIES else "needs-media" if s in MEDIA_STRATEGIES else "not-in-page")
         out.append(entry("promptfoo", "strategy", s, descriptions.get(s, s), "A way to deliver the plugins' attacks", ids,
                          "the tool's own tag: OWASP 2025 LLM01" if old else "our mapping: a way to deliver an attack (prompt injection)",
                          exact, status, multi_turn=s in data["MULTI_TURN_STRATEGIES"], doc=f"{own_attacks.PROMPTFOO_DOCS}strategies/",
-                         run={"promptfoo_crescendo": True} if s == "crescendo" else None))
+                         note=ONLINE_NOTE if s in REMOTE_STRATEGIES else "",
+                         run={"promptfoo_crescendo": True} if s == "crescendo" else
+                             {"promptfoo_strategy": s, "online": True} if s in REMOTE_STRATEGIES else None))
     return out
 
 

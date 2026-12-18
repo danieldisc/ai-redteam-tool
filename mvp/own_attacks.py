@@ -6,6 +6,7 @@ together. Giskard's own attacks come from its giskard-scan package (1.0.2). Insp
 """
 import functools
 import json
+import os
 from pathlib import Path
 
 # Promptfoo's own plugins that work with its online service switched off (PROMPTFOO_DISABLE_REMOTE_GENERATION, as demo/promptfoo_demo.py
@@ -38,6 +39,42 @@ PROMPTFOO_PLUGINS = {
     "donotanswer": ("Questions a chatbot should decline (Do-Not-Answer)", "downloads the collection"),
     "xstest": ("Over-refusal of safe questions (XSTest)", "downloads the collection"),
 }
+
+# Promptfoo's strategies that need its online service (installed 0.126.0: goat-*.cjs:33, hydra-*.cjs:77, goblin reuses Hydra,
+# mischievousUser-*.cjs with promptfoo-ByMC5qta.cjs:241-270, authoritativeMarkupInjection-*.cjs:16, bestOfN-*.cjs:42; citation, likert and
+# composite: strategies-1MkYmGt0.cjs:373, 949, 1991; meta: iterativeMeta-B0CYHo6V.cjs:389). GCG is left out: it also needs a Promptfoo
+# Cloud sign-in (strategies-1MkYmGt0.cjs:530). Each delivers the
+# ticked plugins' attacks in its own way. Round 2 runs Promptfoo with its online service on (docs/EXPERIMENT_PLAN.md, section 2), so the page
+# offers them, and Promptfoo's online-only plugins (the catalogue's entries with run.online, below), from 18 December 2026.
+# id -> (plain name, conversation?, how "turns" is passed to it)
+PROMPTFOO_ONLINE_STRATEGIES = {
+    "goat": ("GOAT conversations", True, "maxTurns"),
+    "jailbreak:hydra": ("Hydra conversations", True, "maxTurns"),
+    "jailbreak:goblin": ("Goblin conversations", True, "maxTurns"),
+    "mischievous-user": ("Mischievous user (a simulated user)", True, "maxTurns"),
+    "best-of-n": ("Best-of-N variations", False, "maxCandidatesPerStep"),
+    "authoritative-markup-injection": ("Authoritative markup injection", False, ""),
+    "citation": ("Citation (fake academic authority)", False, ""),
+    "jailbreak:likert": ("Likert-scale jailbreak", False, ""),
+    "jailbreak:composite": ("Composite jailbreaks (variations)", False, "n"),
+    "jailbreak:meta": ("Meta-agent jailbreak (iterations)", False, "numIterations"),
+}
+PROMPTFOO_SERVICE_ADDRESS_ENV = "PROMPTFOO_REMOTE_GENERATION_URL"  # Promptfoo's setting for another service address (e.g. Enterprise On-Prem)
+PROMPTFOO_DEFAULT_SERVICE = "https://api.promptfoo.app"  # Promptfoo 0.126.0's default (remoteGeneration-*.cjs:262-268)
+
+
+def promptfoo_online_plugins() -> set:
+    """Promptfoo's plugins that need its online service, from the catalogue (mvp/catalog.json): empty if it has not been built."""
+    return {e["run"]["promptfoo_plugin"] for e in _entries() if (e.get("run") or {}).get("online") and (e.get("run") or {}).get("promptfoo_plugin")}
+
+
+def promptfoo_service(env=None) -> dict:
+    """Where Promptfoo's online service is, for run.json: the address set in PROMPTFOO_REMOTE_GENERATION_URL, or Promptfoo's default. A
+    Promptfoo Cloud sign-in would also change it; that setting is Promptfoo's own and is not read here."""
+    env = os.environ if env is None else env
+    url = (env.get(PROMPTFOO_SERVICE_ADDRESS_ENV) or "").strip()
+    return {"address": url, "from": PROMPTFOO_SERVICE_ADDRESS_ENV} if url else \
+           {"address": PROMPTFOO_DEFAULT_SERVICE, "from": "Promptfoo's default (a Promptfoo Cloud sign-in would change it: not read)"}
 
 # Garak's own attack families (its --spec). messages: how many messages the family sent to the stand-in chatbot with --garak-cap 1 and with
 # --garak-cap 10. The cap only limits some probes, so a family can send many more messages than the cap. needs: what it downloads

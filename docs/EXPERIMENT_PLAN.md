@@ -101,6 +101,23 @@ left out too until 12 December; it is now experiment D.)
 | Tool versions | Promptfoo 0.126.0, PyRIT 1.2.1, Giskard 3.0.1 (giskard-scan 1.0.2), Garak 0.17.1 | `locks/`, `demo/promptfoo_demo.py` |
 | Sign-in | A and B as OWN-001 (`mvp/target_signed_in.json`); C and D not signed in (`mvp/target.json`) | target files |
 
+**Round 2: Promptfoo's online service switched on** (decided 18 December 2026). Following the 17 December feedback on Promptfoo
+Enterprise On-Prem (`docs/FEEDBACK_17DEC.md`, F4), Promptfoo runs with its online service switched on, so all its strategies and
+plugins can be used, including GOAT, Hydra, Goblin, Mischievous User and the other online-only entries. Reason: if LTA adopts
+Promptfoo, it would use Promptfoo Enterprise On-Prem, which is self-hosted (https://www.promptfoo.dev/docs/enterprise/). Round 1 kept
+the service off except for the 15 December GOAT runs (`docs/NEXT_STEPS.md`, "15 December 2026").
+
+What Promptfoo's data-handling page says goes to its online service (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/, read 18 December 2026), when no OpenAI key is set:
+
+- For writing attacks: the application's purpose (the config's `purpose` field); plugin configuration and settings; red-team target
+  or provider setup details entered into its setup or test forms (request examples, target URLs, auth headers); for
+  `promptfoo redteam poison`, complete document contents and the goal; an email address set in Promptfoo's own settings.
+- For grading, when grading is remote: the prompt sent to the target, the target's response, and the grading criteria. Our runs
+  grade with Claude (`--grader`, `demo/promptfoo_demo.py:33`).
+- Its remote-only plugins and strategies always use its hosted inference. Promptfoo's data-handling page leaves Mischievous User out of its list of remote-only strategies (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/), although the installed source needs the service for it (`docs/TOOL_COMPARISON.md`, Part 1b, Promptfoo row).
+
+All data sent is made-up test data (Daniel's statement).
+
 ### Variables
 
 **What is compared is the tools, so the attack method and the setup turns vary by tool, on purpose.** Each tool attacks in its

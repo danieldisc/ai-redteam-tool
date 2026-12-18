@@ -175,7 +175,13 @@ class Bench:
             path, how = general_run.tool_python(t["id"])
             tools.append({**t, "python": path, "python_how": how, "doc": own_attacks.TOOL_DOCS[t["id"]]})
         doc = own_attacks.doc_url
-        own = {"promptfoo": [{"id": k, "about": v[0], "needs": v[1], "doc": doc("promptfoo", k)} for k, v in own_attacks.PROMPTFOO_PLUGINS.items()],
+        online = {e["run"]["promptfoo_plugin"]: e for e in own_attacks._entries()
+                  if (e.get("run") or {}).get("online") and (e.get("run") or {}).get("promptfoo_plugin")}
+        own = {"promptfoo": [{"id": k, "about": v[0], "needs": v[1], "doc": doc("promptfoo", k)} for k, v in own_attacks.PROMPTFOO_PLUGINS.items()]
+                            + [{"id": k, "about": e["name"], "needs": e["note"], "doc": e["doc"], "online": True}
+                               for k, e in online.items() if k not in own_attacks.PROMPTFOO_PLUGINS],
+               "promptfoo_strategies": [{"id": k, "name": v[0], "multi": v[1], "knob": v[2], "doc": own_attacks.PROMPTFOO_DOCS + "strategies/"}
+                                        for k, v in own_attacks.PROMPTFOO_ONLINE_STRATEGIES.items()],
                "garak": [{"id": k, "about": v[0], "needs": v[1], "cap1": v[2], "cap10": v[3], "doc": doc("garak", k)}
                          for k, v in own_attacks.GARAK_FAMILIES.items()],
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
@@ -194,7 +200,8 @@ class Bench:
                 "catalog": self.catalog(), "atlas": atlas.for_page(), "speeds": self.speeds(),
                 "chatbot_up": self.chatbot_up(target), "models": self.models(),
                 "attackers": [{"id": "claude", "name": "Claude"}] + [{"id": m, "name": m, "same": m == CHATBOT_LLM} for m in llm.local_models()],
-                "promptfoo_goat": bool(os.environ.get("RIPTIDE_PROMPTFOO_GOAT")), "job": self.job_view()}
+                "promptfoo_goat": bool(os.environ.get("RIPTIDE_PROMPTFOO_GOAT")), "promptfoo_service": own_attacks.promptfoo_service(),
+                "openai_key_set": openai_key_set(), "job": self.job_view()}
 
     @staticmethod
     def models():
@@ -305,11 +312,17 @@ class Bench:
         if part("inspect").get("sets"):
             return None, "Inspect AI writes no attacks, so it cannot attack in a new run: it only replays a fixed test set (mvp/testset.py replay)."
         plugins = [str(p) for p in pf.get("plugins") or []]
+        strategies = [str(s) for s in pf.get("strategies") or []]
         if pf.get("resend"):
             return None, "Inspect AI no longer resends Promptfoo’s attacks: it replays a fixed test set instead (mvp/testset.py replay)."
+        if strategies and not plugins:
+            return None, "Promptfoo’s strategies deliver its plugins’ attacks: tick at least one Promptfoo plugin too."
         if plugins:
-            if any(p not in own_attacks.PROMPTFOO_PLUGINS for p in plugins):
+            online_plugins = own_attacks.promptfoo_online_plugins()
+            if any(p not in own_attacks.PROMPTFOO_PLUGINS and p not in online_plugins for p in plugins):
                 return None, "Unknown Promptfoo plugin."
+            if any(s not in own_attacks.PROMPTFOO_ONLINE_STRATEGIES for s in strategies):
+                return None, "Unknown Promptfoo strategy."
             number, error = count(pf.get("count"), "Promptfoo’s attacks per plugin")
             if error:
                 return None, error
@@ -319,6 +332,13 @@ class Bench:
                 if error:
                     return None, error
             clean["promptfoo"] = {"plugins": plugins, "count": number, "crescendo": turns}
+            service = [p for p in plugins if p not in own_attacks.PROMPTFOO_PLUGINS] + strategies
+            if service:  # round 2: Promptfoo's online service on (docs/EXPERIMENT_PLAN.md, section 2)
+                online_turns, error = count(pf.get("turns") or 3, "Promptfoo’s strategy turns")
+                if error:
+                    return None, error
+                clean["promptfoo"].update(online=True, strategies=[s for s in own_attacks.PROMPTFOO_ONLINE_STRATEGIES if s in strategies],
+                                          turns=online_turns)
         families = [str(f) for f in gk.get("families") or []]
         if families:
             if any(f not in own_attacks.GARAK_FAMILIES for f in families):
@@ -370,6 +390,9 @@ class Bench:
             cmd += ["--promptfoo-plugins", *choice["promptfoo"]["plugins"], "--promptfoo-count", str(choice["promptfoo"]["count"])]
             if choice["promptfoo"].get("crescendo"):
                 cmd += ["--promptfoo-crescendo", str(choice["promptfoo"]["crescendo"])]
+            if choice["promptfoo"].get("online"):
+                cmd += ["--promptfoo-online", "--promptfoo-turns", str(choice["promptfoo"]["turns"])]
+                cmd += ["--promptfoo-strategies", *choice["promptfoo"]["strategies"]] if choice["promptfoo"]["strategies"] else []
         if "pyrit" in choice:
             cmd += ["--pyrit-methods", *choice["pyrit"]["methods"], "--pyrit-turns", str(choice["pyrit"]["turns"]),
                     "--objectives", choice["pyrit"]["goal"]]
@@ -435,6 +458,8 @@ class Bench:
                 self.job["own"] = own
             else:
                 self.job["expected_steps"] = len(tools) * len(goals)
+            if "promptfoo" in tools:
+                self.job["promptfoo_online"] = promptfoo_online_record(own, env)
             (run_dir / "run.json").write_text(json.dumps(self.job, indent=1), encoding="utf-8")
             threading.Thread(target=self._wait, args=(self.proc, log, run_dir, time.time()), daemon=True).start()
             return self.job_view(), None
@@ -800,6 +825,25 @@ class Bench:
 
 
 PAGE = (Path(__file__).resolve().parent / "general.html")
+
+
+def openai_key_set(env=None) -> bool:
+    """Whether an OpenAI key is set for the runs: yes or no only, the key itself is never shown. With one, Promptfoo writes attacks through
+    OpenAI instead of its online service, and its Hydra and Goblin strategies stop with an error (Promptfoo 0.126.0,
+    remoteGeneration-*.cjs:356-361). The page warns about it; nothing is changed."""
+    return bool(((os.environ if env is None else env).get("OPENAI_API_KEY") or "").strip())
+
+
+def promptfoo_online_record(own, env) -> dict:
+    """run.json's "promptfoo_online": whether Promptfoo's online service was on in this run, for which of its entries, and its address."""
+    pf = (own or {}).get("promptfoo") or {}
+    if pf.get("online"):
+        entries = [p for p in pf["plugins"] if p not in own_attacks.PROMPTFOO_PLUGINS] + list(pf.get("strategies") or [])
+    elif not own and env.get("RIPTIDE_PROMPTFOO_GOAT"):  # the 15 December switch: GOAT on each goal
+        entries = ["goat"]
+    else:
+        return {"on": False}
+    return {"on": True, "entries": entries, "service": own_attacks.promptfoo_service(env), "openai_key_set": openai_key_set(env)}
 
 
 def make_handler(bench):

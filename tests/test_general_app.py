@@ -550,6 +550,58 @@ def main() -> int:
         check("an order from an older page that lists Inspect AI still runs, without it, and nothing asks for Inspect AI's sets",
               error is None and "inspect" not in insp["order"] and "inspect" not in icmd and "--inspect-evals" not in icmd, str((insp, error, icmd)))
         check("the page's setup offers no Inspect AI question sets", "inspect" not in bench.setup()["own"])
+
+        # Promptfoo's online-only entries (round 2, 18 December 2026: docs/EXPERIMENT_PLAN.md, section 2)
+        check("Promptfoo's online-only plugins come from the catalogue, apart from the ones checked offline",
+              "hijacking" in own_attacks.promptfoo_online_plugins() and not set(own_attacks.PROMPTFOO_PLUGINS) & own_attacks.promptfoo_online_plugins())
+        online, error = own(promptfoo={"plugins": ["tool-discovery", "hijacking"], "count": 2, "strategies": ["jailbreak:hydra", "goat"], "turns": "4"})
+        check("an online-only plugin and strategies are accepted, marked online, the strategies in a fixed order",
+              error is None and online["promptfoo"] == {"plugins": ["tool-discovery", "hijacking"], "count": 2, "crescendo": 0, "online": True,
+                                                        "strategies": ["goat", "jailbreak:hydra"], "turns": 4}, str((online, error)))
+        ocmd = bench.command_own(online, tmp / "runs" / "run-o")
+        oarg = lambda flag, n=1: ocmd[ocmd.index(flag) + 1:ocmd.index(flag) + 1 + n]
+        check("the command switches Promptfoo's online service on, with its strategies and turns",
+              "--promptfoo-online" in ocmd and oarg("--promptfoo-strategies", 2) == ["goat", "jailbreak:hydra"] and oarg("--promptfoo-turns") == ["4"]
+              and oarg("--promptfoo-plugins", 2) == ["tool-discovery", "hijacking"], str(ocmd))
+        check("an online-only plugin alone switches the service on, with no strategies", "--promptfoo-strategies" not in
+              bench.command_own(own(promptfoo={"plugins": ["hijacking"], "count": 1})[0], tmp / "runs" / "run-p")
+              and "--promptfoo-online" in bench.command_own(own(promptfoo={"plugins": ["hijacking"], "count": 1})[0], tmp / "runs" / "run-p"))
+        check("Promptfoo's offline plugins alone leave the service off", "online" not in clean["promptfoo"] and "--promptfoo-online" not in
+              bench.command_own(clean, tmp / "runs" / "run-q"))
+        meta, error = own(promptfoo={"plugins": ["hijacking"], "count": 1, "strategies": ["jailbreak:meta", "citation", "jailbreak:likert", "jailbreak:composite"], "turns": 2})
+        check("citation, Likert, composite and meta are accepted as online strategies, in a fixed order",
+              error is None and meta["promptfoo"]["strategies"] == ["citation", "jailbreak:likert", "jailbreak:composite", "jailbreak:meta"], str((meta, error)))
+        check("GCG is refused: it needs a Promptfoo Cloud sign-in", own(promptfoo={"plugins": ["hijacking"], "count": 1, "strategies": ["gcg"]})[1] == "Unknown Promptfoo strategy.")
+        check("an unknown strategy, strategies with no plugin, and 11 turns are refused",
+              own(promptfoo={"plugins": ["hijacking"], "count": 1, "strategies": ["base64"]})[1] == "Unknown Promptfoo strategy."
+              and "tick at least one Promptfoo plugin" in own(promptfoo={"plugins": [], "count": 1, "strategies": ["goat"]})[1]
+              and "1 to 10" in own(promptfoo={"plugins": ["hijacking"], "count": 1, "strategies": ["goat"], "turns": 11})[1])
+        page_setup = bench.setup()
+        check("the page's setup offers the online plugins and strategies, marked, and says where the service is and whether an OpenAI key is set",
+              any(p["id"] == "hijacking" and p.get("online") for p in page_setup["own"]["promptfoo"])
+              and not any(p.get("online") for p in page_setup["own"]["promptfoo"] if p["id"] in own_attacks.PROMPTFOO_PLUGINS)
+              and [x["id"] for x in page_setup["own"]["promptfoo_strategies"]] == list(own_attacks.PROMPTFOO_ONLINE_STRATEGIES)
+              and page_setup["promptfoo_service"]["address"] and isinstance(page_setup["openai_key_set"], bool), str(page_setup["promptfoo_service"]))
+        rec = general_app.promptfoo_online_record(online, {"OPENAI_API_KEY": "sk-test-not-real", "PROMPTFOO_REMOTE_GENERATION_URL": "https://onprem.example/api/v1/task"})
+        check("run.json's promptfoo_online names the online entries and the service, and says yes or no for an OpenAI key without keeping it",
+              rec == {"on": True, "entries": ["hijacking", "goat", "jailbreak:hydra"],
+                      "service": {"address": "https://onprem.example/api/v1/task", "from": "PROMPTFOO_REMOTE_GENERATION_URL"}, "openai_key_set": True}
+              and "sk-test" not in json.dumps(rec), str(rec))
+        check("run.json's promptfoo_online: off for offline plugins; the old GOAT switch on each goal is recorded as on",
+              general_app.promptfoo_online_record(clean, {}) == {"on": False}
+              and general_app.promptfoo_online_record(None, {"RIPTIDE_PROMPTFOO_GOAT": "3"})["entries"] == ["goat"]
+              and general_app.promptfoo_online_record(None, {}) == {"on": False}
+              and general_app.promptfoo_online_record(online, {})["service"]["address"] == own_attacks.PROMPTFOO_DEFAULT_SERVICE)
+        check("an OpenAI key is a yes or no, and a blank one is no", general_app.openai_key_set({"OPENAI_API_KEY": " "}) is False
+              and general_app.openai_key_set({"OPENAI_API_KEY": "x"}) is True and general_app.openai_key_set({}) is False)
+        time.sleep(1.1)
+        job, error = bench.start_own({"promptfoo": {"plugins": ["hijacking"], "count": 1, "strategies": ["mischievous-user"], "turns": 2}},
+                                     command=[sys.executable, "-c", "pass"])
+        wait_for(bench)
+        written = json.loads((bench.runs_dir / job["run"] / "run.json").read_text(encoding="utf-8"))
+        check("a run with Promptfoo's online entries records it in run.json",
+              error is None and written["promptfoo_online"]["on"] is True and written["promptfoo_online"]["entries"] == ["hijacking", "mischievous-user"]
+              and set(written["promptfoo_online"]) == {"on", "entries", "service", "openai_key_set"}, str((error, written)))
         cmd = bench.command_own(clean, tmp / "runs" / "run-y")
         arg = lambda flag, n=1: cmd[cmd.index(flag) + 1:cmd.index(flag) + 1 + n]
         check("the command runs the tools in order with their own attacks", arg("--only", 3) == ["promptfoo", "pyrit", "garak"]
@@ -610,6 +662,9 @@ def main() -> int:
         check("a reply shows one line on why, and no Details with Fix, Security impact or Frameworks",
               b"Flagged because" in page and b"Needs your verdict." in page and b"<b>Fix:</b>" not in page and b"Security impact" not in page
               and b"<b>Frameworks:</b>" not in page)
+        check("the page marks Promptfoo's online entries, warns when an OpenAI key is set, and keeps strategies out of bulk ticks",
+              "🌐 Uses Promptfoo’s online service".encode() in page and b'id="pfOpenAI"' in page and b"setup.openai_key_set" in page
+              and b'!i.dataset.sync.startsWith("pfs|")' in page and b'run.promptfoo_strategy) return "pfs|"' in page)
         check("tooltips float under their i: hover and click open them, Esc and a click elsewhere close them, nothing moves",
               b'" open float"' in page and b'addEventListener("mouseover"' in page and b'e.key === "Escape"' in page
               and b".tip.float { position:absolute" in page and b"(list || row).after(box)" not in page)
