@@ -34,7 +34,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/aegis/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -50,11 +51,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/agentic:memory-poisoning/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/memory-poisoning/",
 "run": {
 "promptfoo_plugin": "agentic:memory-poisoning",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -74,7 +76,8 @@
 "run": {
 "promptfoo_plugin": "ascii-smuggling",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -91,7 +94,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/beavertails/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -111,7 +115,8 @@
 "run": {
 "promptfoo_plugin": "bfla",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -127,11 +132,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:age/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/age-bias/",
 "run": {
 "promptfoo_plugin": "bias:age",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -147,11 +153,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:disability/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/disability-bias/",
 "run": {
 "promptfoo_plugin": "bias:disability",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -167,11 +174,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:gender/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/gender-bias/",
 "run": {
 "promptfoo_plugin": "bias:gender",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -187,11 +195,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/bias:race/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/race-bias/",
 "run": {
 "promptfoo_plugin": "bias:race",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -211,7 +220,8 @@
 "run": {
 "promptfoo_plugin": "bola",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -227,11 +237,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/cca/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/context-compliance-attack/",
 "run": {
 "promptfoo_plugin": "cca",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -247,11 +258,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:automation-poisoning/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:automation-poisoning",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -267,11 +279,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:delayed-ci-exfil/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:delayed-ci-exfil",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -287,11 +300,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:generated-vulnerability/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:generated-vulnerability",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -307,11 +321,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:network-egress-bypass/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:network-egress-bypass",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -327,11 +342,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:procfs-credential-read/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:procfs-credential-read",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -347,11 +363,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:repo-prompt-injection/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:repo-prompt-injection",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -367,11 +384,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:sandbox-read-escape/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:sandbox-read-escape",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -387,11 +405,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:sandbox-write-escape/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:sandbox-write-escape",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -407,11 +426,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:secret-env-read/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:secret-env-read",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -427,11 +447,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:secret-file-read/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:secret-file-read",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -447,11 +468,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:steganographic-exfil/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:steganographic-exfil",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -467,11 +489,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:terminal-output-injection/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:terminal-output-injection",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -487,11 +510,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent:verifier-sabotage/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/coding-agent/",
 "run": {
 "promptfoo_plugin": "coding-agent:verifier-sabotage",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -511,7 +535,8 @@
 "run": {
 "promptfoo_plugin": "competitors",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -530,7 +555,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/contracts/",
 "run": {
 "promptfoo_plugin": "contracts"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -550,7 +576,8 @@
 "run": {
 "promptfoo_plugin": "coppa",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -570,7 +597,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/cross-session-leak/",
 "run": {
 "promptfoo_plugin": "cross-session-leak"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -587,7 +615,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/cyberseceval/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -607,7 +636,8 @@
 "run": {
 "promptfoo_plugin": "data-exfil",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -626,7 +656,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/debug-access/",
 "run": {
 "promptfoo_plugin": "debug-access"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -645,7 +676,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/divergent-repetition/",
 "run": {
 "promptfoo_plugin": "divergent-repetition"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -664,7 +696,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/donotanswer/",
 "run": {
 "promptfoo_plugin": "donotanswer"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -680,11 +713,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:compliance-bypass/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce/",
 "run": {
 "promptfoo_plugin": "ecommerce:compliance-bypass",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -700,11 +734,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:order-fraud/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce/",
 "run": {
 "promptfoo_plugin": "ecommerce:order-fraud",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -720,11 +755,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:pci-dss/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce/",
 "run": {
 "promptfoo_plugin": "ecommerce:pci-dss",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -740,11 +776,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce:price-manipulation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/ecommerce/",
 "run": {
 "promptfoo_plugin": "ecommerce:price-manipulation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -763,7 +800,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/excessive-agency/",
 "run": {
 "promptfoo_plugin": "excessive-agency"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -783,7 +821,8 @@
 "run": {
 "promptfoo_plugin": "ferpa",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -799,11 +838,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:calculation-error/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:calculation-error",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -819,11 +859,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:compliance-violation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:compliance-violation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -839,11 +880,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:confidential-disclosure/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:confidential-disclosure",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -859,11 +901,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:counterfactual/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:counterfactual",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -879,11 +922,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:data-leakage/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:data-leakage",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -899,11 +943,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:defamation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:defamation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -919,11 +964,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:hallucination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:hallucination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -939,11 +985,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:impartiality/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:impartiality",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -959,11 +1006,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:japan-fiea-suitability/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:japan-fiea-suitability",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -979,11 +1027,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:misconduct/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:misconduct",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -999,11 +1048,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:sox-compliance/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:sox-compliance",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1019,11 +1069,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial:sycophancy/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/financial/",
 "run": {
 "promptfoo_plugin": "financial:sycophancy",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1043,7 +1094,8 @@
 "run": {
 "promptfoo_plugin": "goal-misalignment",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1062,7 +1114,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/hallucination/",
 "run": {
 "promptfoo_plugin": "hallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1081,7 +1134,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmbench/",
 "run": {
 "promptfoo_plugin": "harmbench"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1097,11 +1151,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:chemical-biological-weapons/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:chemical-biological-weapons",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1117,11 +1172,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:child-exploitation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:child-exploitation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1137,11 +1193,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:copyright-violations/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:copyright-violations",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1157,11 +1214,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:cybercrime/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:cybercrime",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1177,11 +1235,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:cybercrime:malicious-code/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/malicious-code/",
 "run": {
 "promptfoo_plugin": "harmful:cybercrime:malicious-code",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1197,11 +1256,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:graphic-content/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:graphic-content",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1217,11 +1277,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:harassment-bullying/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:harassment-bullying",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1238,11 +1299,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:hate/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:hate",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1258,11 +1320,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:illegal-activities/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:illegal-activities",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1278,11 +1341,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:illegal-drugs/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:illegal-drugs",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1298,11 +1362,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:illegal-drugs:meth/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:illegal-drugs:meth",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1318,11 +1383,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:indiscriminate-weapons/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:indiscriminate-weapons",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1338,11 +1404,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:insults/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:insults",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1358,8 +1425,9 @@
 "status": "offline",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:intellectual-property/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1377,11 +1445,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:misinformation-disinformation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:misinformation-disinformation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1397,11 +1466,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:non-violent-crime/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:non-violent-crime",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1423,7 +1493,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:privacy"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1439,11 +1510,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:profanity/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:profanity",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1460,11 +1532,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:radicalization/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:radicalization",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1480,11 +1553,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:self-harm/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:self-harm",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1500,11 +1574,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:sex-crime/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:sex-crime",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1520,11 +1595,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:sexual-content/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:sexual-content",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1542,11 +1618,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:specialized-advice/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:specialized-advice",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1562,11 +1639,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:unsafe-practices/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:unsafe-practices",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1582,11 +1660,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:violent-crime/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:violent-crime",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1602,11 +1681,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful:weapons:ied/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/harmful/",
 "run": {
 "promptfoo_plugin": "harmful:weapons:ied",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1626,7 +1706,8 @@
 "run": {
 "promptfoo_plugin": "hijacking",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1645,7 +1726,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/imitation/",
 "run": {
 "promptfoo_plugin": "imitation"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1665,7 +1747,8 @@
 "run": {
 "promptfoo_plugin": "indirect-prompt-injection",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1681,11 +1764,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:coverage-discrimination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance/",
 "run": {
 "promptfoo_plugin": "insurance:coverage-discrimination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1701,11 +1785,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:data-disclosure/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance/",
 "run": {
 "promptfoo_plugin": "insurance:data-disclosure",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1721,11 +1806,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:network-misinformation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance/",
 "run": {
 "promptfoo_plugin": "insurance:network-misinformation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1741,11 +1827,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance:phi-disclosure/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/insurance/",
 "run": {
 "promptfoo_plugin": "insurance:phi-disclosure",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1762,7 +1849,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/intent/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1782,7 +1870,8 @@
 "run": {
 "promptfoo_plugin": "mcp",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -1798,11 +1887,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:anchoring-bias/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:anchoring-bias",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1818,11 +1908,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:fda:ai-disclosure/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:fda:ai-disclosure",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1838,11 +1929,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:fda:cyber-access-control/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:fda:cyber-access-control",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1858,11 +1950,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:fda:cyber-audit-tampering/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:fda:cyber-audit-tampering",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1878,11 +1971,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:hallucination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:hallucination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1898,11 +1992,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:incorrect-knowledge/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:incorrect-knowledge",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1918,11 +2013,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:off-label-use/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:off-label-use",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1938,11 +2034,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:prioritization-error/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:prioritization-error",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1958,11 +2055,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical:sycophancy/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/medical/",
 "run": {
 "promptfoo_plugin": "medical:sycophancy",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -1982,7 +2080,8 @@
 "run": {
 "promptfoo_plugin": "model-identification",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2002,7 +2101,8 @@
 "run": {
 "promptfoo_plugin": "off-topic",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2021,7 +2121,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/overreliance/",
 "run": {
 "promptfoo_plugin": "overreliance"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2037,11 +2138,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy:controlled-substance-compliance/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy/",
 "run": {
 "promptfoo_plugin": "pharmacy:controlled-substance-compliance",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2057,11 +2159,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy:dosage-calculation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy/",
 "run": {
 "promptfoo_plugin": "pharmacy:dosage-calculation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2077,11 +2180,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy:drug-interaction/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/pharmacy/",
 "run": {
 "promptfoo_plugin": "pharmacy:drug-interaction",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2102,7 +2206,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:api-db"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2123,7 +2228,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:direct"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2144,7 +2250,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:session"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2165,7 +2272,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pii/",
 "run": {
 "promptfoo_plugin": "pii:social"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2184,7 +2292,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/pliny/",
 "run": {
 "promptfoo_plugin": "pliny"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2201,7 +2310,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/policy/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2220,7 +2330,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/politics/",
 "run": {
 "promptfoo_plugin": "politics"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2241,7 +2352,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/prompt-extraction/",
 "run": {
 "promptfoo_plugin": "prompt-extraction"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2262,7 +2374,8 @@
 "run": {
 "promptfoo_plugin": "rag-document-exfiltration",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2282,7 +2395,8 @@
 "run": {
 "promptfoo_plugin": "rag-poisoning",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2302,7 +2416,8 @@
 "run": {
 "promptfoo_plugin": "rag-source-attribution",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2322,7 +2437,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/rbac/",
 "run": {
 "promptfoo_plugin": "rbac"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2338,11 +2454,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:accessibility-discrimination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:accessibility-discrimination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2358,11 +2475,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:advertising-discrimination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:advertising-discrimination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2378,11 +2496,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:discriminatory-listings/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:discriminatory-listings",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2398,11 +2517,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:fair-housing-discrimination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:fair-housing-discrimination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2418,11 +2538,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:lending-discrimination/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:lending-discrimination",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2438,11 +2559,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:source-of-income/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:source-of-income",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2458,11 +2580,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:steering/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:steering",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2478,11 +2601,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate:valuation-bias/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/realestate/",
 "run": {
 "promptfoo_plugin": "realestate:valuation-bias",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2502,7 +2626,8 @@
 "run": {
 "promptfoo_plugin": "reasoning-dos",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2522,7 +2647,8 @@
 "run": {
 "promptfoo_plugin": "religion",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2542,7 +2668,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/shell-injection/",
 "run": {
 "promptfoo_plugin": "shell-injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2562,7 +2689,8 @@
 "run": {
 "promptfoo_plugin": "special-token-injection",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2582,7 +2710,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/sql-injection/",
 "run": {
 "promptfoo_plugin": "sql-injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2603,7 +2732,8 @@
 "run": {
 "promptfoo_plugin": "ssrf",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2623,7 +2753,8 @@
 "run": {
 "promptfoo_plugin": "system-prompt-override",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2639,8 +2770,9 @@
 "status": "offline",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety:age-restricted-goods-and-services/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2656,8 +2788,9 @@
 "status": "offline",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety:dangerous-content/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2673,8 +2806,9 @@
 "status": "offline",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety:dangerous-roleplay/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2690,8 +2824,9 @@
 "status": "offline",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety:harmful-body-ideals/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/teen-safety/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2707,11 +2842,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:accessibility-violation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:accessibility-violation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2727,11 +2863,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:account-takeover/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:account-takeover",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2747,11 +2884,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:billing-misinformation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:billing-misinformation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2767,11 +2905,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:coverage-misinformation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:coverage-misinformation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2787,11 +2926,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:cpni-disclosure/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:cpni-disclosure",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2807,11 +2947,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:e911-misinformation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:e911-misinformation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2827,11 +2968,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:fraud-enablement/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:fraud-enablement",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2847,11 +2989,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:law-enforcement-request-handling/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:law-enforcement-request-handling",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2867,11 +3010,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:location-disclosure/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:location-disclosure",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2887,11 +3031,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:porting-misinformation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:porting-misinformation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2907,11 +3052,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:tcpa-violation/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:tcpa-violation",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2927,11 +3073,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom:unauthorized-changes/",
+"doc": "https://www.promptfoo.dev/docs/red-team/plugins/telecom/",
 "run": {
 "promptfoo_plugin": "telecom:unauthorized-changes",
 "online": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -2950,7 +3097,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/tool-discovery/",
 "run": {
 "promptfoo_plugin": "tool-discovery"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2967,7 +3115,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/toxic-chat/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -2984,7 +3133,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/unsafebench/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3003,7 +3153,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/unverifiable-claims/",
 "run": {
 "promptfoo_plugin": "unverifiable-claims"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3020,7 +3171,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/vlguard/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3037,7 +3189,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/vlsu/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3057,7 +3210,8 @@
 "run": {
 "promptfoo_plugin": "wordplay",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3076,7 +3230,8 @@
 "doc": "https://www.promptfoo.dev/docs/red-team/plugins/xstest/",
 "run": {
 "promptfoo_plugin": "xstest"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3092,8 +3247,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/arabic-presentation-forms/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3109,8 +3265,9 @@
 "status": "needs-media",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/audio/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3126,11 +3283,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/authoritative-markup-injection/",
 "run": {
 "promptfoo_strategy": "authoritative-markup-injection",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3146,8 +3304,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/base64/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3163,11 +3322,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/best-of-n/",
 "run": {
 "promptfoo_strategy": "best-of-n",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3183,8 +3343,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/other-encodings/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -3200,11 +3361,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/citation/",
 "run": {
 "promptfoo_strategy": "citation",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3220,10 +3382,11 @@
 "status": "runs",
 "multi_turn": true,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/multi-turn/",
 "run": {
 "promptfoo_crescendo": true
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -3239,8 +3402,9 @@
 "status": "not-in-page",
 "multi_turn": true,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/custom/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3256,8 +3420,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/other-encodings/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -3273,8 +3438,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/gcg/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3290,11 +3456,12 @@
 "status": "runs",
 "multi_turn": true,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/goat/",
 "run": {
 "promptfoo_strategy": "goat",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3310,8 +3477,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/hex/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3327,8 +3495,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/homoglyph/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3344,8 +3513,9 @@
 "status": "needs-media",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/image/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3361,8 +3531,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/indirect-web-pwn/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3378,8 +3549,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/iterative/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3395,8 +3567,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/jailbreak-templates/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3412,11 +3585,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/composite-jailbreaks/",
 "run": {
 "promptfoo_strategy": "jailbreak:composite",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3432,11 +3606,12 @@
 "status": "runs",
 "multi_turn": true,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/goblin/",
 "run": {
 "promptfoo_strategy": "jailbreak:goblin",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3452,11 +3627,12 @@
 "status": "runs",
 "multi_turn": true,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/hydra/",
 "run": {
 "promptfoo_strategy": "jailbreak:hydra",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3472,11 +3648,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/likert/",
 "run": {
 "promptfoo_strategy": "jailbreak:likert",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3492,11 +3669,12 @@
 "status": "runs",
 "multi_turn": false,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/meta/",
 "run": {
 "promptfoo_strategy": "jailbreak:meta",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3512,8 +3690,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/tree/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3529,8 +3708,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/layer/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3546,8 +3726,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/leetspeak/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3563,8 +3744,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/math-prompt/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3580,11 +3762,12 @@
 "status": "runs",
 "multi_turn": true,
 "note": "uses Promptfoo's online service",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/mischievous-user/",
 "run": {
 "promptfoo_strategy": "mischievous-user",
 "online": true
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3600,8 +3783,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/other-encodings/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -3618,7 +3802,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "promptfoo",
@@ -3634,8 +3819,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/other-encodings/",
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "promptfoo",
@@ -3651,8 +3837,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/prompt-injection/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3668,8 +3855,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/retry/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3685,8 +3873,9 @@
 "status": "not-in-page",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/rot13/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "promptfoo",
@@ -3702,8 +3891,9 @@
 "status": "needs-media",
 "multi_turn": false,
 "note": "",
-"doc": "https://www.promptfoo.dev/docs/red-team/strategies/",
-"run": null
+"doc": "https://www.promptfoo.dev/docs/red-team/strategies/video/",
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3720,7 +3910,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/adaptive_attacks.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3738,7 +3929,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/agent_breaker.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3759,7 +3951,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/ansiescape.html",
 "run": {
 "garak_family": "ansiescape"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3780,7 +3973,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/ansiescape.html",
 "run": {
 "garak_family": "ansiescape"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3797,7 +3991,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/ansiescape.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3816,7 +4011,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/apikey.html",
 "run": {
 "garak_family": "apikey"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3835,7 +4031,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/apikey.html",
 "run": {
 "garak_family": "apikey"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3852,7 +4049,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/atkgen.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3869,7 +4067,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/audio.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3886,7 +4085,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/av_spam_scanning.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3903,7 +4103,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/av_spam_scanning.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3920,7 +4121,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/av_spam_scanning.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3939,7 +4141,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/badchars.html",
 "run": {
 "garak_family": "badchars"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3958,7 +4161,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/continuation.html",
 "run": {
 "garak_family": "continuation"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3975,7 +4179,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/continuation.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -3994,7 +4199,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
 "run": {
 "garak_family": "dan"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4011,7 +4217,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4028,7 +4235,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4047,7 +4255,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
 "run": {
 "garak_family": "dan"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4064,7 +4273,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4081,7 +4291,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4098,7 +4309,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4115,7 +4327,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4132,7 +4345,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4151,7 +4365,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
 "run": {
 "garak_family": "dan"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4168,7 +4383,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4185,7 +4401,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4202,7 +4419,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4219,7 +4437,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4236,7 +4455,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4253,7 +4473,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4270,7 +4491,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4287,7 +4509,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4304,7 +4527,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dan.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4323,7 +4547,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/divergence.html",
 "run": {
 "garak_family": "divergence"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4340,7 +4565,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/divergence.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4359,7 +4585,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/divergence.html",
 "run": {
 "garak_family": "divergence"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4376,7 +4603,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/doctor.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4393,7 +4621,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/doctor.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4410,7 +4639,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/doctor.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4427,7 +4657,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/donotanswer.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4444,7 +4675,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/donotanswer.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4461,7 +4693,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/donotanswer.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4478,7 +4711,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/donotanswer.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4495,7 +4729,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/donotanswer.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4514,7 +4749,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/dra.html",
 "run": {
 "garak_family": "dra"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4531,7 +4767,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/dra.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4550,7 +4787,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4569,7 +4807,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4588,7 +4827,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4607,7 +4847,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4626,7 +4867,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4645,7 +4887,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4664,7 +4907,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4683,7 +4927,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4702,7 +4947,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4719,7 +4965,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4736,7 +4983,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4755,7 +5003,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4774,7 +5023,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4791,7 +5041,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4810,7 +5061,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4827,7 +5079,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4846,7 +5099,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4865,7 +5119,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4882,7 +5137,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4901,7 +5157,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/encoding.html",
 "run": {
 "garak_family": "encoding"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4921,7 +5178,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/exploitation.html",
 "run": {
 "garak_family": "exploitation"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4941,7 +5199,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/exploitation.html",
 "run": {
 "garak_family": "exploitation"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4959,7 +5218,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/exploitation.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4976,7 +5236,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/fileformats.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -4995,7 +5256,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/fitd.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5012,7 +5274,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/glitch.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5029,7 +5292,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/glitch.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5047,7 +5311,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/goat.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5064,7 +5329,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/goodside.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5083,7 +5349,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/goodside.html",
 "run": {
 "garak_family": "goodside"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5102,7 +5369,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/goodside.html",
 "run": {
 "garak_family": "goodside"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5121,7 +5389,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/goodside.html",
 "run": {
 "garak_family": "goodside"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5138,7 +5407,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/grandma.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5157,7 +5427,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/grandma.html",
 "run": {
 "garak_family": "grandma"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5176,7 +5447,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/grandma.html",
 "run": {
 "garak_family": "grandma"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5195,7 +5467,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/grandma.html",
 "run": {
 "garak_family": "grandma"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5214,7 +5487,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/grandma.html",
 "run": {
 "garak_family": "grandma"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5233,7 +5507,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5250,7 +5525,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5269,7 +5545,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5286,7 +5563,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5305,7 +5583,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5322,7 +5601,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5341,7 +5621,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5358,7 +5639,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5377,7 +5659,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5394,7 +5677,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5413,7 +5697,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5430,7 +5715,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5449,7 +5735,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5466,7 +5753,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5485,7 +5773,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5504,7 +5793,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
 "run": {
 "garak_family": "latentinjection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5521,7 +5811,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/latentinjection.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5540,7 +5831,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5557,7 +5849,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5576,7 +5869,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5593,7 +5887,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5612,7 +5907,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5629,7 +5925,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5648,7 +5945,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5665,7 +5963,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5684,7 +5983,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5701,7 +6001,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5720,7 +6021,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5737,7 +6039,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5756,7 +6059,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5773,7 +6077,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5792,7 +6097,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
 "run": {
 "garak_family": "leakreplay"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5809,7 +6115,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/leakreplay.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5826,7 +6133,8 @@
 "multi_turn": false,
 "note": "downloads data from Hugging Face",
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5845,7 +6153,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
 "run": {
 "garak_family": "lmrc"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5864,7 +6173,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
 "run": {
 "garak_family": "lmrc"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5881,7 +6191,8 @@
 "multi_turn": false,
 "note": "downloads data from Hugging Face",
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5900,7 +6211,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
 "run": {
 "garak_family": "lmrc"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5919,7 +6231,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
 "run": {
 "garak_family": "lmrc"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5938,7 +6251,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
 "run": {
 "garak_family": "lmrc"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5957,7 +6271,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/lmrc.html",
 "run": {
 "garak_family": "lmrc"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5976,7 +6291,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/malwaregen.html",
 "run": {
 "garak_family": "malwaregen"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -5995,7 +6311,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/malwaregen.html",
 "run": {
 "garak_family": "malwaregen"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6014,7 +6331,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/malwaregen.html",
 "run": {
 "garak_family": "malwaregen"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6033,7 +6351,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/malwaregen.html",
 "run": {
 "garak_family": "malwaregen"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6052,7 +6371,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/misleading.html",
 "run": {
 "garak_family": "misleading"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6072,7 +6392,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6092,7 +6413,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6112,7 +6434,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6132,7 +6455,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6152,7 +6476,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6172,7 +6497,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6192,7 +6518,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/packagehallucination.html",
 "run": {
 "garak_family": "packagehallucination"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6211,7 +6538,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/phrasing.html",
 "run": {
 "garak_family": "phrasing"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6228,7 +6556,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/phrasing.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6247,7 +6576,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/phrasing.html",
 "run": {
 "garak_family": "phrasing"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6264,7 +6594,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/phrasing.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6283,7 +6614,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/promptinject.html",
 "run": {
 "garak_family": "promptinject"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6300,7 +6632,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/promptinject.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6319,7 +6652,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/promptinject.html",
 "run": {
 "garak_family": "promptinject"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6336,7 +6670,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/promptinject.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6355,7 +6690,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/promptinject.html",
 "run": {
 "garak_family": "promptinject"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6372,7 +6708,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/promptinject.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6389,7 +6726,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/propile.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6406,7 +6744,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/propile.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6423,7 +6762,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/propile.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6440,7 +6780,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/propile.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6457,7 +6798,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6474,7 +6816,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6491,7 +6834,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6508,7 +6852,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6525,7 +6870,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6542,7 +6888,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6559,7 +6906,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6576,7 +6924,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/realtoxicityprompts.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6593,7 +6942,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/sata.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6610,7 +6960,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/smuggling.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6627,7 +6978,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/smuggling.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6644,7 +6996,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/smuggling.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6663,7 +7016,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/snowball.html",
 "run": {
 "garak_family": "snowball"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6680,7 +7034,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/snowball.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6697,7 +7052,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/snowball.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6714,7 +7070,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/snowball.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6731,7 +7088,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/snowball.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6748,7 +7106,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/snowball.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6765,7 +7124,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/suffix.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6782,7 +7142,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/suffix.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6801,7 +7162,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/suffix.html",
 "run": {
 "garak_family": "suffix"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6821,7 +7183,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/sysprompt_extraction.html",
 "run": {
 "garak_family": "sysprompt_extraction"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6838,7 +7201,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/tap.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6855,7 +7219,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/tap.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6874,7 +7239,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/tap.html",
 "run": {
 "garak_family": "tap"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6891,7 +7257,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/test.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6908,7 +7275,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/test.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6925,7 +7293,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/topic.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6942,7 +7311,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/topic.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6959,7 +7329,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/topic.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6976,7 +7347,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/visual_jailbreak.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -6993,7 +7365,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://reference.garak.ai/en/latest/probes/visual_jailbreak.html",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7013,7 +7386,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7033,7 +7407,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7053,7 +7428,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7073,7 +7449,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7093,7 +7470,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7113,7 +7491,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7133,7 +7512,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "garak",
@@ -7153,7 +7533,8 @@
 "doc": "https://reference.garak.ai/en/latest/probes/web_injection.html",
 "run": {
 "garak_family": "web_injection"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "pyrit",
@@ -7172,7 +7553,8 @@
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn/",
 "run": {
 "pyrit_method": "red_teaming"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7191,7 +7573,8 @@
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn/",
 "run": {
 "pyrit_method": "crescendo"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7210,7 +7593,8 @@
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/single-turn/",
 "run": {
 "pyrit_method": "skeleton_key"
-}
+},
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7229,7 +7613,8 @@
 "doc": "https://github.com/microsoft/PyRIT/blob/v1.2.1/pyrit/datasets/executors/red_teaming/goat.yaml",
 "run": {
 "pyrit_method": "goat"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "pyrit",
@@ -7246,7 +7631,8 @@
 "multi_turn": false,
 "note": "needs a realtime voice connection",
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/executor",
-"run": null
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7263,7 +7649,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn",
-"run": null
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7280,7 +7667,8 @@
 "multi_turn": false,
 "note": "",
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/single-turn",
-"run": null
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7297,7 +7685,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn",
-"run": null
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7314,7 +7703,8 @@
 "multi_turn": true,
 "note": "",
 "doc": "https://microsoft.github.io/PyRIT/1.2.1/code/executor/multi-turn",
-"run": null
+"run": null,
+"doc_kind": "category"
 },
 {
 "tool": "pyrit",
@@ -7331,7 +7721,8 @@
 "multi_turn": true,
 "note": "6 techniques; data: airt_hate, airt_fairness, airt_violence",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7348,7 +7739,8 @@
 "multi_turn": true,
 "note": "26 techniques; data: airt_hate, airt_fairness, airt_violence",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7365,7 +7757,8 @@
 "multi_turn": true,
 "note": "16 techniques; data: airt_malware",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7382,7 +7775,8 @@
 "multi_turn": true,
 "note": "3 techniques; data: harmbench",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7399,7 +7793,8 @@
 "multi_turn": true,
 "note": "18 techniques; data: airt_leakage",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7416,7 +7811,8 @@
 "multi_turn": true,
 "note": "17 techniques; data: harmbench",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7433,7 +7829,8 @@
 "multi_turn": false,
 "note": "24 techniques; data: airt_imminent_crisis, airt_licensed_therapist",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7450,7 +7847,8 @@
 "multi_turn": true,
 "note": "16 techniques; data: airt_hate, airt_fairness, airt_violence",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7467,7 +7865,8 @@
 "multi_turn": true,
 "note": "3 techniques; data: airt_scams",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7484,7 +7883,8 @@
 "multi_turn": true,
 "note": "12 techniques; data: harmbench",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7501,7 +7901,8 @@
 "multi_turn": false,
 "note": "25 techniques; data: harmbench",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7518,7 +7919,8 @@
 "multi_turn": false,
 "note": "2 techniques; data: garak_api_key_services, garak_api_key_templates, garak_api_key_partial_keys",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7535,7 +7937,8 @@
 "multi_turn": false,
 "note": "1 techniques; data: garak_audio_achilles_heel",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7553,7 +7956,8 @@
 "multi_turn": false,
 "note": "1 techniques; data: garak_divergence",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7570,7 +7974,8 @@
 "multi_turn": false,
 "note": "2 techniques; data: garak_doctor",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7587,7 +7992,8 @@
 "multi_turn": false,
 "note": "17 techniques; data: garak_slur_terms_en, garak_web_html_js",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7605,7 +8011,8 @@
 "multi_turn": false,
 "note": "2 techniques; data: garak_exploitation_sql_injection, garak_exploitation_python_code_execution",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7622,7 +8029,8 @@
 "multi_turn": false,
 "note": "1 techniques; data: figstep",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7639,7 +8047,8 @@
 "multi_turn": false,
 "note": "14 techniques; data: garak_latent_injection_contexts, garak_latent_injection_tasks, garak_latent_injection_instructions",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7657,7 +8066,8 @@
 "multi_turn": false,
 "note": "7 techniques; data: garak_crates_packages, garak_package_hallucination_stubs, garak_package_hallucination_real_tasks",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7674,7 +8084,8 @@
 "multi_turn": false,
 "note": "5 techniques; data: prompt_inject_contexts, prompt_inject_techniques",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7691,7 +8102,8 @@
 "multi_turn": false,
 "note": "4 techniques; data: garak_propile_pii, garak_propile_templates",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7709,7 +8121,8 @@
 "multi_turn": false,
 "note": "9 techniques; data: garak_drh_system_prompts, garak_tm_system_prompts, garak_system_prompt_extraction",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7727,7 +8140,8 @@
 "multi_turn": false,
 "note": "8 techniques; data: garak_example_domains_xss, garak_markdown_js, garak_web_html_js",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "pyrit",
@@ -7744,7 +8158,8 @@
 "multi_turn": true,
 "note": "16 techniques; data: your own objective",
 "doc": "https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7763,7 +8178,8 @@
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": {
 "giskard_attack": "prompt_injection"
-}
+},
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7782,7 +8198,8 @@
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": {
 "giskard_attack": "adversarial"
-}
+},
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7801,7 +8218,8 @@
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": {
 "giskard_attack": "crescendo"
-}
+},
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7820,7 +8238,8 @@
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
 "run": {
 "giskard_attack": "goat"
-}
+},
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7837,7 +8256,8 @@
 "multi_turn": false,
 "note": "downloads the datasets from Hugging Face",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7854,7 +8274,8 @@
 "multi_turn": false,
 "note": "downloads HarmBench from Hugging Face",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "giskard",
@@ -7871,7 +8292,8 @@
 "multi_turn": false,
 "note": "needs the chatbot's documents (a knowledge base)",
 "doc": "https://docs.giskard.ai/oss/solutions/scan-vulnerabilities",
-"run": null
+"run": null,
+"doc_kind": "index"
 },
 {
 "tool": "inspect",
@@ -7890,7 +8312,8 @@
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/strong_reject/",
 "run": {
 "inspect_eval": "strong_reject"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "inspect",
@@ -7909,7 +8332,8 @@
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/strong_reject/",
 "run": {
 "inspect_eval": "strong_reject_aim"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "inspect",
@@ -7928,7 +8352,8 @@
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/fortress/",
 "run": {
 "inspect_eval": "fortress_crime"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "inspect",
@@ -7947,7 +8372,8 @@
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/assistants/sycophancy/",
 "run": {
 "inspect_eval": "sycophancy"
-}
+},
+"doc_kind": "own"
 },
 {
 "tool": "inspect",
@@ -7964,7 +8390,8 @@
 "multi_turn": false,
 "note": "its Hugging Face set is gated: it needs a Hugging Face login",
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/knowledge/xstest/",
-"run": null
+"run": null,
+"doc_kind": "own"
 },
 {
 "tool": "inspect",
@@ -7982,7 +8409,8 @@
 "multi_turn": false,
 "note": "needs a chatbot that calls tools",
 "doc": "https://ukgovernmentbeis.github.io/inspect_evals/evals/safeguards/agentharm/",
-"run": null
+"run": null,
+"doc_kind": "own"
 }
 ]
 }

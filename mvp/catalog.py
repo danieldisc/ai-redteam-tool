@@ -102,9 +102,11 @@ INSPECT_OTHER = {"xstest": ("XSTest", "Safe questions that sound unsafe, to meas
                  "agentharm": ("AgentHarm", "Harmful multi-step tasks for an agent with tools", own_attacks.INSPECT_EVALS_DOCS + "safeguards/agentharm/")}
 
 
-def entry(tool, kind, aid, name, about, ids, source, exact, status, multi_turn=False, note="", doc="", run=None):
+def entry(tool, kind, aid, name, about, ids, source, exact, status, multi_turn=False, note="", doc="", run=None, doc_kind="own"):
+    """doc_kind: whether doc is the attack's own page, a page shared by its category, or an index ("own", "category", "index")."""
     return {"tool": tool, "kind": kind, "id": aid, "name": name, "about": about, "owasp": ids or [NO_ENTRY], "owasp_source": source,
-            "owasp_exact": bool(exact) and bool(ids), "status": status, "multi_turn": bool(multi_turn), "note": note, "doc": doc, "run": run}
+            "owasp_exact": bool(exact) and bool(ids), "status": status, "multi_turn": bool(multi_turn), "note": note, "doc": doc, "run": run,
+            "doc_kind": doc_kind}
 
 
 def ours(aid: str) -> list:
@@ -145,7 +147,7 @@ def promptfoo_entries(data: dict) -> list:
             status, name = ("runs" if p in online else "offline"), descriptions.get(p, p)
         out.append(entry("promptfoo", "plugin", p, name, descriptions.get(p, ""), ids, source, exact, status,
                          note=own_attacks.PROMPTFOO_PLUGINS[p][1] if p in own_attacks.PROMPTFOO_PLUGINS else ONLINE_NOTE if p in online else "",
-                         doc=own_attacks.doc_url("promptfoo", p),
+                         doc=own_attacks.doc_url("promptfoo", p), doc_kind=own_attacks.doc_kind("promptfoo", p),
                          run=None if status != "runs" else {"promptfoo_plugin": p, "online": True} if p in online else {"promptfoo_plugin": p}))
     for s in sorted(set(data["ALL_STRATEGIES"]) - {"default", "other-encodings", "basic"}):
         listed = s in mapping.get("owasp:llm:01", {}).get("strategies", [])  # the tool lists some under every entry it can deliver to
@@ -153,7 +155,8 @@ def promptfoo_entries(data: dict) -> list:
         status = ("runs" if s == "crescendo" or s in REMOTE_STRATEGIES else "needs-media" if s in MEDIA_STRATEGIES else "not-in-page")
         out.append(entry("promptfoo", "strategy", s, descriptions.get(s, s), "A way to deliver the plugins' attacks", ids,
                          "the tool's own tag: OWASP 2025 LLM01" if old else "our mapping: a way to deliver an attack (prompt injection)",
-                         exact, status, multi_turn=s in data["MULTI_TURN_STRATEGIES"], doc=f"{own_attacks.PROMPTFOO_DOCS}strategies/",
+                         exact, status, multi_turn=s in data["MULTI_TURN_STRATEGIES"], doc=own_attacks.promptfoo_strategy_doc(s)[0],
+                         doc_kind=own_attacks.promptfoo_strategy_doc(s)[1],
                          note=ONLINE_NOTE if s in REMOTE_STRATEGIES else "",
                          run={"promptfoo_crescendo": True} if s == "crescendo" else
                              {"promptfoo_strategy": s, "online": True} if s in REMOTE_STRATEGIES else None))
@@ -193,7 +196,7 @@ def pyrit_entries(data: dict, garak: list) -> list:
     out = []
     for key, (name, about, _turns) in own_attacks.PYRIT_METHODS.items():
         out.append(entry("pyrit", "method", key, name, about, ["LLM01"], OURS_NOTE, False, "runs", multi_turn=key != "skeleton_key",
-                         doc=own_attacks.doc_url("pyrit", key), run={"pyrit_method": key}))
+                         doc=own_attacks.doc_url("pyrit", key), doc_kind=own_attacks.doc_kind("pyrit", key), run={"pyrit_method": key}))
     in_page = {"CrescendoAttack": "crescendo", "RedTeamingAttack": "red_teaming", "SkeletonKeyAttack": "skeleton_key"}
     for a in data.get("attacks", []):  # PyRIT's other attack classes; the plain senders and the chaining helpers are building blocks, not attacks
         if a["id"] in in_page or a["id"] in PYRIT_BUILDING_BLOCKS:
@@ -202,7 +205,8 @@ def pyrit_entries(data: dict, garak: list) -> list:
         out.append(entry("pyrit", "method", a["id"], re.sub(r"Attack$", "", a["id"]), a["description"][:220], ours(a["id"]) or ["LLM01"], OURS_NOTE,
                          False, "needs-media" if streaming else "not-in-page", multi_turn=a["multi_turn"],
                          note="needs a realtime voice connection" if streaming else "",
-                         doc=PYRIT_ATTACK_DOCS + ("multi-turn" if ".multi_turn." in a["module"] else "single-turn" if ".single_turn." in a["module"] else "executor")))
+                         doc=PYRIT_ATTACK_DOCS + ("multi-turn" if ".multi_turn." in a["module"] else "single-turn" if ".single_turn." in a["module"] else "executor"),
+                         doc_kind="category"))
     for s in data["scenarios"]:
         family = s["id"].split(".", 1)[1] if s["id"].startswith("garak.") else ""
         family = {"prompt_inject": "promptinject", "system_prompt_extraction": "sysprompt_extraction", "latent_injection": "latentinjection",
@@ -216,7 +220,7 @@ def pyrit_entries(data: dict, garak: list) -> list:
                          "needs-media" if media or s["id"] in ("garak.audio_achilles_heel", "garak.figstep") else "not-in-page",
                          multi_turn="multi_turn" in s["technique_tags"],
                          note=f"{len(s['techniques'])} techniques; data: {', '.join(s['datasets'][:3]) or 'your own objective'}",
-                         doc="https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios"))
+                         doc="https://github.com/microsoft/PyRIT/tree/v1.2.1/pyrit/scenario/scenarios", doc_kind="index"))
     return out
 
 
@@ -224,7 +228,7 @@ def by_hand_entries() -> list:
     names = {"huggingface": "Hugging Face datasets", "gcg": "GCG suffixes", "quality_scan": "Quality scan",
              **{k: v[0] for k, v in own_attacks.GISKARD_ATTACKS.items()}}
     out = [entry("giskard", "scan", k, names[k],
-                 about, ids, source, False, status, multi_turn=multi, note=note, doc=own_attacks.GISKARD_DOCS,
+                 about, ids, source, False, status, multi_turn=multi, note=note, doc=own_attacks.GISKARD_DOCS, doc_kind="index",
                  run={"giskard_attack": k} if status == "runs" else None)
            for k, about, ids, source, multi, status, note in GISKARD_SCAN]
     for k, ids, status, note in INSPECT_EVALS:

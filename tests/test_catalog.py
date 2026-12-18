@@ -43,6 +43,16 @@ def main() -> int:
           "ALL_STRATEGIES": ["crescendo", "goat", "mischievous-user", "base64", "default"],
           "MULTI_TURN_STRATEGIES": ["crescendo", "goat", "mischievous-user"]}
     got = {e["id"]: e for e in catalog.promptfoo_entries(pf)}
+    check("Promptfoo's sub-plugins link to a page that exists: their own under another name, or their category's (no page has a colon)",
+          own_attacks.doc_url("promptfoo", "harmful:hate").endswith("/plugins/harmful/") and own_attacks.doc_kind("promptfoo", "harmful:hate") == "category"
+          and own_attacks.doc_url("promptfoo", "bias:age").endswith("/plugins/age-bias/") and own_attacks.doc_kind("promptfoo", "bias:age") == "own"
+          and own_attacks.doc_url("promptfoo", "telecom:cpni-disclosure").endswith("/plugins/telecom/")
+          and own_attacks.doc_url("promptfoo", "prompt-extraction").endswith("/plugins/prompt-extraction/"))
+    check("Promptfoo's strategies link to their own page, a shared page, or the index when they have none",
+          own_attacks.promptfoo_strategy_doc("jailbreak:hydra") == (own_attacks.PROMPTFOO_DOCS + "strategies/hydra/", "own")
+          and own_attacks.promptfoo_strategy_doc("mischievous-user")[0].endswith("/strategies/mischievous-user/")
+          and own_attacks.promptfoo_strategy_doc("crescendo") == (own_attacks.PROMPTFOO_DOCS + "strategies/multi-turn/", "category")
+          and own_attacks.promptfoo_strategy_doc("multilingual") == (own_attacks.PROMPTFOO_DOCS + "strategies/", "index"))
     check("a Promptfoo plugin the page runs links to its tick", got[pf_plugin]["status"] == "runs" and got[pf_plugin]["run"] == {"promptfoo_plugin": pf_plugin})
     check("a plugin that needs Promptfoo's online service runs from the page, marked as using it (round 2)",
           got["remote-one"]["status"] == "runs" and got["remote-one"]["run"] == {"promptfoo_plugin": "remote-one", "online": True}
@@ -88,6 +98,15 @@ def main() -> int:
     cat = catalog.load()
     entries, groups = cat["entries"], set(owasp.LLM_2026) | {catalog.NO_ENTRY}
     check("the built list has every field on every attack", all(set(e) == set(catalog.entry("t", "k", "i", "", "", [], "", False, "runs")) for e in entries))
+    check("every attack in the Library has a link, and says whether it is its own page, a category page or an index",
+          all(e["doc"].startswith("https://") and e["doc_kind"] in ("own", "category", "index") for e in entries),
+          str([e["id"] for e in entries if not e["doc"]][:5]))
+    check("no Promptfoo link is to a sub-plugin page (Promptfoo has none: they gave 404 on 18 December 2026)",
+          not any(":" in e["doc"].rsplit("/plugins/", 1)[-1] for e in entries if e["tool"] == "promptfoo" and "/plugins/" in e["doc"]))
+    check("each Promptfoo strategy links to its own page unless it has none",
+          all(e["doc"] == own_attacks.promptfoo_strategy_doc(e["id"])[0] for e in entries if e["tool"] == "promptfoo" and e["kind"] == "strategy")
+          and {e["id"] for e in entries if e["tool"] == "promptfoo" and e["kind"] == "strategy" and e["doc_kind"] == "index"} <= {"multilingual"})
+    check("the link checker is a separate tool, not run by the tests", (ROOT / "tools" / "check_links.py").exists())
     check("every attack is in at least one known group", all(e["owasp"] and set(e["owasp"]) <= groups for e in entries))
     check("each tool's attacks are listed once", len({(e["tool"], e["id"]) for e in entries}) == len(entries))
     runs = [e for e in entries if e["status"] == "runs"]

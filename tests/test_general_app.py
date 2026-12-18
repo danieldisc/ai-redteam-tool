@@ -662,6 +662,7 @@ def main() -> int:
         check("a reply shows one line on why, and no Details with Fix, Security impact or Frameworks",
               b"Flagged because" in page and b"Needs your verdict." in page and b"<b>Fix:</b>" not in page and b"Security impact" not in page
               and b"<b>Frameworks:</b>" not in page)
+        check("a Library card linking to a category page says so", b'e.doc_kind === "category" ? "docs (category page)" : "docs"' in page)
         check("the page marks Promptfoo's online entries, warns when an OpenAI key is set, and keeps strategies out of bulk ticks",
               "🌐 Uses Promptfoo’s online service".encode() in page and b'id="pfOpenAI"' in page and b"setup.openai_key_set" in page
               and b'!i.dataset.sync.startsWith("pfs|")' in page and b'run.promptfoo_strategy) return "pfs|"' in page)

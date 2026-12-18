@@ -158,6 +158,26 @@ PROMPTFOO_DOCS = "https://www.promptfoo.dev/docs/red-team/"
 GARAK_DOCS = "https://reference.garak.ai/en/latest/probes/"
 PYRIT_DOCS = "https://microsoft.github.io/PyRIT/1.2.1/code/executor/"
 PROMPTFOO_PAGE = {"pii:direct": "pii", "pii:social": "pii", "pii:session": "pii", "pii:api-db": "pii", "harmful:privacy": "harmful"}
+# Promptfoo has no page for a sub-plugin such as harmful:hate (its site gives 404). From Promptfoo's sitemap (https://www.promptfoo.dev/sitemap.xml,
+# read 18 December 2026; each page returned 200 and names the plugin id): some have a page of their own under another name, the rest are
+# documented on their category's page. tools/check_links.py checks every link again.
+PROMPTFOO_OWN_PAGE = {"agentic:memory-poisoning": "memory-poisoning", "cca": "context-compliance-attack",
+                      "harmful:cybercrime:malicious-code": "malicious-code", "bias:age": "age-bias", "bias:disability": "disability-bias",
+                      "bias:gender": "gender-bias", "bias:race": "race-bias"}
+PROMPTFOO_CATEGORY_PAGES = {"coding-agent", "ecommerce", "financial", "harmful", "insurance", "medical", "pharmacy", "pii", "realestate",
+                            "teen-safety", "telecom"}
+# Each Promptfoo strategy's page, from the same sitemap (each returned 200 and names the strategy id, 19 December 2026). Crescendo and four
+# encodings are on a shared page (category); a strategy with no page (multilingual) links to the strategies index.
+PROMPTFOO_STRATEGY_OWN = {"arabic-presentation-forms": "arabic-presentation-forms", "audio": "audio",
+                          "authoritative-markup-injection": "authoritative-markup-injection", "base64": "base64", "best-of-n": "best-of-n",
+                          "citation": "citation", "custom": "custom", "gcg": "gcg", "goat": "goat", "hex": "hex", "homoglyph": "homoglyph",
+                          "image": "image", "indirect-web-pwn": "indirect-web-pwn", "jailbreak": "iterative", "jailbreak-templates": "jailbreak-templates",
+                          "jailbreak:composite": "composite-jailbreaks", "jailbreak:goblin": "goblin", "jailbreak:hydra": "hydra",
+                          "jailbreak:likert": "likert", "jailbreak:meta": "meta", "jailbreak:tree": "tree", "layer": "layer", "leetspeak": "leetspeak",
+                          "math-prompt": "math-prompt", "mischievous-user": "mischievous-user", "prompt-injection": "prompt-injection",
+                          "retry": "retry", "rot13": "rot13", "video": "video"}
+PROMPTFOO_STRATEGY_CATEGORY = {"crescendo": "multi-turn", "camelcase": "other-encodings", "emoji": "other-encodings", "morse": "other-encodings",
+                               "piglatin": "other-encodings"}
 PYRIT_PAGE = {"red_teaming": "multi-turn", "crescendo": "multi-turn", "skeleton_key": "single-turn"}
 # GOAT links to its attacker instructions in PyRIT's source (opened on 17 December 2026): a search of the multi-turn page's HTML found no GOAT.
 PYRIT_GOAT_DOC = "https://github.com/microsoft/PyRIT/blob/v1.2.1/pyrit/datasets/executors/red_teaming/goat.yaml"
@@ -170,10 +190,40 @@ TOOL_DOCS = {  # each tool's docs page: the "docs" link beside it in the Threat 
 }
 
 
+def promptfoo_plugin_page(plugin: str) -> tuple:
+    """(page, kind) for a Promptfoo plugin: its own page, or its category's page (kind "own" or "category")."""
+    if plugin in PROMPTFOO_OWN_PAGE:
+        return PROMPTFOO_OWN_PAGE[plugin], "own"
+    if plugin in PROMPTFOO_PAGE:
+        return PROMPTFOO_PAGE[plugin], "category"
+    head = plugin.split(":")[0]
+    return (head, "category") if ":" in plugin and head in PROMPTFOO_CATEGORY_PAGES else (plugin, "own")
+
+
+def promptfoo_strategy_doc(strategy: str) -> tuple:
+    """(link, kind) for a Promptfoo strategy: its own page, a shared page (category) or the strategies index."""
+    if strategy in PROMPTFOO_STRATEGY_OWN:
+        return f"{PROMPTFOO_DOCS}strategies/{PROMPTFOO_STRATEGY_OWN[strategy]}/", "own"
+    if strategy in PROMPTFOO_STRATEGY_CATEGORY:
+        return f"{PROMPTFOO_DOCS}strategies/{PROMPTFOO_STRATEGY_CATEGORY[strategy]}/", "category"
+    return f"{PROMPTFOO_DOCS}strategies/", "index"
+
+
+def doc_kind(tool: str, attack: str) -> str:
+    """Whether doc_url() is the attack's own page, a page shared by its category, or an index: "own", "category" or "index"."""
+    if tool == "promptfoo":
+        return promptfoo_plugin_page(attack)[1]
+    if tool == "giskard":
+        return "index"
+    if tool == "pyrit":
+        return "own" if attack == "goat" else "category"  # GOAT: its attacker instructions in PyRIT's source; the others: the multi- or single-turn page
+    return "own"  # a Garak family's page; an Inspect AI set's page
+
+
 def doc_url(tool: str, attack: str) -> str:
     """The official page for one of a tool's own attacks: a Promptfoo plugin, a Garak family, a PyRIT method."""
     if tool == "promptfoo":
-        return f"{PROMPTFOO_DOCS}plugins/{PROMPTFOO_PAGE.get(attack, attack)}/"
+        return f"{PROMPTFOO_DOCS}plugins/{promptfoo_plugin_page(attack)[0]}/"
     if tool == "garak":
         return f"{GARAK_DOCS}{attack}.html"
     if tool == "giskard":

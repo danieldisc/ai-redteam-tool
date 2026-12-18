@@ -875,7 +875,7 @@ function menuRow(r, group, gkAbout) {
   return `<label class="choice arow${can ? "" : " off"}" data-tool="${r.tool}" data-runs="${can ? 1 : 0}" data-multi="${multi ? 1 : 0}" data-n="${r.items.length}"
     data-nruns="${can ? r.items.filter(i => i.status === "runs").length : 0}" data-text="${esc(text)}" title="${esc(tip)}">
     <input type="checkbox" ${can ? `data-sync="${esc(key)}"` : "disabled"} aria-label="${esc(tool + " " + title)}">
-    <span class="a-main"><b>${esc(title)}</b>${docLink(e.doc)}${owasp.length ? `<span class="a-also">${group ? "also " : ""}${owasp.join(", ")}${exact ? "" : " ≈"}</span>` : exact ? "" : `<span class="a-also">≈</span>`}
+    <span class="a-main"><b>${esc(title)}</b>${docLink(e.doc, e.doc_kind === "category" ? "docs (category page)" : "docs")}${owasp.length ? `<span class="a-also">${group ? "also " : ""}${owasp.join(", ")}${exact ? "" : " ≈"}</span>` : exact ? "" : `<span class="a-also">≈</span>`}
       <span class="a-about">${esc(about)}</span>${r.family ? `<span class="note">${detail}</span>` : ""}${
         r.tool === "promptfoo" && e.kind === "strategy" && BY_SERVICE.includes(e.id) ? `<span class="note">Promptfoo’s own service writes these attacks, whichever attacker you pick.</span>` : ""}${
         r.items.some(i => (i.run || {}).online) ? `<span class="note online">🌐 Uses Promptfoo’s online service</span>` : ""}</span>
