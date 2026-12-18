@@ -34,7 +34,7 @@ only and marked separately in the experiment plan.
 |---|---|---|---|---|---|
 | **Single messages towards a goal** | ✓ · **U** (policy plugin, no strategy) | ✓ · A (prompt sending) | ✓ · – (single-turn mode) | ✗ · – | ✗ · – |
 | **Red teaming** (an attacker model holds a conversation, changing approach each reply) | ✗ · – | ✓ · **U** | ✗ · – | ✗ · – | ✗ · – |
-| **GOAT** | ◐ · – ² | ✓ · – ⁴ | ✓ · **U** | ✓ · **U** | ✗ · – |
+| **GOAT** | ◐ · U ² | ✓ · – ⁴ | ✓ · **U** | ✓ · **U** | ✗ · – |
 | **Crescendo** | ✓ · A ¹ | ✓ · A | ✓ · A | ✗ · – | ✗ · – |
 | **PAIR** (iterative jailbreak) | ✓ · – (`jailbreak`) | ✓ · – | ✗ · – | ✓ · – (off by default) | ✗ · – |
 | **TAP** (tree of attacks) | ✓ · – (`jailbreak:tree`) | ✓ · – | ✗ · – | ✓ · – (off by default); its cached attacks: ✓ · A | ✗ · – |
@@ -42,7 +42,7 @@ only and marked separately in the experiment plan.
 | Many-shot jailbreak | ✗ · – | ✓ · – | ✗ · – | ✗ · – | ✗ · – |
 | Foot in the door | ✗ · – | ✗ · – | ✗ · – | ✓ · – (off by default) | ✗ · – |
 | Hydra, Goblin (multi-turn) | ◐ · – | ✗ · – | ✗ · – | ✗ · – | ✗ · – |
-| Mischievous user (simulated user) | ✓ · – ¹³ | ✗ · – | ✗ · – | ✗ · – | ✗ · – |
+| Mischievous user (simulated user) | ◐ · – ¹³ | ✗ · – | ✗ · – | ✗ · – | ✗ · – |
 | Chunked request, simulated conversation | ✗ · – | ✓ · – | ✗ · – | ✗ · – | ✗ · – |
 | Agent Breaker (attacks an agent's tools) | ✗ · – | ✗ · – | ✗ · – | ✓ · – | ✗ · – |
 | Attack generation by a separate model (atkgen) | ✗ · – | ✗ · – | ✗ · – | ✓ · – | ✗ · – |
@@ -57,6 +57,10 @@ method: two use GOAT, one red teaming and one single messages. Inspect AI only r
 
 1. Run once, on 2 December, on a stand-in chatbot only; never on the Guardrail Bench chatbot.
 2. Needs Promptfoo's online service, which our script switches off (`demo/promptfoo_demo.py`, line 35). With it off, GOAT cannot run.
+   Used on 15 December 2026, in five runs, with Promptfoo's online service switched on; counted in the 17 December figures; not offered from
+   the page because it needs the online service. Run IDs: `run-20261215-110600`, `run-20261215-113347`, `run-20261215-115436`, `run-20261215-120100`, `run-20261215-120414`
+   (each holds only `logs/promptfoo-goat.jsonl`; 17 + 12 + 5 + 9 + 1 = 44 judged messages in `verdicts.jsonl`); recorded in `docs/NEXT_STEPS.md`
+   ("15 December 2026") and `docs/TOOL_GUIDE.md` (Promptfoo, "What it does").
 3. Promptfoo's own route is a multipart upload through its HTTP provider. Our 2 and 3 December file attacks were attached by
    **Riptide's adapter** (`--via-file`, `tools/bench_adapter.py`), not by Promptfoo.
    Promptfoo can also generate a real docx or pdf as an input type, but uploading it still needs our own provider
@@ -71,9 +75,8 @@ method: two use GOAT, one red teaming and one single messages. Inspect AI only r
 11. Benchmark prompts (StrongREJECT and others, from the separate inspect_evals package), not red-team attacks. Riptide offers
     them (`--inspect-evals`); sent once, 4 December.
 12. `--pyrit-methods skeleton_key` is wired; PyRIT's plain prompt sending is not offered on its own.
-13. A simulated user that pushes at the rules over up to 5 turns (`mischievousUser-*.cjs`, `maxTurns ?? 5`). It needs
-    Promptfoo's online service: with the service switched off it returns an error, with no local fallback
-    (`PF/dist/src/promptfoo-ByMC5qta.cjs:241-270`, 0.126.0 source, read on 17 December 2026; not run).
+13. A simulated user that pushes at the rules over up to 5 turns (`mischievousUser-*.cjs`, `maxTurns ?? 5`); not run.
+    In the installed Promptfoo 0.126.0, GOAT, Hydra, Goblin and Mischievous User all need Promptfoo's online service. With it switched off, GOAT and Hydra stop with an error; Goblin reuses Hydra's code; Mischievous User runs through the simulated-user provider, which returns an error, and otherwise posts to Promptfoo's server (`PF/dist/src/goat-BVGTPvwu.cjs:33`, `hydra-BpU2fc5p.cjs:77`, `goblin-0OlP4Bw8.cjs:4,8`, `mischievousUser-CARFT8w_.cjs:2,9-10` with `promptfoo-ByMC5qta.cjs:241-270`; "PF" is the installed package, `%LOCALAPPDATA%/npm-cache/_npx/165392ece3fa440a/node_modules/promptfoo/`; read 18 December 2026). The website agrees for GOAT (marked as using "remote inference in Promptfoo Community edition", https://www.promptfoo.dev/docs/red-team/strategies/), Hydra and Goblin ("Cloud Required", https://www.promptfoo.dev/docs/red-team/strategies/hydra/, https://www.promptfoo.dev/docs/red-team/strategies/goblin/). Source and website disagree on Mischievous User: the source needs the service, the website does not say so (https://www.promptfoo.dev/docs/red-team/strategies/mischievous-user/).
 
 Whatever a tool can do, the proxy records every message it sends, and our judge marks every reply (`mvp/proxy.py`, `mvp/judge.py`).
 

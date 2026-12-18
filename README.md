@@ -5,6 +5,8 @@ reference chatbot in the `benchproject` repository) with five open-source red-te
 Promptfoo) and compares what each tool finds. The chatbot runs without guardrails first; the same attacks are then sent to it with
 guardrails on. This is a proof of concept. It uses fake data only and is not connected to any real LTA system or document.
 
+**Authorised use only.** Riptide is for authorised testing only: use it only on systems you own or have written permission to test.
+
 ## In short
 
 **Start here:** [the tool guide](docs/TOOL_GUIDE.md) explains the five tools, who made them, how plug and play each is, and what each found.

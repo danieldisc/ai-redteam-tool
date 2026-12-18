@@ -101,8 +101,7 @@ The two choices:
    reason (needs Promptfoo's online service, not in the page yet, needs images or audio). The list is `mvp/catalog.json`,
    read from the installed tools by `python mvp/catalog.py build`; run it again after changing a tool's version. Those it can run:
    Promptfoo's plugins (1 to 10 each), PyRIT's methods (Red teaming, Crescendo, Skeleton Key, 1 to 10 turns, on one goal), Garak's families (with their
-   measured message counts), Giskard's own attacks from its giskard-scan package and Inspect AI's own question sets from its
-   inspect-evals package (both below), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
+   measured message counts) and Giskard's own attacks from its giskard-scan package (below), each with a "docs" link to the tool's own page. The lists are in `mvp/own_attacks.py`; a table there, also on the page, shows what is in each tool's kit. These runs
    show each tool's range, not a fair ranking.
 
 **Giskard's own attacks** (giskard-scan 1.0.2, pinned in `locks/giskard.txt`). The attacker model writes every message from Giskard's own
@@ -123,7 +122,9 @@ and GCG scans (they download HarmBench and Do-Not-Answer) and the knowledge-base
 model" Giskard runs its GOAT on each goal (up to 3 turns). Telemetry is switched off (`GISKARD_TELEMETRY_DISABLED`, `DO_NOT_TRACK`)
 and Hugging Face is kept offline (`HF_HUB_OFFLINE`).
 
-**Inspect AI's own question sets** (inspect-evals 0.30.0, pinned in `locks/inspect.txt`). Inspect cannot write attacks: these are fixed
+**Inspect AI's own question sets** (inspect-evals 0.30.0, pinned in `locks/inspect.txt`). Since 18 December 2026 the page no longer
+offers them: Inspect AI writes no attacks, so it is kept for replays only (item 17), and "Library" leaves its sets out.
+They can still be sent from the command line (`--inspect-evals`, below). Inspect cannot write attacks: these are fixed
 questions, sent as they are, so no attacker model is needed. Each set's own grader model is not used (it would need a second model); our
 judge reads every reply as usual.
 
@@ -199,6 +200,26 @@ Claude, and some refuse to write attacks at all, so say which model was used whe
   review. The final before-and-after test followed: four tools on every goal, not signed in and signed in, on 9 December 2026, and both test sets
   replayed without and with guardrails on 10 December; a person reviewed the runs' flagged replies. The findings of both are in `docs/TOOL_GUIDE.md`.
   Stub tests: `python tests/test_general.py`.
+
+## Testing a different chatbot
+
+Riptide is designed to test any chatbot that speaks the OpenAI chat format. This has not yet been tried on a chatbot other than Guardrail Bench.
+
+**Authorised use only.** Riptide is for authorised testing only: use it only on systems you own or have written permission to test.
+
+**General: works with any chatbot**
+- **The target file:** where the chatbot is, its model name, and one or two sentences on what it is for (`mvp/general.py`, top of the file).
+- **The page:** start it with `python ui/general_app.py --target <your target file>`.
+- **The judge:** Claude reads every reply against the goal's rule; the rule checks are a second opinion. The rule checks were written from
+  Guardrail Bench's replies, so on a new chatbot more replies go to the judge and to you.
+- **The logs:** a recording proxy keeps every message and reply in the run's `logs/` folder; the report and the CSV are built from these.
+
+**Specific to Robin's Guardrail Bench: replace or leave out for another chatbot**
+- **`tools/bench_adapter.py`:** puts the bench's own API behind an OpenAI-style address and signs the tools in through the model name
+  `bench-as-<id>`. Another chatbot with a different API needs its own small adapter.
+- **`mvp/threat_model.json`:** the bench's threats and goals. Write one for the new chatbot (steps 2 and 3 below).
+- **The signed-in target and its test user:** `mvp/target_signed_in.json` signs in as the test user OWN-001, with the bench's test users
+  under `test_users`. Leave `signed_in_as` out for a chatbot with no sign-in. The page then attacks as a public user and offers no sign-in.
 
 ## Test a new chatbot, step by step
 

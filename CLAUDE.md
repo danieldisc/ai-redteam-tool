@@ -14,6 +14,8 @@ shows the results. Daniel owns the attack side only (red team). Robin owns the c
 - Never touch Robin's repository (ziqiangg/benchproject): no reading, branching or pushing. The chatbot is tested as a black box.
 - Never read `.env`, and never paste secrets anywhere. Only Daniel starts the results page.
 - Don't restart or stop the bench, Docker or Ollama. Don't update anything. Never run `bench setup`. No Docker reset.
+- Ollama pinned at 0.40.17. Never update or reinstall Ollama yourself. Before a run, `ollama --version` must show 0.40.17; if not, stop
+  and tell Daniel.
 - No commits. Daniel commits through GitHub Desktop.
 - Full runs only after Daniel says yes, in that chat. Never two runs at once.
 - Never click verdict buttons or press B/N/T/U in automation.

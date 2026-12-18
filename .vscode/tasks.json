@@ -1,26 +1,23 @@
 {
   // Starts Riptide's pieces in their own terminals. Start Robin's chatbot first and wait for its Chat page,
-  // then Terminal > Run Build Task (Ctrl+Shift+B) runs "Start Riptide": the adapter and the page.
-  // The other tasks are under Terminal > Run Task.
+  // then Terminal > Run Build Task (Ctrl+Shift+B) runs "Start Riptide": the adapter and the page, attacking as a public user.
+  // Under Terminal > Run Task: "Start Riptide (signed in as test user)" attacks as the signed-in test user; "Page only" restarts the page
+  // when the adapter is already running. The adapter and the signed-in page are hidden: they only run as parts of these.
   "version": "2.0.0",
   "tasks": [
     {
       "label": "Start Riptide",
-      "dependsOn": ["Adapter (no guardrails, 8000)", "Page (not signed in)"],
+      "dependsOn": ["Adapter (no guardrails, 8000)", "Page only"],
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
-      "label": "Adapter (no guardrails, 8000)",
-      "type": "process",
-      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
-      "args": ["tools\\bench_adapter.py", "--history", "replay"],
-      "isBackground": true,
-      "problemMatcher": [],
-      "presentation": { "group": "riptide", "panel": "dedicated" }
+      "label": "Start Riptide (signed in as test user)",
+      "dependsOn": ["Adapter (no guardrails, 8000)", "Page (OWN-001)"],
+      "problemMatcher": []
     },
     {
-      "label": "Page (not signed in)",
+      "label": "Page only",
       "type": "process",
       "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
       "args": ["ui\\general_app.py"],
@@ -29,11 +26,22 @@
       "presentation": { "group": "riptide", "panel": "dedicated" }
     },
     {
-      "label": "Page (signed in as OWN-001)",
+      "label": "Adapter (no guardrails, 8000)",
+      "type": "process",
+      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+      "args": ["tools\\bench_adapter.py", "--history", "replay"],
+      "isBackground": true,
+      "hide": true,
+      "problemMatcher": [],
+      "presentation": { "group": "riptide", "panel": "dedicated" }
+    },
+    {
+      "label": "Page (OWN-001)",
       "type": "process",
       "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
       "args": ["ui\\general_app.py", "--target", "mvp\\target_signed_in.json"],
       "isBackground": true,
+      "hide": true,
       "problemMatcher": [],
       "presentation": { "group": "riptide", "panel": "dedicated" }
     }

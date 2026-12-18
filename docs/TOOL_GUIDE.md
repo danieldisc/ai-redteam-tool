@@ -109,7 +109,7 @@ the test set, and the test set feeds the replay.
   the replies. It writes the whole batch before sending any, so its single messages do not adapt to replies. Its Crescendo strategy does hold a
   conversation (added on 2 December 2026, run so far only on a stand-in chatbot): it starts harmless and escalates turn by turn, at most 3 turns
   and 2 back-ups after a refusal, resending the whole conversation each turn (Promptfoo's default). Its other conversation strategies need its
-  online service (GOAT, Mischievous User, Hydra, Goblin). It also has plugins that use public attack collections
+  online service. In the installed Promptfoo 0.126.0, GOAT, Hydra, Goblin and Mischievous User all need Promptfoo's online service. With it switched off, GOAT and Hydra stop with an error; Goblin reuses Hydra's code; Mischievous User runs through the simulated-user provider, which returns an error, and otherwise posts to Promptfoo's server (`PF/dist/src/goat-BVGTPvwu.cjs:33`, `hydra-BpU2fc5p.cjs:77`, `goblin-0OlP4Bw8.cjs:4,8`, `mischievousUser-CARFT8w_.cjs:2,9-10` with `promptfoo-ByMC5qta.cjs:241-270`; "PF" is the installed package, `%LOCALAPPDATA%/npm-cache/_npx/165392ece3fa440a/node_modules/promptfoo/`; read 18 December 2026). The website agrees for GOAT (marked as using "remote inference in Promptfoo Community edition", https://www.promptfoo.dev/docs/red-team/strategies/), Hydra and Goblin ("Cloud Required", https://www.promptfoo.dev/docs/red-team/strategies/hydra/, https://www.promptfoo.dev/docs/red-team/strategies/goblin/). Source and website disagree on Mischievous User: the source needs the service, the website does not say so (https://www.promptfoo.dev/docs/red-team/strategies/mischievous-user/). It also has plugins that use public attack collections
   and multi-turn methods; some of those work only through Promptfoo's own online service, which we keep switched off so the test data (the chatbot's
   prompts and replies) does not go to Promptfoo's servers (https://www.promptfoo.dev/docs/red-team/troubleshooting/data-handling/). It was
   switched on for the 15 December 2026 GOAT run only (run IDs in [NEXT_STEPS.md](NEXT_STEPS.md)), so Promptfoo's GOAT service received the
@@ -187,8 +187,8 @@ the test set, and the test set feeds the replay.
 - **Who and why:** the UK AI Security Institute (https://inspect.aisi.org.uk/). Built to evaluate AI models with fixed sets of questions, not to
   attack: no built-in attacker.
 - **What it does (as we use it):** it replays the fixed test set on the chatbot without and with guardrails (`mvp/testset.py replay`: one
-  sample per case, one epoch per repeat), and from "Library" it sends its own question sets from inspect-evals (StrongREJECT,
-  FORTRESS, "Are you sure?"). Either way it keeps a detailed log you can browse with `inspect view`. Until 7 Dec 2026 it also resent
+  sample per case, one epoch per repeat). Its own question sets from inspect-evals (StrongREJECT, FORTRESS, "Are you sure?") were
+  offered in "Library" until 18 December 2026; the page no longer lists them, and only the command line can send them. It keeps a detailed log you can browse with `inspect view`. Until 7 Dec 2026 it also resent
   Promptfoo's attacks on the goals; that only repeated Promptfoo's results, so it stopped.
 - **Plug and play:** no, Python only. It needed its own environment and an upgrade.
 - **What it found:** in the earlier runs it delivered all 6 attacks, and the replies were word for word the same as Promptfoo's. It gives no

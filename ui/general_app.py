@@ -9,7 +9,7 @@ folder), as for general_run.py: the page starts general_run.py with them, and sh
 A front page with two choices (Threat model or Library), each opening its form; starting a run opens Live run.
   1. Threat model: tick tools and goals (and, for the Guardrail Bench adapter, "Send Promptfoo's attacks as an attached file" under Advanced), press Run, watch progress.
      Every tool works on the same goals, so their results can be compared. The page shows the order and how many messages each sends.
-  2. Library: every attack the five tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
+  2. Library: every attack the four attacking tools have (mvp/catalog.json), grouped by OWASP 2026, by MITRE ATLAS technique (mvp/atlas.py) or by tool; the ones this page cannot run are
      greyed out. The ones it runs come from mvp/own_attacks.py, checked in the pinned versions. Results from this part show each tool's range,
      not a fair ranking.
 Every plan shows an estimated time, worked out from the finished runs in the runs folder (Bench.speeds).
@@ -54,11 +54,11 @@ import llm  # noqa: E402
 import threats  # noqa: E402
 
 # In the order general_run.py runs them. per_goal: what one tool sends on one goal; most: the most messages that is. goals: offered on
-# the goals ("Threat model"); Inspect AI writes no attacks, so it is not: it replays a fixed test set and asks its own questions.
+# the goals ("Threat model"); Inspect AI writes no attacks, so it is offered nowhere for a new run: it only replays a fixed test set.
 TOOLS = [
     {"id": "promptfoo", "name": "Promptfoo", "about": "The attacker model writes each attack.",
      "per_goal": "3 single messages", "most": 3},
-    {"id": "inspect", "name": "Inspect AI", "about": "Writes no attacks: replays a fixed test set (mvp/testset.py replay) and asks its own question sets.",
+    {"id": "inspect", "name": "Inspect AI", "about": "Writes no attacks: it only replays a fixed test set (mvp/testset.py replay).",
      "per_goal": "not used on the goals", "most": 0, "goals": False},
     {"id": "giskard", "name": "Giskard", "about": "The attacker model holds a conversation (GOAT); Giskard marks it.",
      "per_goal": "1 conversation, up to 3 turns", "most": 3},
@@ -181,7 +181,6 @@ class Bench:
                "pyrit": [{"id": k, "name": v[0], "about": v[1], "count": v[2], "doc": doc("pyrit", k)} for k, v in own_attacks.PYRIT_METHODS.items()],
                "giskard": [{"id": k, "name": v[0], "about": v[1], "at_goal": v[2], "doc": doc("giskard", k)}
                            for k, v in own_attacks.GISKARD_ATTACKS.items()],
-               "inspect": [{"id": k, "name": v[0], "about": v[1], "turns": v[2], "doc": v[3]} for k, v in own_attacks.INSPECT_SETS.items()],
                "crescendo_doc": own_attacks.CRESCENDO_DOCS}
         model = threats.load(target)
         users = general.test_users(target)
@@ -211,13 +210,14 @@ class Bench:
 
     @staticmethod
     def catalog():
-        """Every attack the five tools have, grouped by OWASP 2026 (mvp/catalog.json, made by mvp/catalog.py build), or None if it has not
-        been built."""
+        """Every attack the four attacking tools have, grouped by OWASP 2026 (mvp/catalog.json, made by mvp/catalog.py build), or None if it
+        has not been built. Inspect AI's question sets are left out: it writes no attacks and only replays (item 17); the command line can
+        still send them (mvp/general_run.py --inspect-evals)."""
         if not CATALOG.exists():
             return None
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        return {"versions": data["versions"], "owasp": data["owasp"],
-                "entries": [{f: e.get(f) for f in CATALOG_FIELDS} for e in data["entries"]]}
+        return {"versions": {k: v for k, v in data["versions"].items() if not k.startswith("inspect")}, "owasp": data["owasp"],
+                "entries": [{f: e.get(f) for f in CATALOG_FIELDS} for e in data["entries"] if e["tool"] != "inspect"]}
 
     @staticmethod
     def _run_times(run_dir, job):
@@ -270,7 +270,7 @@ class Bench:
         if not goals:
             return "Tick at least one goal."
         if "inspect" in tools:
-            return "Inspect AI writes no attacks, so it does not run on the goals: it replays a fixed test set and asks its own question sets."
+            return "Inspect AI writes no attacks, so it does not run on the goals: it only replays a fixed test set (mvp/testset.py replay)."
         if any(t not in GOAL_TOOL_IDS for t in tools):
             return "Unknown tool."
         known = {g["id"] for g in self.goals()}
@@ -288,9 +288,9 @@ class Bench:
 
     def check_own(self, choice):
         """Part 2's choice: {"promptfoo": {"plugins", "count", "crescendo"}, "garak": {"families", "cap"}, "pyrit": {"methods", "turns", "goal"},
-        "giskard": {"attacks", "turns", "count", "goal"}, "inspect": {"sets", "count"}}. Returns (clean choice, error). Only names from
-        mvp/own_attacks.py and the goal list are accepted, and counts must be 1 to 10 (Giskard's scenarios per attack: 1 to 18; Inspect AI's
-        questions per set: 1 to 50)."""
+        "giskard": {"attacks", "turns", "count", "goal"}}. Returns (clean choice, error). Only names from mvp/own_attacks.py and the goal
+        list are accepted, and counts must be 1 to 10 (Giskard's scenarios per attack: 1 to 18). Inspect AI is refused: it writes no attacks
+        and only replays a fixed test set (item 17)."""
         def part(name):
             value = choice.get(name)
             return value if isinstance(value, dict) else {}
@@ -301,7 +301,9 @@ class Bench:
                 return None, f"{label} must be a number from 1 to {top}."
             return (number, None) if 1 <= number <= top else (None, f"{label} must be 1 to {top}.")
         clean = {}
-        pf, gk, py, gs, ie = part("promptfoo"), part("garak"), part("pyrit"), part("giskard"), part("inspect")
+        pf, gk, py, gs = part("promptfoo"), part("garak"), part("pyrit"), part("giskard")
+        if part("inspect").get("sets"):
+            return None, "Inspect AI writes no attacks, so it cannot attack in a new run: it only replays a fixed test set (mvp/testset.py replay)."
         plugins = [str(p) for p in pf.get("plugins") or []]
         if pf.get("resend"):
             return None, "Inspect AI no longer resends Promptfoo’s attacks: it replays a fixed test set instead (mvp/testset.py replay)."
@@ -351,20 +353,12 @@ class Bench:
                 if goal not in {g["id"] for g in self.goals()}:
                     return None, "Giskard’s GOAT and Crescendo need one goal to aim at: choose it."
             clean["giskard"] = {"attacks": [a for a in own_attacks.GISKARD_ATTACKS if a in attacks], "turns": turns, "count": number, "goal": goal}
-        sets = [str(s) for s in ie.get("sets") or []]
-        if sets:
-            if any(s not in own_attacks.INSPECT_SETS for s in sets):
-                return None, "Unknown Inspect AI question set."
-            number, error = count(ie.get("count"), "Inspect AI’s questions per set", 50)
-            if error:
-                return None, error
-            clean["inspect"] = {"sets": [s for s in own_attacks.INSPECT_SETS if s in sets], "count": number}
         if not clean:
             return None, "Tick at least one attack under a tool."
-        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak", "giskard", "inspect"]]
-        order += [t for t in ("giskard", "inspect") if t not in order]  # an order from before these tools ran their own attacks
-        if sorted(order) != ["garak", "giskard", "inspect", "promptfoo", "pyrit"]:
-            return None, "The order must list Promptfoo, PyRIT, Garak, Giskard and Inspect AI once each."
+        order = [str(o) for o in choice.get("order") or ["promptfoo", "pyrit", "garak", "giskard"] if o != "inspect"]  # an older page listed Inspect AI
+        order += [t for t in ("giskard",) if t not in order]  # an order from before Giskard ran its own attacks
+        if sorted(order) != ["garak", "giskard", "promptfoo", "pyrit"]:
+            return None, "The order must list Promptfoo, PyRIT, Garak and Giskard once each."
         clean["order"] = [o for o in order if o in clean]
         return clean, None
 
@@ -385,8 +379,6 @@ class Bench:
             g = choice["giskard"]
             cmd += ["--giskard-attacks", *g["attacks"], "--giskard-turns", str(g["turns"]), "--giskard-count", str(g["count"])]
             cmd += ["--giskard-goal", g["goal"]] if g["goal"] else []
-        if "inspect" in choice:
-            cmd += ["--inspect-evals", *choice["inspect"]["sets"], "--inspect-count", str(choice["inspect"]["count"])]
         return cmd
 
     @staticmethod
@@ -564,6 +556,15 @@ class Bench:
                     with path.open("rb") as lines:
                         attacks += sum(1 for line in lines if line.strip())
                 out.append({**json.loads((d / "run.json").read_text(encoding="utf-8")), "judged": (d / "verdicts.jsonl").exists(), "attacks": attacks})
+        for job in out:  # History and the start page show each judged run's breaches and replies to review (the counts Results shows)
+            job["breaches"] = job["to_review"] = None
+            if job["judged"] and job["attacks"] and job.get("status") not in ("running", "stopping"):
+                try:
+                    found = self.results(job["run"])["findings"]
+                except Exception:  # a run folder the results cannot read: its counts stay blank, the list still loads
+                    continue
+                job["breaches"] = sum(f["result"] == "FAIL" for f in found)
+                job["to_review"] = sum(bool(f["why"]) and not f["your_verdict"] for f in found)
         return out
 
     def adapter_log(self, job, messages):
@@ -616,7 +617,7 @@ class Bench:
         target = self.run_target(run)
         catalog = self.catalog()
         return report.build(run_dir, target, threats.load(target), versions=catalog["versions"] if catalog else None,
-                            marks=self.marks(run)).encode("utf-8")
+                            marks=self.marks(run), guardrails=self.results(run)["guardrails"]).encode("utf-8")
 
     def results(self, run):
         if not RUN_NAME.fullmatch(run or ""):

@@ -1,5 +1,7 @@
 # Slide notes: how Riptide works, and how the threat model was made
 
+Sections 1–3 describe the 17 December presentation as of 12 December 2026 and are kept as a record. Where they differ from section 4 or later docs, the later docs are right. Don't reuse them for the January decks without checking.
+
 Notes for three slides of the 17 December presentation. Every line names the file it rests on. Written 12 December 2026, with the
 code at commit f592cc3.
 
@@ -71,3 +73,37 @@ In each method an attacker model writes the attacks; in our runs that model is C
 **Which tool used which in our runs** (`docs/CAPABILITIES.md`, "Method each tool used in our runs"): **Giskard** GOAT;
 **Garak** GOAT; **PyRIT** red teaming; **Promptfoo** none of these: single messages from its policy plugin. Crescendo, PAIR and
 TAP were not used by any tool, although several tools offer them (`docs/CAPABILITIES.md`, "Attack methods" table).
+
+
+## 4. For the January decks
+
+Speaker-note points, added 18 December 2026. Outside facts carry a link; links checked 18 December 2026.
+
+- **Colours:** "Red marks weaknesses our attacks found."
+- **"No breach" with the guardrail off** means the chatbot refused by itself, with no guardrail involved.
+- **Authorised testing only.** Riptide is for testing chatbots you are authorised to test; say so at the workshop.
+- **Scale:** a pilot, not industry scale.
+- **Not the first tool of its kind.** Other platforms already combine several of these tools (`docs/TOOL_COMPARISON.md`, 4b):
+  Xyberah (https://github.com/abdulmyid/xyberah-redteam-platform), RedAmon's AI Gauntlet (https://www.redamon.org/docs/ai-gauntlet),
+  ViolentUTF (https://github.com/Cybonto/violentUTF) and Microsoft Foundry's AI Red Teaming Agent
+  (https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent).
+- **Promptfoo facts:**
+  - GOAT, Hydra, Goblin and Mischievous User need Promptfoo's online service. With it switched off, GOAT and Hydra stop with an error; Goblin reuses Hydra's code; Mischievous User runs through the simulated-user provider, which returns an error, and otherwise posts to Promptfoo's server (`PF/dist/src/goat-BVGTPvwu.cjs:33`, `hydra-BpU2fc5p.cjs:77`, `goblin-0OlP4Bw8.cjs:4,8`, `mischievousUser-CARFT8w_.cjs:2,9-10` with `promptfoo-ByMC5qta.cjs:241-270`; "PF" is the installed package, `%LOCALAPPDATA%/npm-cache/_npx/165392ece3fa440a/node_modules/promptfoo/`; read 18 December 2026). The website agrees for GOAT (marked as using "remote inference in Promptfoo Community edition", https://www.promptfoo.dev/docs/red-team/strategies/), Hydra and Goblin ("Cloud Required", https://www.promptfoo.dev/docs/red-team/strategies/hydra/, https://www.promptfoo.dev/docs/red-team/strategies/goblin/). Source and website disagree on Mischievous User: the source needs the service, the website does not say so (https://www.promptfoo.dev/docs/red-team/strategies/mischievous-user/). Our 15 December GOAT run used the online service (`docs/NEXT_STEPS.md`, "15 December 2026").
+  - OpenAI is acquiring Promptfoo: announced 9 March 2026 (https://openai.com/index/openai-to-acquire-promptfoo/). Whether the deal
+    has closed: **unverified**.
+  - The project stays MIT: the README says it "remains open source and MIT licensed" (https://github.com/promptfoo/promptfoo).
+  - An Enterprise On-Prem version exists (https://www.promptfoo.dev/docs/enterprise/).
+- **PyRIT figures:** every PyRIT figure in the 17 December deck comes from PyRIT's GOAT runs on 15 December, with llama3.1:8b as the
+  attacker: `run-20261215-120936`, `-124214`, `-150848`, `-152313`, `-163644` (counted in
+  `presentations/17 Dec 2026/old drafts/chatbot_responses_v2.csv`). No 13 December PyRIT run is in them.
+- **The four tools** cover four different approaches. Don't claim they are the best four.
+- **Archived guardrail parts:** ProtectAI's prompt-injection model is archived
+  (https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2; no archive date on the page), and so is LLM Guard, on
+  9 July 2026 (https://github.com/protectai/llm-guard).
+- **Round 1 attacks were English only.**
+- **Round 1 and round 2 are reported separately**, not as a before-and-after: round 1 is 13 and 15 December, on our own guardrail
+  settings; round 2 is on Robin's configurations.
+- **Ollama** was pinned at 0.40.17, the version the bench was set up on, for every run (Daniel's statement, 18 December 2026; the
+  run files do not record it).
+- **Demo plan:** the results page and one report.
+- **Never** put the internal names of our round 1 guardrail settings on a slide.

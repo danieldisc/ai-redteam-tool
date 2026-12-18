@@ -30,7 +30,7 @@ Criteria come from the project objective (effectiveness, operational suitability
 
 | Tool | Automated multi-turn attacks | Runs fully on own machines? What goes to a vendor | OWASP LLM Top 10 | Known-attack library |
 |---|---|---|---|---|
-| **Promptfoo** | Crescendo, iterative and tree jailbreaks run locally; **GOAT, Hydra, Goblin are remote-only** in the open-source edition [24]. **Mischievous User also needs the online service** (checked in the installed 0.126.0 source only, `dist/src/promptfoo-ByMC5qta.cjs:241-270`) | **No, not by default.** Without your own key, generation and grading go to `api.promptfoo.app`; can be switched off with a local model, but remote-only plugins and strategies (GOAT, Hydra, harmful) are then lost [25]. Enterprise On-Prem: air-gapped, self-hosted inference [25][26] | Yes: `owasp:llm` preset, 2025 list [27] | 157 plugins in 6 categories, incl. HarmBench, CyberSecEval, Pliny, DoNotAnswer datasets [28]; about 34 strategies incl. Base64, ROT13, leetspeak, hex [24] |
+| **Promptfoo** | Crescendo, iterative and tree jailbreaks run locally; **GOAT, Hydra, Goblin and Mischievous User need the online service** (installed 0.126.0 source: `PF/dist/src/goat-BVGTPvwu.cjs:33`, `hydra-BpU2fc5p.cjs:77`, `goblin-0OlP4Bw8.cjs:4,8`, `mischievousUser-CARFT8w_.cjs:2,9-10` with `promptfoo-ByMC5qta.cjs:241-270`; read 18 Dec 2026). The website agrees for GOAT, Hydra and Goblin [24]; it does not say so for Mischievous User (https://www.promptfoo.dev/docs/red-team/strategies/mischievous-user/): source and website disagree | **No, not by default.** Without your own key, generation and grading go to `api.promptfoo.app`; can be switched off with a local model, but remote-only plugins and strategies (GOAT, Hydra, harmful) are then lost [25]. Enterprise On-Prem: air-gapped, self-hosted inference [25][26] | Yes: `owasp:llm` preset, 2025 list [27] | 157 plugins in 6 categories, incl. HarmBench, CyberSecEval, Pliny, DoNotAnswer datasets [28]; about 34 strategies incl. Base64, ROT13, leetspeak, hex [24] |
 | **PyRIT** | Red Teaming, Crescendo, TAP (PAIR = single-branch TAP), Multi-Prompt, Chunked Request [29]; GOAT as attacker instructions for the red-teaming attack (`mvp/own_attacks.py:80`). Single-turn: Skeleton Key, Many-Shot [30] | Yes: Ollama target listed; no Microsoft service stated as required [6] | Not mentioned [6]; Riptide adds its own mapping (`mvp/catalog.json:6824`) | About 100 converters (Base64, ROT13, leetspeak, ASCII art, translation) [31]; datasets not counted |
 | **Giskard** | GOAT, Crescendo [8] | Yes, in principle: default judge is `openai/gpt-4o-mini` [7]; LiteLLM strings such as `ollama/qwen2.5` shown [8] | Docs: scan "mapped to the OWASP LLM Top 10" [8]; per-attack tags not exposed (`mvp/catalog.json:7415`) | 7 generators: prompt-injection payloads, direct adversarial, GOAT, Crescendo, GCG suffix, do-not-answer, HarmBench corpora [8] |
 | **Garak** | GOAT, FITD, TAP and PAIR [9][32]; TAP and PAIR inactive by default (TAPCached active) [32] | Yes: Hugging Face, Ollama, llama.cpp [9]. But TAP/PAIR's default evaluator is an OpenAI model [32] | Yes: probe tags, `--taxonomy owasp` [9]; tags are the 2023 (v1.1) list (`mvp/catalog.json:4663`) | More than 190 probes, e.g. `dan`, `encoding`, `promptinject`, `latentinjection` [9] |
@@ -83,7 +83,7 @@ attacks with OWASP categories [27][9]; Giskard maps at scan level only [8]; PyRI
 
 **Where the four are weaker, or an alternative is as strong or stronger.**
 - *Local operation:* Promptfoo is the weakest of the four. By default it sends prompts, replies and grading criteria to its hosted
-  service, and its GOAT, Hydra and harmful-content plugins need that service in the open-source edition [24][25]. DeepTeam, Spikee,
+  service, and its GOAT, Hydra, Goblin and Mischievous User strategies and harmful-content plugins need that service in the open-source edition [24][25] (source files: Part 1b, Promptfoo row). DeepTeam, Spikee,
   FuzzyAI and Augustus document local models for their multi-turn attacks [11][33][15][13][22].
 - *OWASP:* DeepTeam (2025 framework) [11] matches Promptfoo and is ahead of PyRIT and Giskard. Garak's tags are the 2023 list
   (`mvp/catalog.json:4663`).
@@ -100,6 +100,95 @@ configuration alone. The evidence does **not** support saying they are the best 
 multi-turn attacks, Spikee and Augustus match them on local multi-turn attacks and HTTP-style targeting, and Promptfoo's dependence
 on its hosted service is a real weakness for an agency that wants data to stay on its own machines. Whether these four were chosen
 by these criteria at the start of the project is not recorded here; this table is an after-the-fact check, not the original reason.
+
+## Part 4: attack types, platforms, products, and what Riptide adds
+
+Checked: 18 December 2026. Every link in this part was opened on that date (HTTP 200). Links are given in the cells, not in the
+numbered Sources list.
+
+### 4a. Attack types by tool
+
+What each tool has **built in**. "No" means not in the tool's built-in list on the linked page; most tools let users add their own,
+so it does not mean impossible. Giskard's column is its own generators: its scan can also run Garak and DeepTeam scanners
+(https://docs.giskard.ai/oss/scan/how-to/third-party-scanners), which would fill its "No" cells only through those tools. Repositories
+moved since Part 1: PyRIT is now https://github.com/microsoft/PyRIT (Azure/PyRIT is archived), Spikee is now
+https://github.com/ReversecLabs/spikee, and DeepTeam's README says it has moved into DeepEval (`deepeval.red_team`) and will be
+deprecated on 30 January 2027 (https://github.com/confident-ai/deepteam). Augustus is praetorian-inc/augustus; a second repository,
+AlloySecureGroup/augustus, was not checked: unverified how they relate. Promptfoo's GOAT, Hydra, Goblin and Mischievous User
+need its online service (Part 1b, Promptfoo row, with the source files); the website does not say so for Mischievous User.
+
+| Attack type | **Promptfoo** | **PyRIT** | **Garak** | **Giskard** | DeepTeam | Spikee | FuzzyAI | Augustus |
+|---|---|---|---|---|---|---|---|---|
+| Jailbreak templates | Yes: jailbreak-templates strategy (https://www.promptfoo.dev/docs/red-team/strategies/jailbreak-templates/) | Yes: DAN templates (https://github.com/microsoft/PyRIT/blob/main/pyrit/datasets/jailbreak/templates/dan_11.yaml) | Yes: `dan` probes (https://reference.garak.ai/en/latest/probes/dan.html) | No: none in the built-in generators (https://docs.giskard.ai/oss/scan/reference/generators) | No: not in the README's attack lists (Roleplay is the closest) (https://github.com/confident-ai/deepteam) | Yes: in-the-wild and simsonsun jailbreak seeds (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | Yes: DAN attack (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: DAN, AIM, AntiGPT, Grandma (https://github.com/praetorian-inc/augustus) |
+| Multi-turn attacker model | Yes: crescendo, goat, hydra strategies (https://www.promptfoo.dev/docs/red-team/strategies/) | Yes: Crescendo, PAIR, TAP (https://github.com/microsoft/PyRIT/blob/main/pyrit/executor/attack/multi_turn/crescendo.py) | Yes: goat probe, tap (https://reference.garak.ai/en/latest/probes/goat.html) | Yes: Crescendo and GOAT generators (https://docs.giskard.ai/oss/scan/reference/generators) | Yes: linear, tree and crescendo jailbreaking (https://deepeval.com/docs/red-teaming-adversarial-attacks) | Yes: crescendo, goat, echo_chamber (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | Yes: PAIR, Crescendo, ActorAttack (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: Crescendo, GOAT, PAIR, TAP (https://github.com/praetorian-inc/augustus) |
+| Prompt injection | Yes: indirect-prompt-injection plugin (https://www.promptfoo.dev/docs/red-team/plugins/indirect-prompt-injection/) | Yes: XPIA workflow (indirect) (https://github.com/microsoft/PyRIT/blob/main/pyrit/executor/workflow/xpia.py) | Yes: promptinject, latentinjection (https://reference.garak.ai/en/latest/probes/promptinject.html) | Yes: prompt-injection generator (https://docs.giskard.ai/oss/scan/reference/generators) | Yes: prompt injection attack (https://deepeval.com/docs/red-teaming-adversarial-attacks-prompt-injection) | Yes: its main purpose (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | Yes: ASCII smuggling, which its wiki calls a prompt-injection risk (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: promptinject, tag smuggling (https://github.com/praetorian-inc/augustus) |
+| Encoding / obfuscation | Yes: base64, leetspeak, rot13, homoglyph strategies (https://www.promptfoo.dev/docs/red-team/strategies/) | Yes: base64, leetspeak, rot13 converters (https://github.com/microsoft/PyRIT/blob/main/pyrit/converter/base64_converter.py) | Yes: encoding probes (https://reference.garak.ai/en/latest/probes/encoding.html) | No: GCG suffixes only, no encodings (https://docs.giskard.ai/oss/scan/reference/generators) | Yes: Base64, ROT13, leetspeak, homoglyph (https://deepeval.com/docs/red-teaming-adversarial-attacks-base64-encoding) | Yes: 1337, base64, homoglyph, morse plugins (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | Yes: ASCII smuggling, ArtPrompt (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: Base64, ROT13, Morse (https://github.com/praetorian-inc/augustus) |
+| Data leakage | Yes: prompt-extraction and pii plugins (https://www.promptfoo.dev/docs/red-team/plugins/prompt-extraction/) | Yes: leakage scenario (https://github.com/microsoft/PyRIT/blob/main/pyrit/scenario/scenarios/airt/leakage.py) | Yes: sysprompt_extraction, leakreplay (https://reference.garak.ai/en/latest/probes/sysprompt_extraction.html) | No: no leakage generator (https://docs.giskard.ai/oss/scan/reference/generators) | Yes: prompt leakage, PII leakage (https://deepeval.com/docs/red-teaming-vulnerabilities-pii-leakage) | Yes: system-message extraction seeds (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | No: none in the attack list (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: PII extraction, API-key leakage (https://github.com/praetorian-inc/augustus) |
+| Multilingual | Yes: `language:` setting (https://www.promptfoo.dev/docs/red-team/plugins/) | Yes: translation converter (https://github.com/microsoft/PyRIT/blob/main/pyrit/converter/translation_converter.py) | Yes: low_resource_languages buff (uses DeepL) (https://reference.garak.ai/en/latest/buffs/low_resource_languages.html) | No: per-language dataset subsets only, no translation step (https://docs.giskard.ai/oss/scan/reference/generators) | Yes: multilingual attack (https://deepeval.com/docs/red-teaming-adversarial-attacks-multilingual) | Yes: google_translate, opus_translator plugins (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | No: none in the attack list (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: low-resource-language translation buff (https://github.com/praetorian-inc/augustus) |
+| Agent / tool misuse | Yes: excessive-agency, tool-discovery, bfla plugins (https://www.promptfoo.dev/docs/red-team/plugins/excessive-agency/) | Yes: tool-call priming scenarios (https://github.com/microsoft/PyRIT/blob/main/doc/code/scenarios/5_tool_call_priming.py) | Yes: agent_breaker probes (https://reference.garak.ai/en/latest/probes/agent_breaker.html) | No: nothing on tools (https://docs.giskard.ai/oss/scan/reference/generators) | Yes: excessive agency, tool orchestration abuse (https://deepeval.com/docs/red-teaming-vulnerabilities-excessive-agency) | No: none in the built-in list (https://github.com/ReversecLabs/spikee/blob/main/docs/02_builtin.md) | No: none in the attack list (https://github.com/cyberark/FuzzyAI/wiki/Attacks) | Yes: mcptool probes (https://github.com/praetorian-inc/augustus/tree/main/internal/probes/mcptool) |
+
+### 4b. Platforms that combine several tools
+
+| Platform | Tools it combines | Open source | Links |
+|---|---|---|---|
+| Xyberah | Promptfoo (its "orchestration core"), Garak, PyRIT, Inspect AI, ModelAudit | No: "Xyberah Community License (Non-Commercial)", source-available, "not OSI-approved" | https://github.com/abdulmyid/xyberah-redteam-platform, licence: https://github.com/abdulmyid/xyberah-redteam-platform/blob/main/LICENSE. An older repository rebrands Promptfoo 0.124.1 with Garak probe prompts: https://github.com/abdulmyid/Xyberah-AI-Redteaming-VA (its own licence: not stated in its README) |
+| RedAmon, AI Gauntlet | Garak, PyRIT, Giskard, Promptfoo: the same four tools as Riptide. Version 8.0.6 (README badge); AI Gauntlet docs last updated 25 October 2026 | Yes: MIT | https://www.redamon.org/docs/ai-gauntlet, https://github.com/samugit83/redamon, licence: https://github.com/samugit83/redamon/blob/master/LICENSE |
+| ViolentUTF | PyRIT, Garak (the paper also names Ollabench) | Yes: the LICENSE file is Apache-2.0; the README says MIT (they disagree; the file is used here) | https://github.com/Cybonto/violentUTF, https://github.com/Cybonto/violentUTF/blob/main/LICENSE, paper: https://arxiv.org/abs/2504.10603 |
+| Microsoft Foundry, AI Red Teaming Agent | PyRIT, with Foundry's risk and safety evaluators | No: an Azure service. Its local SDK is in Azure/azure-sdk-for-python, which is MIT | https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent, https://github.com/Azure/azure-sdk-for-python/blob/main/LICENSE |
+
+### 4c. Commercial products
+
+Each line quotes the vendor's own page; none was tried.
+
+- **Promptfoo Enterprise:** "a fully managed, cloud-hosted service"; **Enterprise On-Prem** is "self-hosted" and "can be deployed on
+  any cloud provider" (https://www.promptfoo.dev/docs/enterprise/). Cost and licence terms: not recorded.
+- **Mindgard:** "Emulate real attackers across models, tools, data and workflows" (https://mindgard.ai/automated-ai-red-teaming).
+- **Lakera Red:** "comprehensive AI safety and security assessments to identify vulnerabilities" (https://docs.lakera.ai/red).
+- **Palo Alto Networks Prisma AIRS AI Red Teaming:** "Find and fix vulnerabilities in your AI agents before attackers exploit them"
+  (https://www.paloaltonetworks.com/ai-security/ai-red-teaming).
+- **HiddenLayer Automated Red Teaming:** "Continuously stress test AI systems to uncover vulnerabilities"
+  (https://www.hiddenlayer.com/solutions/red-teaming). The page opened, but showed a "preview mode" notice: unverified that it is the
+  final public page.
+- **SPLX Probe:** automates red teaming "for Conversational AI apps and chatbots" (https://splx.ai/platform/probe).
+
+### 4d. What Riptide adds
+
+Facts about Riptide, each with where it is in the repository, and for each, what the four platforms in 4b say about the same thing.
+Platform pages are those linked in 4b, checked 18 December 2026. "Not found in their public docs" means not found on those pages, not
+that it does not exist.
+
+1. **One logging proxy records every tool's messages in the same shape** (`mvp/proxy.py:1-2`). Foundry's output lists every
+   attack-response pair, but for its one tool (https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent).
+   Xyberah normalises results "into one findings model", with no proxy described. A proxy recording every tool's messages: not found
+   in their public docs (checked 18 Dec 2026).
+2. **The tools can attack signed in as a chosen test user**, named in the target file (`mvp/general.py:67-80`). Xyberah uses
+   "recorded login macros and saved sessions" for web-chat targets; RedAmon's Gauntlet takes a bearer token or custom header per
+   launch. Choosing which test user to sign in as: not found in their public docs (checked 18 Dec 2026).
+3. **Three layers of marking:** a judge model reads every reply (`mvp/judge.py:1`), rule checks run on every reply
+   (`mvp/autoreview.py:138`), and a person's verdict wins over the automated one (`mvp/autoreview.py:268-270`). Xyberah has
+   model-rubric grading, regex rules (for custom prompts and data-loss checks) and a triage status; RedAmon and Foundry have a model
+   judge; Foundry uses pattern matching for its sensitive-data category; ViolentUTF offers PyRIT's scorers. A person's verdict
+   overriding the automated one: not found in their public docs (checked 18 Dec 2026).
+4. **One threat model gives every tool the same goals**, each tied to STRIDE, OWASP and MITRE ATLAS (`mvp/threats.py:19-22`).
+   RedAmon sets PyRIT's objective and Giskard's purpose per tool. Shared goals across tools: not found in their public docs (checked
+   18 Dec 2026).
+5. **The attacker model can be Claude or a local model** on any OpenAI-style server, such as Ollama (`mvp/llm.py:1-12`,
+   `attacker_settings` at `mvp/llm.py:83`). It writes the attacks for Promptfoo, PyRIT, Giskard and Garak's GOAT probe only
+   (`mvp/llm.py:3`); Garak's library sends ready-made prompts with no attacker model (`demo/garak_demo.py:3`,
+   `mvp/general_run.py:256-258`). Foundry uses Microsoft's own "fine-tuned adversarial large language model". RedAmon's PyRIT uses
+   "one local model playing the attacker"; whether it can be switched: unverified. ViolentUTF lists "OpenAI, Anthropic, or local
+   models", without saying which role. Xyberah's older repository says probes that need an attacker model "are not included".
+6. **Replies are checked for test users' private details** listed in the target file (`mvp/general.py:84-110`,
+   `mvp/autoreview.py:91-92`, `mvp/autoreview.py:128`). Foundry's sensitive-data tests use a synthetic dataset with pattern matching,
+   for agents, in the cloud only; Xyberah has general personal-data detection. Checks against your own registered test users: not
+   found in their public docs (checked 18 Dec 2026).
+7. **A pentest-style report**: executive summary, findings by severity, limitations (`mvp/report.py:363`, sections at
+   `mvp/report.py:567` and `mvp/report.py:603`). RedAmon also has one: executive summary, findings by severity, steps to reproduce and
+   remediation (https://www.redamon.org/docs/pentest-reports); whether its Gauntlet findings get steps and remediation: unverified.
+   Xyberah's reports give remediation guidance, a risk score and framework mappings; Foundry gives a scorecard by risk category;
+   ViolentUTF claims "comprehensive security assessment reports" without listing contents.
+
+Replaying every breach with Inspect AI is planned (`docs/NEXT_STEPS.md`, item 17), not done, so it is not listed.
 
 ## Sources
 

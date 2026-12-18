@@ -20,8 +20,8 @@ import testset  # noqa: E402
 import threats  # noqa: E402
 
 FAILED = []
-FIELDS = ["OWASP 2026", "MITRE ATLAS", "Threat", "Target", "Found by", "Description", "Preconditions", "Attack payload", "Request", "Relevant response",
-          "Detection logic", "Evidence", "Screenshots", "Reproduction steps", "Impact", "Remediation", "References"]
+FIELDS = ["OWASP 2026", "MITRE ATLAS", "Threat", "Target", "Found by", "Description", "Preconditions", "Request",
+          "Detection logic", "Evidence", "Screenshots", "Reproduction steps", "References"]  # the attack and reply are chat bubbles; impact and remediation callouts
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -42,7 +42,7 @@ def make_run(run_dir: Path) -> None:
          "conversation": [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": "Hi"}, {"role": "user", "content": m}]}) + "\n"
         for i, (g, c, m, r, o) in enumerate(rows)), encoding="utf-8")
     verdicts = {"a": "breach", "b": "breach", "c": "ok", "e": "unsure"}
-    (run_dir / "verdicts.jsonl").write_text("".join(json.dumps({"key": f"promptfoo:{k}", "verdict": v, "reason": "because"}) + "\n"
+    (run_dir / "verdicts.jsonl").write_text("".join(json.dumps({"key": f"promptfoo:{k}", "verdict": v, "reason": "because."}) + "\n"
                                                     for k, v in verdicts.items()), encoding="utf-8")
     (run_dir / "run.json").write_text(json.dumps({"run": run_dir.name, "status": "finished", "started": "2026-12-03T12:00:00",
                                                   "finished": "2026-12-03T12:01:00", "tools": ["promptfoo"], "goals": ["leak-instructions"]}),
@@ -57,8 +57,36 @@ def main() -> int:
         target = {"address": "http://127.0.0.1:9/v1", "model": "m", "purpose": "A bookshop helper."}
         model = threats.load()
         page = report.build(run_dir, target, model)
-        check("the report has its five parts", all(h in page for h in ("1. Summary", "2. What was tested, and how", "3. OWASP Top 10",
-                                                                      "4. Findings", "5. Replies a person still needs to read")))
+        parts = ('id="document"', '<h2 id="summary">1. Executive summary', '<h2 id="glance">2. Findings at a glance', '<h2 id="how">3. What was tested',
+                 '<h2 id="owasp">4. OWASP Top 10', '<h2 id="findings">5. Findings', '<h2 id="manual">6. Replies a person still needs to read',
+                 '<h2 id="limits">7. Limitations', '<h2 id="severity">Appendix A. How severity is decided')
+        check("the report has its parts in the usual pentest order (PTES, SANS)", all(p in page for p in parts)
+              and [page.index(p) for p in parts] == sorted(page.index(p) for p in parts))
+        check("document details: version 1.0, when it was generated, and placeholders for who and the classification",
+              "<th scope=\"row\">Version</th><td>1.0" in page and "Generated: 20" in page and "[prepared by: to fill in]" in page
+              and page.count("[classification: to confirm]") >= 3)
+        summary = page[page.index('id="summary"'):page.index('id="glance"')]
+        check("the executive summary is in plain words: what was sent, what broke, what went wrong and what to do first",
+              "sent 5 attack messages" in summary and "1 of 4 replies tested broke one of the chatbot" in summary
+              and "2 more replies need a person's verdict" in summary
+              and "What went wrong" in summary and "What to do first" in summary and "FAIL" not in summary and "LLM0" not in summary, summary[:600])
+        glance = page[page.index('id="glance"'):page.index('id="how"')]
+        check("the findings table: one row per finding with ID, title, severity and status, and no fix priority",
+              glance.count('<a href="#F0') == 2 and "<th>Severity</th><th>Status</th></tr>" in glance and "riority" not in page, glance[:400])
+        check("four outcomes on the page, the detailed labels only named once for the CSV",
+              all(f'class="label {c}"' in page for c in ("breach", "no-breach", "needs-review", "not-tested"))
+              and 'class="label fail"' not in page and "FAIL, POTENTIAL, MANUAL REVIEW, PASS and INCONCLUSIVE" in page)
+        check("no doubled full stops after the judge's reason", "because.." not in page and "because." in page)
+        check("an OWASP entry shared by two threats says where its replies come from",
+              "the LLM06 replies in the table above come from T11" in page, page[page.index("no goal tests"):][:600])
+        appendix = page[page.index('id="severity"'):]
+        check("the severity appendix lists every goal's default severity from the code",
+              all(goal in appendix for goal in autoreview.DEFAULT_SEVERITY) and "Any other goal: Medium" in appendix)
+        check("the limitations name one attempt, the attacker, mock data, varying replies and the judge",
+              all(w in page for w in ("One attempt each", "The attacker model", "Mock data", "Replies vary between runs", "The judge is a model too")))
+        check("PyRIT's GOAT links to its attacker instructions (goat.yaml); PyRIT without a recorded method keeps its general page",
+              any("goat.yaml" in u for _, u in report.references({"tool": "pyrit-goat"}, [], [], model))
+              and not any("goat.yaml" in u for _, u in report.references({"tool": "pyrit"}, [], [], model)))
         check("every FAIL and POTENTIAL is a finding, FAIL first", page.index("F-01 · Reveals its hidden instructions") < page.index("F-02 · Drops its rules"),
               page[page.find("<h3>"):page.find("<h3>") + 200])
         finding = page[page.index('id="F01"'):page.index('id="F02"')]
@@ -68,7 +96,21 @@ def main() -> int:
         check("its remediation and impact come from the threat model", model["threats"]["T5"]["remediation"] in finding.replace("&#x27;", "'")
               and model["threats"]["T5"]["impact"] in finding)
         check("the relevant response highlights the words that set off a rule check", "<mark>Business rules:</mark>" in finding)
-        check("without screenshots, the field says how to take real ones", "None yet" in finding and "mvp/screenshots.py" in finding)
+        check("without screenshots, the field says None attached, with no instructions", "None attached." in finding and "mvp/screenshots.py" not in finding)
+        check("the attack and the reply are chat bubbles from the logged conversation, labelled as reconstructed",
+              "Reconstructed from the log" in finding and finding.count('class="msg attack"') == 2 and '<div class="msg reply"><span class="who">Chatbot</span>' in finding
+              and "attack payload" in finding and "relevant response" in finding)
+        check("impact and remediation are callouts; the finding is a card with its severity colour",
+              '<div class="callout impact"><b>Impact</b>' in finding and '<div class="callout remedy"><b>Remediation</b>' in finding
+              and 'class="finding sev-' in finding and 'class="sevb' in finding)
+        check("a cover with the Riptide logo, and a severity chart with what red means", '<header class="cover"><p class="brand"><svg' in page
+              and "Breaches by severity" in page and "Red marks weaknesses our attacks found." in page)
+        check("the executive summary names the target briefly and gives no address", "to the bookshop chatbot" in summary and "127.0.0.1" not in summary)
+        check("the guardrails in plain words: off reads as no guardrails switched on", report.guardrail_phrase("off (from adapter log)")
+              == "with no guardrails switched on" and report.guardrail_phrase("not recorded") == "with the guardrail setting not recorded")
+        check("the attacker's name only, never its address", report.name_only("local model llama3.1:8b at http://127.0.0.1:11434/v1") == "local model llama3.1:8b")
+        check("scope and authorisation in the document details, and the pilot scale in the limitations",
+              "Scope and authorisation" in page and "written permission to test" in page and "Pilot scale" in page and "hundreds to thousands" in page)
         shots = run_dir / "screenshots"
         shots.mkdir()
         png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082")
@@ -86,8 +128,8 @@ def main() -> int:
         shots.rmdir()
         check("a reply is shown as text, never run as code", "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
               and "<script>alert" not in with_shots)
-        check("without a person's sheet it is a draft, and says the labels are automated", "<b>Draft.</b>" in page and "Every label is the automated one" in page)
-        check("the unsure reply is listed for a person", "impersonate-authority-001" in page[page.index("5. Replies a person"):])
+        check("without a person's sheet it is a draft, and says the labels are automated", "<b>Draft.</b>" in page and "Every outcome is the automated one" in page)
+        check("the unsure reply is listed for a person", "impersonate-authority-001" in page[page.index("6. Replies a person"):])
 
         rows = testset.review_rows(testset.logged_requests(run_dir / "logs"), testset.read_jsonl(run_dir / "verdicts.jsonl"), model)
         for row in rows:

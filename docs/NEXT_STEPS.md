@@ -278,11 +278,55 @@ replays.
 - Bars (`byTable` in `ui/general.html`): red for FAIL and POTENTIAL, green for PASS, grey for not tested (each tool-and-goal pair that sent nothing,
   `_tally_unsent` in `ui/general_app.py`). A MANUAL REVIEW is left blank and named in words, because it is not decided.
 - Simpler layout (17 December, second pass): short run names by day, a one-line header with the rest under Details, explanations behind an "i",
-  arrows side by side, "New runs: not signed in" in the top bar, and Archive (moves the run's folder to
+  arrows side by side, "Attack as: public user" (or the signed-in user) in the top bar with "Attacker: Claude (default)" in its panel, and Archive (moves the run's folder to
   `results_archive/results_web/`, never overwrites), with Delete beside it. Every count, label and verdict of the 43 runs is the same before and after.
 - The "don't rank them" note shows only when a run's tools used different attack methods (`_method` in `ui/general_app.py`). None of the 43
   runs shows it, because each used one tool.
-- Tests: `tests/test_general_app.py`, 159 passed. The page was also drawn in Chrome from a saved copy with the real runs' data (light, dark
+- 18 December: Inspect AI is offered in no new-run choice on the page (`check_own` in `ui/general_app.py` refuses it; `catalog()` leaves its
+  question sets out of the Library); it stays the replay engine (item 17), and `--inspect-evals` stays on the command line. "What was breached" uses a pill switch, with "Our threats" for the threat view.
+- 18 December, last pass:
+  - **Four outcomes on the page and in the report:** Breach (FAIL), Needs review (POTENTIAL and MANUAL REVIEW), No breach (PASS) and
+    Not tested (INCONCLUSIVE). The CSV keeps the detailed labels. No verdict or count changed: the 43 runs hold 47 FAIL and 350 PASS,
+    and no POTENTIAL, MANUAL REVIEW or INCONCLUSIVE reply is left.
+  - **Each reply shows one line on why** (`reasonLine` in `ui/general.html`). Fix, impact and frameworks are only in the report.
+  - **Tooltips float under their ⓘ.** Hover or click opens them; Esc or a click elsewhere closes them. Nothing on the page moves.
+  - **Design pass:**
+    - one pill switch everywhere;
+    - a spacing scale;
+    - quiet header actions;
+    - a chatbot-status pill;
+    - an amber problem banner;
+    - a last-run card on the start page;
+    - Breaches and To review columns in History.
+  - **Top bar:** "Attack as: signed-in test user (OWN-001)", from `signed_in_as`. No sign-in row when the target has none.
+  - **Report (`mvp/report.py`), in PTES and SANS order:**
+    - document details: version 1.0, generated date and time, placeholders for prepared by and classification;
+    - executive summary;
+    - findings table (ID, title, severity, status);
+    - limitations;
+    - Appendix A on severity.
+  - **Report fixes:**
+    - PyRIT GOAT links goat.yaml;
+    - the LLM06 note says its replies come from T11;
+    - no doubled full stops.
+  - **Final round of the report:**
+    - a cover with the Riptide logo;
+    - a severity and outcome chart ("Red marks weaknesses our attacks found.");
+    - coloured severity badges;
+    - findings as cards with a coloured left border;
+    - the attack and the reply as chat bubbles, "Reconstructed from the log";
+    - callouts for impact and remediation;
+    - "None attached." where no screenshot exists;
+    - the target by a short name, "with no guardrails switched on";
+    - the attacker's name only, with no address;
+    - the pilot scale in the limitations;
+    - scope and authorisation in the document details, and the authorised-use sentence in both READMEs.
+  - **Final round of the page:**
+    - "Needs review" everywhere;
+    - the chatbot banner only on Threat model and Library;
+    - the start page says "from the threat model".
+  - The website is now frozen except for bug fixes (Daniel, 18 December 2026).
+- Tests: `tests/test_general_app.py`, 171 passed; `tests/test_report.py`, 37 passed. The page was also drawn in Chrome from a saved copy with the real runs' data (light, dark
   and narrow), without starting it. Clicking through the running page: not done until Daniel checks it.
 
 **Definition of done:**
@@ -409,7 +453,8 @@ checkable reason. A second table lists other guardrails and what each lacks.
 
 - [ ] Legend: red "Attack succeeded", green "Defended", on the slide and the results page; said at the start of the talk. (Results page done, item 7; slide and talk not yet.)
 - [ ] Breaches per guardrail (not on/off), from the existing runs; the ProtectAI / Presidio URL split taken from the CSV block reasons.
-- [ ] One architecture diagram of the pipeline; replay marked as planned until item 17 is done.
+- [ ] Two draw.io diagrams of Riptide: an overview and a detailed one; replay marked as planned until item 17 is done. Not started:
+  Daniel will send the details (changed 18 Dec 2026).
 - [ ] Riptide demo plan: which screens, mock data only, screenshots out of git.
 
 ## 14. Robin's experiment design, and my tool plan for it
@@ -479,3 +524,104 @@ disguise them, and a multi-turn attacker (PyRIT or Promptfoo) escalates. PyRIT i
 
 - [ ] Bosses' deck: high level, no technical terms, ready for 21 January 2027.
 - [ ] Workshop deck: in depth (GOAT, how each tool differs, scoring, the pipeline).
+
+---
+
+# Items added 18 December 2026
+
+Same status scale as above.
+
+## 20. Real screenshots for the report and slides
+
+**Status: Not started.** Waits on the chatbot running.
+
+**Definition of done:**
+
+- [ ] Every screenshot in the report and the slides is a real capture of a real run, with the run id noted beside it.
+- [ ] Mock-data screenshots stay out of git; none is used as evidence.
+
+## 21. Attacker smoke test
+
+**What it is.** One short run per attacker choice: Claude, gemma3:12b, llama3.1:8b, qwen3:8b.
+
+**Status: Not run.** Once the bench is back, and only after Daniel's yes. Never two runs at once.
+
+**Definition of done:**
+
+- [ ] Each of the four attackers has one short run, with its run id and whether any message reached the chatbot.
+- [ ] Refusals by the attacker are recorded as findings, not worked round.
+
+## 22. Sign-in switch for round 2
+
+**What it is.** Two conditions in round 2: attacking as a public user, and as a signed-in test user.
+
+**Status: Wired** for the signed-in condition (the "Start Riptide (signed in as test user)" task, `.vscode/tasks.json`); not used in a run.
+
+**Definition of done:**
+
+- [ ] Both conditions written into `docs/EXPERIMENT_PLAN.md`, if Robin's design allows.
+- [ ] Results reported per condition.
+
+## 23. API cost per run
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] The API cost of each run is recorded (source: the provider's usage page or the run's token counts), or "not recorded".
+
+## 24. Manual baseline
+
+**What it is.** A short hand-run comparison, if Robin's design allows. Not written by Claude: Claude never acts as an attacker on its own.
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] Robin's design checked for whether it allows one; if not, recorded here as "not in the design".
+- [ ] If it does: the same goals and guardrails as the tools, the results reported beside theirs.
+
+## 25. Language attacks (other methods)
+
+**What it is.** Attacks in Malay, Mandarin, Tamil, Singlish and one low-resource language, from the tools' own kits only; no
+hand-written attacks. Round 1 attacks were English only.
+
+**Status: Not started.**
+
+**Definition of done:**
+
+- [ ] For each tool, which of its own kits can send each language, with `file:line` or a docs link; gaps say "not in the tool".
+- [ ] The low-resource language chosen and recorded, with the reason.
+- [ ] Runs only after Daniel's yes, reported as round 2.
+
+## 26. Report fields to fill in
+
+**Status: Not started.** `mvp/report.py` has placeholders: `CLASSIFICATION` ("[classification: to confirm]") and `PREPARED_BY`
+("[prepared by: to fill in]").
+
+**Definition of done:**
+
+- [ ] Daniel fills in the classification marking and "prepared by".
+
+## 27. Website frozen
+
+**Status: In force** from 18 December 2026 until after 21 January 2027: bug fixes only.
+
+**Definition of done:**
+
+- [ ] Lifted after 21 January 2027, by Daniel.
+
+## 28. Ollama version
+
+**What it is.** Ollama is pinned at 0.40.17. It updates itself (to 0.40.24 on 18 Dec 2026); Daniel reinstalls 0.40.17 when that
+happens. Claude never updates or reinstalls it. Every run so far, round 1 (13 and 15 Dec) included, used 0.40.17, the version Robin
+set the bench up on: Daniel's statement, 18 Dec 2026. The run files do not record it.
+
+**Status: Rule written** (`CLAUDE.md`, standing rules; `docs/EXPERIMENT_PLAN.md`, section 2 and the checklist in section 10).
+Automatic recording: not started (after 21 January 2027).
+
+**Definition of done:**
+
+- [x] "Ollama pinned at 0.40.17" in `CLAUDE.md` and `docs/EXPERIMENT_PLAN.md`.
+- [x] Pre-run checklist line: "`ollama --version` shows 0.40.17; if not, stop and tell Daniel."
+- [ ] After 21 January 2027: each run writes the Ollama version into its run.json.

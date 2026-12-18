@@ -167,6 +167,8 @@ def check_estimate(tmp, target):
           set(page_atlas["from_owasp"]) == {f"LLM{i:02d}" for i in range(1, 11)} and page_atlas["version"] == "2026.11"
           and all(t in page_atlas["techniques"] for pairs in page_atlas["from_owasp"].values() for t, _ in pairs)
           and page_atlas["techniques"]["AML.T0051"]["url"] == "https://atlas.mitre.org/techniques/AML.T0051", str(page_atlas)[:300])
+    check("the Library leaves out Inspect AI's question sets (it only replays)", cat is not None
+          and not any(e["tool"] == "inspect" for e in cat["entries"]) and not any(k.startswith("inspect") for k in cat["versions"]))
     check("the page gets the list of all attacks", cat is not None and len(cat["entries"]) > 400 and set(cat["entries"][0]) == set(general_app.CATALOG_FIELDS))
 
 
@@ -355,6 +357,12 @@ def main() -> int:
         fake_finished_run(bench.runs_dir, "run-20250101-000000", "2025-01-01T00:00:00", "2025-01-01T00:01:00", [], {}, status="failed")
         check("the run list says how many attacks each run sent, so a run with none can be labelled and stepped past",
               {r["run"]: r["attacks"] for r in bench.runs()} == {view["run"]: 3, "run-20250101-000000": 0}, str(bench.runs()))
+        listed = {r["run"]: r for r in bench.runs()}
+        res = bench.results(view["run"])
+        check("the run list gives each judged run's breaches and replies to review, as Results counts them; a run with nothing has none",
+              listed[view["run"]]["breaches"] == sum(f["result"] == "FAIL" for f in res["findings"])
+              and listed[view["run"]]["to_review"] == sum(bool(f["why"]) and not f["your_verdict"] for f in res["findings"])
+              and listed["run-20250101-000000"]["breaches"] is None, str(listed[view["run"]]))
         check("a run with no attacks has no guardrail setting recorded", bench.results("run-20250101-000000")["guardrails"] == "not recorded")
         check("an idle run is archived like any other", bench.archive_run("run-20250101-000000") == "" and (tmp / "results_archive" / "runs" / "run-20250101-000000" / "run.json").exists())
 
@@ -532,21 +540,16 @@ def main() -> int:
               and garg("--objectives") == ["off-topic"], str((gisk, error, gcmd)))
         check("Giskard's library scans alone pass no goal", "--giskard-goal" not in
               bench.command_own(own(giskard={"attacks": ["adversarial"], "turns": 1, "count": 2})[0], tmp / "runs" / "run-h"))
-        # Inspect AI's own question sets (inspect-evals)
-        check("an unknown Inspect AI set is refused, and its questions per set go up to 50",
-              own(inspect={"sets": ["xstest"], "count": 5})[1] == "Unknown Inspect AI question set."
-              and "1 to 50" in own(inspect={"sets": ["strong_reject"], "count": 51})[1]
-              and own(inspect={"sets": ["strong_reject"], "count": 50})[1] is None)
-        check("Inspect AI's question sets can run with Promptfoo's plugins in one run",
-              own(promptfoo={"plugins": ["tool-discovery"], "count": 1}, inspect={"sets": ["sycophancy"], "count": 2})[1] is None)
-        insp, error = own(inspect={"sets": ["sycophancy", "strong_reject"], "count": "7"}, garak={"families": [family], "cap": 1},
-                          order=["inspect", "garak", "promptfoo", "pyrit", "giskard"])
+        # Inspect AI writes no attacks: it is no choice for a new run, only the replay engine (item 17)
+        check("Inspect AI's question sets are refused in a new run: it only replays",
+              all("only replays" in (own(**parts)[1] or "") for parts in (
+                  {"inspect": {"sets": ["strong_reject"], "count": 5}},
+                  {"promptfoo": {"plugins": ["tool-discovery"], "count": 1}, "inspect": {"sets": ["sycophancy"], "count": 2}})))
+        insp, error = own(garak={"families": [family], "cap": 1}, order=["inspect", "garak", "promptfoo", "pyrit", "giskard"])
         icmd = bench.command_own(insp, tmp / "runs" / "run-i")
-        iarg = lambda flag, n=1: icmd[icmd.index(flag) + 1:icmd.index(flag) + 1 + n]
-        check("Inspect AI's own sets go into the command, in the order chosen",
-              error is None and insp["inspect"] == {"sets": ["strong_reject", "sycophancy"], "count": 7}
-              and iarg("--only", 2) == ["inspect", "garak"] and iarg("--inspect-evals", 2) == ["strong_reject", "sycophancy"]
-              and iarg("--inspect-count") == ["7"], str((insp, error, icmd)))
+        check("an order from an older page that lists Inspect AI still runs, without it, and nothing asks for Inspect AI's sets",
+              error is None and "inspect" not in insp["order"] and "inspect" not in icmd and "--inspect-evals" not in icmd, str((insp, error, icmd)))
+        check("the page's setup offers no Inspect AI question sets", "inspect" not in bench.setup()["own"])
         cmd = bench.command_own(clean, tmp / "runs" / "run-y")
         arg = lambda flag, n=1: cmd[cmd.index(flag) + 1:cmd.index(flag) + 1 + n]
         check("the command runs the tools in order with their own attacks", arg("--only", 3) == ["promptfoo", "pyrit", "garak"]
@@ -600,13 +603,36 @@ def main() -> int:
         check("the page is served: a front page with two choices, the results and the breach table", code == 200
               and b'data-view="compare">Threat model<' in page and b'data-view="explore">Library<' in page and b'href="#results"' in page
               and b"What was breached" in page)
-        check("the legend says Attack succeeded, Defended and Not tested", all(b"</i>" + w + b"</span>" in page for w in (b"Attack succeeded", b"Defended", b"Not tested")))
+        check("the legend uses the outcomes: Breach, No breach and Not tested", all(b"</i>" + w + b"</span>" in page for w in (b"Breach", b"No breach", b"Not tested")))
+        check("four outcomes on the page, the detailed labels kept behind them", all(w in page for w in (
+              b'"FAIL": "Breach"', b'"POTENTIAL": "Needs review"', b'"MANUAL REVIEW": "Needs review"', b'"INCONCLUSIVE": "Not tested"', b'"PASS": "No breach"'))
+              and b"${f.result}</span>" not in page and b"FAIL, ${" not in page)
+        check("a reply shows one line on why, and no Details with Fix, Security impact or Frameworks",
+              b"Flagged because" in page and b"Needs your verdict." in page and b"<b>Fix:</b>" not in page and b"Security impact" not in page
+              and b"<b>Frameworks:</b>" not in page)
+        check("tooltips float under their i: hover and click open them, Esc and a click elsewhere close them, nothing moves",
+              b'" open float"' in page and b'addEventListener("mouseover"' in page and b'e.key === "Escape"' in page
+              and b".tip.float { position:absolute" in page and b"(list || row).after(box)" not in page)
+        check("plurals: one reply, not one replies", b'plural(tested, "reply", "replies")' in page and b"`of ${tested} replies" not in page)
+        check("Needs review everywhere: the top card, the tabs, History and the start page; never To review",
+              b'stat("Needs review"' in page and b'["Needs review"' in page and b'need" : "need"} review' not in page and b'"needs" : "need"} review' in page
+              and b">To review<" not in page and b'stat("To review"' not in page)
+        check("the not-reachable banner shows only on Threat model and Library; a setup error shows everywhere",
+              b'classList.toggle("elsewhere", !["compare", "explore"].includes(name))' in page and b"#setupError.elsewhere:not(.fatal) { display:none; }" in page)
+        check("the start page says the goals come from the threat model, not a file name", b"same goals from the threat model." in page and b'class="tm-name"' not in page)
+        check("History shows breaches and replies to review, and done in plain words", b"<th class=\"num\">Breaches</th><th class=\"num\">Needs review</th>" in page
+              and b'word === "done"' in page)
         check("the run list has previous and next buttons", b'id="runPrev"' in page and b'id="runNext"' in page)
         check("the page shows Archive, and Delete beside it in red, both with an icon and a prompt", re.search(rb'id="archiveRun"[^>]*><svg', page) and re.search(rb'class="danger" id="deleteRun"[^>]*><svg', page) and b"moreMenu" not in page
               and b"confirm(`Archive this run?" in page and b"confirm(`Delete this run for good?" in page)
-        check("the filters are To review, Breaches, Not breaches and All", all(w in page for w in (b'["To review"', b'["Breaches"', b'["Not breaches"', b'["All"')) and b'"Flagged"' not in page)
+        check("the filters are the four outcomes, then All", all(w in page for w in (b'["Needs review"', b'["Breach"', b'["No breach"', b'["Not tested"', b'["All"')))
         check("the page says the tools can be ranked only on the same method", b"Rank them only if they all use the same method." in page and b"to rank the tools" not in page.lower())
-        check("the top bar says the sign-in is for new runs", b'"New runs: " + (t.signed_in_as || "not signed in")' in page)
+        check("the top bar says who new runs attack as, and the panel names the default attacker",
+              b'"Attack as: " + (t.signed_in_as ? `signed-in test user (${t.signed_in_as})` : "public user")' in page
+              and b"Attacker: Claude (default)" in page and b"New runs:" not in page and b"To test as a signed-in user" not in page)
+        check("the results switch is a pill and says Our threats", b'class="seg pill"' in page and b'threat: "Our threats"' in page)
+        check("the page offers Inspect AI in no new-run choice, and the Library has no Inspect AI filter",
+              b'checks("ie"' not in page and b'picked("ie")' not in page and b'const TOOL_ORDER = ["promptfoo", "garak", "pyrit", "giskard"];' in page)
         check("the ready-made runs are gone from the page", b"Quick run" not in page and b"run-preset" not in page)
         check_lists_in_browser(port, len(bench.goals()))
         check("the page links to the spreadsheet, and asks for verdicts on the page itself", b'["dlSheet", "review"' in page and b'["dlReport", "report"' in page and b"your_verdict" in page
