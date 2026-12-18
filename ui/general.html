@@ -16,17 +16,17 @@
           --accent:#2563eb; --fill:#2563eb; --fill-hover:#1d4ed8; --accent-ink:#ffffff; --soft:#eef2f7; --sel:#eef4ff;
           --good:#14733a; --good-bg:#e2f4e8; --bad:#b42318; --bad-bg:#fde8e6; --warn:#946200; --warn-bg:#fff4d6; --warn-line:#f0d9a8;
           --hi:#b42318; --med:#9a5b00; --low:#2f6db5; --attack-bg:#fdf0ee; --attack-line:#f3d3cf; --mark-bg:#ffd9d5; --mark-ink:#7d1610;
-          --term-bg:#151a23; --term-ink:#e3e8f0; --shadow:0 1px 2px rgba(21,26,35,.05); --pop:0 12px 32px rgba(21,26,35,.16);
+          --idle:#9aa5b4; --term-bg:#151a23; --term-ink:#e3e8f0; --shadow:0 1px 2px rgba(21,26,35,.05); --pop:0 12px 32px rgba(21,26,35,.16);
           --top:rgba(255,255,255,.95); --top-ink:#151a23; --top-muted:#5f6b7c; --top-hi:#eef2f7; --top-line:#e3e7ed; color-scheme:light; }
   :root[data-theme="dark"] { --bg:#0e1014; --card:#15181e; --card-2:#1b1f27; --ink:#e6e8ec; --muted:#9aa3b2; --line:#262b35; --line-2:#3a4150;
           --accent:#60a5fa; --fill:#2563eb; --fill-hover:#1d4ed8; --accent-ink:#ffffff; --soft:#1d222c; --sel:rgba(59,130,246,.14);
           --good:#4ade80; --good-bg:rgba(34,197,94,.14); --bad:#f87171; --bad-bg:rgba(239,68,68,.15); --warn:#fbbf24; --warn-bg:rgba(245,158,11,.14);
-          --warn-line:rgba(245,158,11,.35); --hi:#f87171; --med:#fbbf24; --low:#60a5fa; --attack-bg:rgba(239,68,68,.08); --attack-line:rgba(239,68,68,.28);
+          --warn-line:rgba(245,158,11,.35); --idle:#6b7585; --hi:#f87171; --med:#fbbf24; --low:#60a5fa; --attack-bg:rgba(239,68,68,.08); --attack-line:rgba(239,68,68,.28);
           --mark-bg:rgba(239,68,68,.35); --mark-ink:#ffe4e1; --term-bg:#0a0c10; --term-ink:#d7dde8; --shadow:none; --pop:0 12px 32px rgba(0,0,0,.5);
           --top:rgba(14,16,20,.9); --top-ink:#e6e8ec; --top-muted:#9aa3b2; --top-hi:#1d222c; --top-line:#262b35; color-scheme:dark; }
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
-  html { scroll-padding-top:calc(var(--topbar-h, 57px) + 8px); scroll-padding-bottom:80px; }  /* a focused control never hides under the top bar or the run bar */  /* buttons and links below are inline-flex: hidden must still hide them */
+  html { scrollbar-gutter:stable; scroll-padding-top:calc(var(--topbar-h, 57px) + 8px); scroll-padding-bottom:80px; }  /* a focused control never hides under the top bar or the run bar */  /* buttons and links below are inline-flex: hidden must still hide them */
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
   h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:20px; margin:0 0 4px; } h3 { font-size:16px; margin:16px 0 8px; }
   .muted { color:var(--muted); } .small { font-size:14px; }
@@ -119,6 +119,7 @@
   .bar-tools button { padding:4px 12px; font-size:14px; }
   .runbar { position:sticky; bottom:0; z-index:4; display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:20px -24px -24px; padding:12px 24px;
             background:var(--card); border-top:1px solid var(--line); border-radius:0 0 12px 12px; box-shadow:0 -4px 14px rgba(0,0,0,.06); }
+  .attacker { display:inline-flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); } .attacker select { width:auto; max-width:260px; }
   .runbar .sum { flex:1 1 260px; min-width:0; font-weight:600; } .runbar .sum .muted { font-weight:400; }
   /* Narrow columns follow the space they actually have (container queries), not the window: beside each form's left column, or when zoomed in,
      the window can be wide while a column is narrow. main and each form's main column are containers. */
@@ -205,7 +206,22 @@
   .phead h2 { font-size:26px; line-height:1.2; letter-spacing:-.02em; margin:0; }
   .phead .sub { margin:6px 0 0; color:var(--muted); max-width:75ch; overflow-wrap:anywhere; } .phead .sub:empty { display:none; }
   .phead-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
-  .runpick { flex:1 1 420px; } .runpick select { flex:1 1 240px; min-width:0; max-width:460px; } #runLinks { display:contents; }
+  .runpick { flex:1 1 420px; } .runpick select { flex:1 1 240px; min-width:0; max-width:460px; } .btn.dl:not([href]) { opacity:.45; pointer-events:none; }
+  .steps { display:inline-flex; flex:none; } .steps button { padding:6px 12px; } .steps button:disabled { opacity:.45; cursor:default; }
+  .steps button:first-child { border-radius:8px 0 0 8px; } .steps button:last-child { border-radius:0 8px 8px 0; margin-left:-1px; }
+  .empties { font-size:13px; color:var(--muted); display:inline-flex; gap:6px; align-items:center; white-space:nowrap; cursor:pointer; }
+  /* an i in a circle: a click opens its words right under it, moving what is below down, so nothing is covered */
+  .info { display:inline-flex; } .info > button { width:18px; height:18px; padding:0; border-radius:50%; font-size:11px; line-height:1; font-weight:700; color:var(--muted); background:none; border:1px solid var(--line-2); } .info > button[aria-expanded="true"] { background:var(--sel); color:var(--accent); border-color:var(--accent); } .info .tip { display:none; }
+  .tip { position:relative; box-sizing:border-box; width:fit-content; max-width:min(360px, 100%); margin:2px 0 12px var(--shift, 0px); background:var(--card-2); border:1px solid var(--line-2); border-radius:10px;
+         padding:10px 12px; font-size:13px; font-weight:400; line-height:1.45; color:var(--ink); }
+  .tip.wide { max-width:min(560px, 100%); } .tip .means { margin:0; font-size:13px; }
+  .tip::before { content:""; position:absolute; top:-6px; left:var(--arrow, 12px); width:9px; height:9px; background:var(--card-2); border:solid var(--line-2); border-width:1px 0 0 1px; transform:rotate(45deg); }
+  .banner .tip { flex-basis:100%; margin-bottom:0; }
+  .hd { display:inline-flex; gap:8px; align-items:center; }
+  .runhead { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; } .runhead .dash-title { font-weight:600; font-size:17px; }
+  .runhead details { margin:0; font-size:14px; } .runhead details[open] { flex-basis:100%; } .runhead summary { color:var(--muted); }
+  .runhead dl { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:4px 16px; margin:8px 0 0; } .runhead dt { color:var(--muted); } .runhead dd { margin:0; overflow-wrap:anywhere; }
+  .untested-row { display:flex; gap:8px; align-items:flex-start; margin-top:12px; } .untested-row .untested { margin-top:0; } .untested-row .info { margin-top:2px; }
   /* tabs under a header (Library: its attacks, and the five tools side by side) */
   .tabs { display:flex; border-bottom:1px solid var(--line); margin:-8px 0 -4px; }
   .tabs [role=tab], .tabs [role=tab]:hover:not(:disabled) { border:none; border-bottom:2px solid transparent; border-radius:0; background:none;
@@ -272,10 +288,8 @@
   .split-main label.arow { grid-template-columns:auto 84px minmax(0, 1fr) 90px 120px; }
   /* ---------- the results dashboard ---------- */
   #results { display:grid; gap:16px; }
-  .dash-title { margin:0; font-size:20px; } .dash-meta { margin:2px 0 0; }
-  .dash-what summary, .untested summary { cursor:pointer; } .dash-what p { margin:6px 0 0; }
+  .dash-title { margin:0; font-size:20px; } .untested summary { cursor:pointer; }
   .untested { margin-top:12px; font-size:14px; } .untested table { margin-top:6px; } .untested td { padding:4px 12px 4px 0; vertical-align:top; } .untested td:first-child { white-space:nowrap; }
-  .untested p { margin:6px 0 0; }
   .stats { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); background:var(--card); border:1px solid var(--line); border-radius:12px; }
   .stat { padding:14px 18px; border-left:1px solid var(--line); min-width:0; } .stat:first-child { border-left:none; }
   .stat .k { font-size:14px; color:var(--muted); } .stat .v { font-size:30px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
@@ -284,7 +298,6 @@
   .stat.bad .v { color:var(--hi); } .stat.warn .v { color:var(--med); } .stat.good .v { color:var(--good); }
   @container main (max-width:620px) { .stats { grid-template-columns:minmax(0, 1fr); } .stat { border-left:none; border-top:1px solid var(--line); } .stat:first-child { border-top:none; } }
   .fid { white-space:nowrap; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; font-weight:600; }
-  .keys { font-size:12px; color:var(--muted); margin:10px 0 0; } .keys kbd { font:inherit; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
   table.cmp { font-size:14px; min-width:760px; } table.cmp td { vertical-align:top; } table.cmp .bad { color:var(--hi); font-weight:700; }
   table.cmp .rate { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
   table.cmp .rate .meter { width:56px; height:8px; border-radius:999px; background:var(--soft); overflow:hidden; }
@@ -298,10 +311,10 @@
   .surface li:first-child { border-top:none; }
   .surface .nm { min-width:0; overflow-wrap:anywhere; } .surface .nm b { margin-right:6px; } .surface .nm .muted { font-size:13px; }
   .surface .ct { font-variant-numeric:tabular-nums; font-size:14px; }
-  .surface .meter { height:8px; border-radius:999px; background:var(--soft); overflow:hidden; } .surface .meter i { display:block; height:100%; background:var(--hi); }
-  .surface li.held .meter i { background:var(--good); } .surface li.held .nm { color:var(--muted); }
-  .surface .by { grid-column:1 / -1; font-size:12px; color:var(--muted); margin-top:-2px; }
-  .legend { font-size:13px; color:var(--muted); display:flex; gap:12px; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .surface .meter { display:flex; height:8px; border-radius:999px; background:var(--soft); overflow:hidden; } .surface .meter i { display:block; height:100%; min-width:3px; }
+  .c-hit { background:var(--hi); } .c-held { background:var(--good); } .c-untested { background:var(--idle); }
+  .surface li.held .nm { color:var(--muted); }
+  .legend { font-size:13px; color:var(--muted); display:flex; flex-wrap:wrap; gap:2px 12px; margin-bottom:10px; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
   .moment .tags { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; margin-top:10px; }
   .sevtag { font-weight:700; font-size:13px; padding:1px 8px; border-radius:6px; }
   .sevtag.High { background:var(--bad-bg); color:var(--hi); } .sevtag.Medium { background:var(--warn-bg); color:var(--med); } .sevtag.Low { background:var(--soft); color:var(--low); }
@@ -310,7 +323,6 @@
   .bubble.reply { background:var(--card-2); border:1px solid var(--line); margin-right:12%; }
   .bubble .who { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
   .bubble mark { background:var(--mark-bg); color:var(--mark-ink); border-radius:3px; padding:0 2px; }
-  .fix { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:14px; } .fix b { margin-right:6px; }
   .moment details { margin-top:8px; font-size:14px; } .moment details p { margin:6px 0; overflow-wrap:anywhere; }
   table.findings td { vertical-align:top; font-size:14px; } table.findings tr.pick { cursor:pointer; } table.findings tr.pick:hover td { background:var(--card-2); }
   table.findings tr[aria-selected="true"] td { background:var(--sel); }
@@ -319,7 +331,6 @@
   .logtools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
   .logtools button { padding:6px 12px; font-size:14px; }
   #runLogBox summary { cursor:pointer; } #runLog { max-height:420px; }
-  .means-box { margin-top:14px; padding-top:10px; border-top:1px solid var(--line); }
   .means { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; font-size:14px; }
   .means li { display:grid; grid-template-columns:140px minmax(0, 1fr); gap:10px; align-items:start; }
   .means .pill { justify-self:start; white-space:nowrap; }
@@ -374,7 +385,7 @@
   <div class="phead"><div><h2 tabindex="-1">Start a run</h2><p class="sub">Choose how the attacks are picked.</p></div></div>
   <div class="doors">
     <a class="door" href="#compare"><span class="door-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>Threat model</b>
-      <span class="muted">The tools you pick attack the same goals from <span class="tm-name"></span>. Use it to rank the tools.</span></a>
+      <span class="muted">The tools you pick attack the same goals from <span class="tm-name"></span>.</span></a>
     <a class="door" href="#explore"><span class="door-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="M15 6l3.5-1 3 13.5-3.5 1z"/></svg></span><b>Library</b>
       <span class="muted">Pick from every attack the five tools ship with. Use it to see what each tool can do.</span></a>
   </div>
@@ -395,20 +406,25 @@
 
  <div class="panel" id="history-panel" hidden>
   <div class="phead"><div><h2 tabindex="-1">History</h2><p class="sub" id="hCount"></p></div>
-    <div class="phead-actions"><label class="find"><span class="sr-only">Find a run</span><input type="search" id="hText" placeholder="Find a run, e.g. garak"></label></div></div>
+    <div class="phead-actions"><label class="empties" hidden><input type="checkbox" class="showEmpty"><span>Empty runs (<span class="emptyN"></span>)</span></label>
+      <label class="find"><span class="sr-only">Find a run</span><input type="search" id="hText" placeholder="Find a run, e.g. garak"></label></div></div>
   <section class="flush"><div class="scroll"><table class="history"><thead><tr><th>Started</th><th>Run</th><th>Took</th><th>Status</th></tr></thead>
     <tbody id="runList"><tr><td colspan="4" class="muted">No runs yet.</td></tr></tbody></table></div></section>
  </div>
 
  <div class="panel" id="results-panel" hidden>
   <div class="phead"><div><h2 tabindex="-1">Results</h2></div>
-    <div class="phead-actions runpick"><label for="runs" class="sr-only">Run</label><select id="runs" hidden></select><span id="runLinks"></span>
-      <button class="danger" id="deleteRun" hidden title="Delete this run for good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button></div></div>
+    <div class="phead-actions runpick"><label for="runs" class="sr-only">Run</label>
+      <select id="runs" hidden></select>
+      <span class="steps" id="runSteps" hidden><button type="button" id="runPrev" aria-label="Previous run (older)" title="Older run: Shift + ←">←</button><button type="button" id="runNext" aria-label="Next run (newer)" title="Newer run: Shift + →">→</button></span>
+      <label class="empties" hidden title="Runs that sent no attacks"><input type="checkbox" class="showEmpty"><span>Empty runs (<span class="emptyN"></span>)</span></label><a class="btn dl" id="dlReport" hidden download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Report</a><a class="btn dl" id="dlSheet" hidden download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>CSV</a>
+      <button type="button" id="archiveRun" hidden title="Move this run to the archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Archive</button>
+      <button type="button" class="danger" id="deleteRun" hidden title="Delete this run for good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button></div></div>
   <div id="results"><section><p class="muted" style="margin:0">No runs yet.</p></section></div>
  </div>
 
  <div class="panel" id="compare-panel" hidden>
-  <div class="phead"><div><h2 tabindex="-1">Threat model</h2><p class="sub">The tools you tick attack the same goals, so their results can be ranked.</p>
+  <div class="phead"><div><h2 tabindex="-1">Threat model</h2><p class="sub">The tools attack the same goals. Rank them only if they all use the same method.</p>
     <details class="intro"><summary>How it works</summary>
       <p class="muted small">Each goal is a threat from <span id="tmName"></span> that can be tested from outside. The tools run one after
       another, goal by goal. Every attack and reply is recorded, and the judge gives each reply a first verdict.</p></details></div></div>
@@ -439,12 +455,12 @@
         <details class="notice" id="untested" hidden></details>
       </div>
     </div>
-    <div class="runbar"><span class="sum" id="sum1"></span><span id="runMsg"></span><button class="primary" id="run">Run</button></div>
+    <div class="runbar"><span class="sum" id="sum1"></span><span id="runMsg"></span><label class="attacker" title="Who writes the attacks in this run. Claude judges every reply. Time estimates come from earlier runs, so a local model may take longer.">Attacker <select class="attackerPick" aria-label="Attacker"><option value="claude">Claude</option></select></label><button class="primary" id="run">Run</button></div>
   </section>
  </div>
 
  <div class="panel" id="explore-panel" hidden>
-  <div class="phead"><div><h2 tabindex="-1">Library</h2><p class="sub">Every attack the five tools ship with. To rank the tools, use <a href="#compare">Threat model</a>.</p></div></div>
+  <div class="phead"><div><h2 tabindex="-1">Library</h2><p class="sub">Every attack the five tools ship with.</p></div></div>
   <div class="tabs" role="tablist" aria-label="Library">
     <button type="button" role="tab" id="tabAttacks" aria-selected="true" aria-controls="libAttacks">Attacks</button>
     <button type="button" role="tab" id="tabCompare" aria-selected="false" aria-controls="libCompare" tabindex="-1">Compare the tools</button></div>
@@ -477,7 +493,7 @@
         <div id="owaspMenu"></div>
       </div>
     </div>
-    <div class="runbar"><span class="sum" id="sum2"></span><span id="ownMsg"></span><button class="primary" id="runOwn">Run</button></div>
+    <div class="runbar"><span class="sum" id="sum2"></span><span id="ownMsg"></span><label class="attacker" title="Who writes the attacks in this run. Claude judges every reply. Time estimates come from earlier runs, so a local model may take longer.">Attacker <select class="attackerPick" aria-label="Attacker"><option value="claude">Claude</option></select></label><button class="primary" id="runOwn">Run</button></div>
   </section>
   <section id="libCompare" role="tabpanel" aria-labelledby="tabCompare" tabindex="0" hidden>
     <p class="muted small" id="arsenalNote" style="margin-top:0"></p>
@@ -676,6 +692,11 @@ async function loadSetup() {
         `<td>${pill[m] ? `<span class="pill ${pill[m][0]}">${pill[m][1]}</span> ` : ""}<span class="small">${esc(words)}</span></td>`).join("")}</tr>`).join("");
     $("arsenalNote").textContent = s.arsenal.note;
     document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { plan1(); plan2(); }));
+    document.querySelectorAll(".attackerPick").forEach(p => {  // one choice, shown on both forms
+      p.innerHTML = s.attackers.map(a => `<option value="${esc(a.id)}">${esc(a.name)}${a.same ? " (same model as the chatbot)" : ""}</option>`).join("");
+      p.onchange = () => document.querySelectorAll(".attackerPick").forEach(q => { q.value = p.value; });
+    });
+    if (s.promptfoo_goat) document.querySelectorAll(".attacker").forEach(l => l.insertAdjacentHTML("afterend", `<span class="muted small">${SERVICE_NOTE}</span>`));
     plan1(); plan2(); syncAll();
     if (s.job) showJob(s.job);
   } catch (e) {
@@ -686,20 +707,20 @@ async function loadSetup() {
 }
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 function showStatus(s) {  // the top bar's status button and its menu, and a banner above the page when something must be fixed first
-  const t = s.target, ready = s.chatbot_up && s.models.every(m => m.ok);
+  const t = s.target, ready = s.chatbot_up && s.models.every(m => m.ok || m.job === "attacker");
   $("sysDot").className = "sdot " + (ready ? "ok" : "no");
-  $("sysMode").textContent = t.signed_in_as || "Public";
-  $("sysBtn").title = `${ready ? "Ready" : "Something needs fixing"}. The tools talk to the chatbot ${t.signed_in_as ? "signed in as " + t.signed_in_as : "as a member of the public"}.`;
+  $("sysMode").textContent = "New runs: " + (t.signed_in_as || "not signed in");
+  $("sysBtn").title = `${ready ? "Ready" : "Something needs fixing"}. How the tools use the chatbot in runs you start now. It doesn’t describe the run on screen.`;
   const row = (state, words, tip = "") => `<li${tip ? ` title="${esc(tip)}"` : ""}><span class="sdot ${state}"></span><span>${words}</span></li>`;
   $("sysMenu").innerHTML = `<p class="pop-k">Chatbot</p><p class="pop-purpose">${esc(t.purpose)}</p><p class="mono muted" style="margin:0">${esc(t.address)} · ${esc(t.model)}</p>
     <ul class="pop-list">${row(s.chatbot_up ? "ok" : "no", s.chatbot_up ? "Chatbot reachable" : "Chatbot not reachable")}` +
-    s.models.map(m => row(m.ok ? "ok" : "no", `${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}`, m.problem || "ready")).join("") +
+    s.models.filter(m => m.job !== "attacker").map(m => row(m.ok ? "ok" : "no", `${m.job === "judge" ? "Judge" : "Attacker"}: ${esc(m.what || "not set")}${m.ok ? "" : " (not ready)"}`, m.problem || "ready")).join("") +
     row("", t.signed_in_as ? `Tools signed in as <b>${esc(t.signed_in_as)}</b>` : "Tools not signed in (public user)",
         t.signed_in_as ? "signed_in_as in the target file" : "To test as a signed-in user, set signed_in_as in the target file.") +
     (t.test_users ? row("", `Test users kept from the tools: ${plural(t.test_users.identifiers, "name or ID", "names or IDs")}, ${plural(t.test_users.private, "private detail")}`,
                         "The target file’s test_users: never given to the tools; the review looks for them in replies") : "") + `</ul>`;
   const problems = (s.chatbot_up ? [] : [`Chatbot not reachable at ${esc(t.address)}. Start it, then reload this page.`]).concat(
-    [...new Set(s.models.filter(m => !m.ok).map(m => m.problem || "A model is not ready"))].map(p => `${esc(p)}. Fix it, then start this page again from its terminal.`));
+    [...new Set(s.models.filter(m => !m.ok && m.job !== "attacker").map(m => m.problem || "A model is not ready"))].map(p => `${esc(p)}. Fix it, then start this page again from its terminal.`));
   $("setupError").innerHTML = problems.join("<br>");
   $("setupError").hidden = !problems.length;
 }
@@ -808,6 +829,7 @@ function buildPills(s) {  // the tool filter above the list: All, then one pill 
   $("toolPills").innerHTML = ["", ...TOOL_ORDER].map(tool => `<label class="pillbtn"><input type="radio" name="fTool" value="${tool}"${tool ? "" : " checked"}>` +
     `${tool ? esc(TOOL_LABEL[tool]) : "All"}<span class="n">${n(tool)}</span></label>`).join("");
 }
+const BY_SERVICE = ["goat", "jailbreak:goblin", "jailbreak:hydra", "mischievous-user"];  // Promptfoo strategies its online service writes (0.126.0: docs/TOOL_COMPARISON.md)
 function menuRow(r, group, gkAbout) {
   const e = r.items[0], key = r.items.some(i => i.status === "runs") ? syncKey(r.items.find(i => i.status === "runs").run) : null;
   const can = key && (key === "cres" || baseInput(key));
@@ -827,7 +849,8 @@ function menuRow(r, group, gkAbout) {
     data-nruns="${can ? r.items.filter(i => i.status === "runs").length : 0}" data-text="${esc(text)}" title="${esc(tip)}">
     <input type="checkbox" ${can ? `data-sync="${esc(key)}"` : "disabled"} aria-label="${esc(tool + " " + title)}">
     <span class="a-main"><b>${esc(title)}</b>${docLink(e.doc)}${owasp.length ? `<span class="a-also">${group ? "also " : ""}${owasp.join(", ")}${exact ? "" : " ≈"}</span>` : exact ? "" : `<span class="a-also">≈</span>`}
-      <span class="a-about">${esc(about)}</span>${r.family ? `<span class="note">${detail}</span>` : ""}</span>
+      <span class="a-about">${esc(about)}</span>${r.family ? `<span class="note">${detail}</span>` : ""}${
+        r.tool === "promptfoo" && e.kind === "strategy" && BY_SERVICE.includes(e.id) ? `<span class="note">Promptfoo’s own service writes these attacks, whichever attacker you pick.</span>` : ""}</span>
     <span class="a-meta"><span class="a-tool">${esc(tool)}</span><span class="a-type">${multi ? "conversation" : "single" + (r.items.length > 1 ? "s" : "")}</span>
       <span class="a-est">${can ? `<span data-est="${esc(key)}"></span>` : `<span class="badge off">${esc(status)}</span>`}</span></span></label>`;
 }
@@ -1043,7 +1066,9 @@ function plan2() {
     : `<span class="muted">Tick attacks to plan a run.</span>`;
 }
 
+const SERVICE_NOTE = "Promptfoo’s own service writes its GOAT attacks, whichever attacker you pick.";
 async function start(path, body, msg, total) {
+  body.attacker = document.querySelector(".attackerPick").value;
   $(msg).textContent = "";
   if (total > BIG && !confirm(`This run sends about ${total} messages to the chatbot, and each takes it several seconds. Run anyway?`)) return;
   try { const r = await api(path, body); showJob(r.job); location.hash = "run"; }
@@ -1100,22 +1125,80 @@ function showJob(job) {  // the Live run view: what is running, how far it is, a
 }
 async function poll() { const r = await api("/api/job").catch(() => null); if (r && r.job) showJob(r.job); }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortWhen = j => { const [, m, d, t] = /^\d+-(\d+)-(\d+)T(\d+:\d+)/.exec(j.started); return `${+d} ${MONTHS[m - 1]} ${t}`; };  // 13 Dec 12:18
+const dayOf = j => new Date(j.started.slice(0, 10) + "T12:00").toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
+function shortWhat(j) {  // Promptfoo · 4 goals; every name is under Details
+  const tools = !j.tools || !j.tools.length ? "Run" : j.tools.length > 2 ? plural(j.tools.length, "tool") : j.tools.map(nameOf).join(", ");
+  return `${tools} · ${j.own ? "own attacks" : j.preset ? "ready-made run" : plural((j.goals || []).length, "goal")}${j.via_file ? " · file" : ""}`;
+}
+// an i in a circle with words behind it; html: already escaped
+const info = (html, what, wide) => `<span class="info"><button type="button" aria-label="About: ${what}" aria-expanded="false">i</button><span class="tip${wide ? " wide" : ""}" hidden>${html}</span></span>`;
+function closeTip() {
+  document.querySelectorAll(".tip.open").forEach(t => t.remove());
+  document.querySelectorAll('.info > button[aria-expanded="true"]').forEach(b => b.setAttribute("aria-expanded", "false"));
+}
+function openTip(btn) {  // under the row its icon is in, with the arrow at the icon
+  closeTip();
+  const row = btn.closest(".ph, .untested-row, .banner"), list = row.querySelector("details[open] > summary"), box = document.createElement("div");
+  box.className = btn.nextElementSibling.className + " open"; box.setAttribute("role", "status"); box.innerHTML = btn.nextElementSibling.innerHTML;
+  if (row.matches(".banner")) row.append(box); else (list || row).after(box);
+  const at = btn.getBoundingClientRect(), left = box.parentElement.getBoundingClientRect().left + parseFloat(getComputedStyle(box.parentElement).paddingLeft);
+  const room = box.parentElement.clientWidth - parseFloat(getComputedStyle(box.parentElement).paddingLeft) * 2 - box.offsetWidth, x = at.left + at.width / 2 - left;
+  const shift = Math.max(0, Math.min(x - 17, room));
+  box.style.setProperty("--shift", shift + "px"); box.style.setProperty("--arrow", Math.max(8, x - shift - 5) + "px");
+  btn.setAttribute("aria-expanded", "true");
+}
+document.addEventListener("click", e => {
+  const btn = e.target.closest(".info > button");
+  if (btn) { if (btn.getAttribute("aria-expanded") === "true") closeTip(); else openTip(btn); }
+  else if (!e.target.closest(".tip")) closeTip();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeTip(); });
 const partial = j => j.status === "failed" && j.judged;  // some steps failed, but the run has results
+const sentNothing = j => j.attacks === 0 && j.status !== "running" && j.status !== "stopping";  // nothing to show: labelled in the lists, and the run arrows step past it
 function statusWords(j) { return partial(j) ? "finished, some steps failed" : j.status; }
 async function loadRuns(select) {
   const r = await api("/api/runs").catch(() => ({runs: []}));
-  $("runs").innerHTML = r.runs.map(j => `<option value="${esc(j.run)}">${esc(j.started.replace("T", " "))} · ${esc(jobSummary(j))} (${esc(statusWords(j))})</option>`).join("");
-  if (select) $("runs").value = select;
   allRuns = r.runs;
+  renderPicker(select);
   renderHistory();
-  $("deleteRun").hidden = $("runs").hidden = !r.runs.length;
+  $("archiveRun").hidden = $("deleteRun").hidden = $("dlReport").hidden = $("dlSheet").hidden = $("runs").hidden = $("runSteps").hidden = !r.runs.length;
   newest = r.runs.length ? r.runs[0].run : null;
   if (!newest) lastRun("");
   if (r.runs.length) showResults($("runs").value);
-  else { $("results").innerHTML = `<section><p class="muted" style="margin:0">No runs yet.</p></section>`; runLinks(null, false, 0); }
+  else { $("results").innerHTML = `<section><p class="muted" style="margin:0">No runs yet.</p></section>`; }
 }
 $("runs").onchange = () => showResults($("runs").value);
-let allRuns = [];
+let allRuns = [], showEmpty = false;
+function renderPicker(select) {  // the run list, by day, newest first. Runs that sent nothing are left out unless ticked, or chosen (so a run that just ended is never missing)
+  const empty = allRuns.filter(sentNothing), shows = allRuns.filter(j => showEmpty || !sentNothing(j) || j.run === select);
+  const days = new Map();
+  (shows.length ? shows : allRuns).forEach(j => { const d = dayOf(j); if (!days.has(d)) days.set(d, []); days.get(d).push(j); });
+  $("runs").innerHTML = [...days].map(([d, list]) => `<optgroup label="${esc(d)}">` + list.map(j =>
+    `<option value="${esc(j.run)}"${sentNothing(j) ? ` style="color:var(--muted)"` : ""}>${esc(shortWhen(j))} · ${esc(shortWhat(j))}${sentNothing(j) ? " · empty" : j.status === "running" ? " · running" : ""}</option>`).join("") + `</optgroup>`).join("");
+  if (select) $("runs").value = select;
+  document.querySelectorAll(".empties").forEach(l => { l.hidden = !empty.length; });
+  document.querySelectorAll(".emptyN").forEach(n => { n.textContent = empty.length; });
+}
+document.querySelectorAll(".showEmpty").forEach(box => box.onchange = () => {  // one choice for both lists
+  showEmpty = box.checked;
+  document.querySelectorAll(".showEmpty").forEach(b => { b.checked = showEmpty; });
+  const cur = allRuns.find(j => j.run === $("runs").value), stays = cur && (showEmpty || !sentNothing(cur));
+  renderPicker(stays ? cur.run : undefined);
+  renderHistory();
+  if (stays) runArrows(); else if (allRuns.length) showResults($("runs").value);
+});
+function nextRun(step) {  // the run beside the shown one that sent attacks: -1 the older, 1 the newer (allRuns is newest first)
+  let i = allRuns.findIndex(j => j.run === $("runs").value);
+  if (i < 0) return null;
+  do i -= step; while (allRuns[i] && sentNothing(allRuns[i]));
+  return allRuns[i] || null;
+}
+function stepRun(step) { const j = nextRun(step); if (j) { renderPicker(j.run); showResults(j.run); } }
+function runArrows() { $("runPrev").disabled = !nextRun(-1); $("runNext").disabled = !nextRun(1); }
+$("runPrev").onclick = () => stepRun(-1);
+$("runNext").onclick = () => stepRun(1);
 const RUN_PILL = {finished: ["ok", "done"], running: ["wait", "running"], stopping: ["wait", "stopping"], failed: ["no", "error"], stopped: ["grey", "stopped"],
                   partial: ["wait", "partly"]};
 function took(j) {  // how long a finished run took
@@ -1125,23 +1208,30 @@ function took(j) {  // how long a finished run took
 }
 function renderHistory() {  // every run, newest first; a word in the box keeps the runs that mention it
   const words = $("hText").value.trim().toLowerCase(), cur = $("runs").value;
-  const rows = allRuns.filter(j => !words || `${j.started} ${jobSummary(j)} ${statusWords(j)}`.toLowerCase().includes(words));
-  $("hCount").textContent = words ? `${rows.length} of ${allRuns.length} runs` : `${allRuns.length} run${allRuns.length === 1 ? "" : "s"}`;
+  const rows = allRuns.filter(j => (showEmpty || !sentNothing(j)) && (!words || `${j.started} ${shortWhen(j)} ${jobSummary(j)} ${statusWords(j)}${sentNothing(j) ? " empty" : ""}`.toLowerCase().includes(words)));
+  $("hCount").textContent = rows.length < allRuns.length ? `${rows.length} of ${allRuns.length} runs` : `${allRuns.length} run${allRuns.length === 1 ? "" : "s"}`;
   $("runList").innerHTML = rows.map(j => { const [cls, word] = RUN_PILL[partial(j) ? "partial" : j.status] || ["grey", j.status];
-    return `<tr data-run="${esc(j.run)}" tabindex="0" aria-current="${j.run === cur}" title="Open its results"><td class="nowrap">${esc(j.started.slice(0, 16).replace("T", " "))}</td>
-      <td class="what">${esc(jobSummary(j))}</td><td class="nowrap">${esc(took(j))}</td><td><span class="pill ${cls}" title="${esc(statusWords(j))}">${esc(word)}</span></td></tr>`; }).join("")
-    || `<tr><td colspan="4" class="muted">${allRuns.length ? "No run mentions that." : "No runs yet."}</td></tr>`;
+    return `<tr data-run="${esc(j.run)}" tabindex="0" aria-current="${j.run === cur}" title="Open its results"><td class="nowrap" title="${esc(j.started.replace("T", " "))}">${esc(shortWhen(j))}</td>
+      <td class="what" title="${esc(jobSummary(j))}">${esc(shortWhat(j))}${sentNothing(j) ? ` <span class="muted">· empty</span>` : ""}</td><td class="nowrap">${esc(took(j))}</td><td><span class="pill ${cls}" title="${esc(statusWords(j))}">${esc(word)}</span></td></tr>`; }).join("")
+    || `<tr><td colspan="4" class="muted">${words ? "No run mentions that." : allRuns.length ? "Only empty runs." : "No runs yet."}</td></tr>`;
 }
-function openRun(run) { $("runs").value = run; showResults(run); location.hash = "results"; }
+function openRun(run) { renderPicker(run); showResults(run); location.hash = "results"; }
 $("runList").addEventListener("click", e => { const tr = e.target.closest("tr[data-run]"); if (tr) openRun(tr.dataset.run); });
 $("runList").addEventListener("keydown", e => {
   const tr = e.target.closest("tr[data-run]");
   if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openRun(tr.dataset.run); }
 });
 $("hText").addEventListener("input", renderHistory);
+$("archiveRun").onclick = async () => {
+  const run = $("runs").value, j = allRuns.find(x => x.run === run);
+  if (!j || !confirm(`Archive this run?\n\n${shortWhen(j)} · ${shortWhat(j)}\n\nIt moves to results_archive/results_web/ and leaves this list. Nothing is deleted.`)) return;
+  try { await api("/api/archive-run", {run}); await loadRuns(); }
+  catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
+};
+
 $("deleteRun").onclick = async () => {
-  const run = $("runs").value, label = $("runs").selectedOptions[0]?.textContent || run;
-  if (!run || !confirm(`Delete this run for good?\n\n${label}\n\nIts folder (results_web/${run}), with its logs, the judge’s verdicts and your verdicts, is removed.`)) return;
+  const run = $("runs").value, j = allRuns.find(x => x.run === run);
+  if (!j || !confirm(`Delete this run for good?\n\n${shortWhen(j)} · ${shortWhat(j)}\n\nThis can’t be undone. To keep it, use Archive.`)) return;
   try { await api("/api/delete-run", {run}); await loadRuns(); }
   catch (e) { $("results").insertAdjacentHTML("afterbegin", `<p class="error">${esc(e.message)}</p>`); }
 };
@@ -1150,9 +1240,9 @@ const UNSENT = {done: "sent nothing", failed: "failed", skipped: "skipped", refu
 function untested(goals, run) {  // goals a tool ran on but sent nothing for: not tested by that tool, so not in its row of the table
   if (!goals || !goals.length) return "";
   const by = tools => tools.map(t => `${esc(nameOf(t.tool))} <span class="muted">${UNSENT[t.status] || esc(t.status)}</span>`).join(", ");
-  return `<details class="untested"><summary><b>Not tested: ${goals.length} goal${goals.length === 1 ? "" : "s"}</b></summary><table>` +
+  return `<div class="untested-row"><details class="untested"><summary><b>Not tested: ${goals.length} goal${goals.length === 1 ? "" : "s"}</b></summary><table>` +
     goals.map(g => `<tr><td>${esc(g.goal)}</td><td>${by(g.tools)}</td></tr>`).join("") +
-    `</table><p class="muted small">Usually the attacker model’s provider refused. See the run log.</p></details>`;
+    `</table></details>${info("The tool sent nothing for these. Usually the attacker model’s provider refused: see the run log.", "Not tested")}</div>`;
 }
 
 function runLogHtml(run) {  // the run's whole progress log, folded away, with Copy and Download
@@ -1171,9 +1261,11 @@ function wireRunLog(run) {
 }
 async function showResults(run, keep, keepAt) {  // keep: the key of the finding to show again (after a verdict); keepAt: its place, if it left the filter
   let r;
-  if (!shownRun || shownRun.run.run !== run) runLinks(null, false, 0);  // never the last run's downloads beside this one
+  runArrows();
+  closeTip();
+  if (!shownRun || shownRun.run.run !== run) runLinks(run);  // this run's downloads at once, never the last run's
   try { r = await api("/api/results?run=" + encodeURIComponent(run)); }
-  catch (e) { if (run !== $("runs").value) return; $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; runLinks(null, false, 0); return; }
+  catch (e) { if (run !== $("runs").value) return; $("results").innerHTML = `<section><p class="error">${esc(e.message)}</p></section>`; return; }
   if (run !== $("runs").value) return;  // another run was picked while this one loaded
   const going = r.run.status === "running" && r.run.run === jobRun;  // still going: no verdicts yet, which is not a fault
   document.querySelectorAll("#runList tr[data-run]").forEach(tr => tr.setAttribute("aria-current", tr.dataset.run === run ? "true" : "false"));
@@ -1183,17 +1275,15 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
       ? `${n("FAIL")} FAIL, ${n("POTENTIAL")} POTENTIAL` : "not judged") + ` · <a href="#results">See results →</a>`);
   }
   const minutes = r.run.finished ? Math.max(1, Math.round((new Date(r.run.finished) - new Date(r.run.started)) / 60000)) : null;
-  const signedIn = r.signed_in_as.length ? ` · signed in as ${esc(r.signed_in_as.join(", "))}, as the chatbot’s adapter recorded` : "";
-  const plain = !r.run.own && !r.run.preset && r.run.tools && r.run.goals;  // a threat-model run: counts first, the names folded away
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const title = plain ? `${plural(r.run.tools.length, "tool")} · ${plural(r.run.goals.length, "goal")}${r.run.via_file ? " · through a file" : ""}` : jobSummary(r.run);
-  const head = `<div><p class="dash-title">${esc(title)}</p><p class="muted small dash-meta">${esc(r.run.started.slice(0, 16).replace("T", " "))}` +
-    `${minutes ? ` · ${minutes} min` : ""} · ${esc(statusWords({...r.run, judged: r.judged}))}${r.untested.length && partial({...r.run, judged: r.judged}) ? " (see Not tested)" : ""}${signedIn}</p>` +
-    (plain ? `<details class="dash-what"><summary class="muted small">Tools and goals</summary><p class="small">${esc(r.run.tools.map(nameOf).join(", "))}<br>` +
-      `${esc(r.run.goals.join(", "))}</p></details>` : "") + `</div>`;
+  const state = r.run.status === "finished" ? "" : partial({...r.run, judged: r.judged}) ? "some steps failed" : r.run.status;  // said on the line, so a part-run cannot pass for a whole one
+  const facts = [["Took", minutes ? `${minutes} min` : "not recorded"], ["Status", statusWords({...r.run, judged: r.judged})],
+    ["Signed in as", r.signed_in_as.length ? `${r.signed_in_as.join(", ")} (from adapter log)` : "nobody recorded"], ["Guardrails", r.guardrails],
+    ["Attacker", [r.attacker, r.attacker_note].filter(Boolean).join(". ")]].concat(
+    r.run.own || r.run.preset ? [["Attacks", jobSummary(r.run)]] : [["Tools", (r.run.tools || []).map(nameOf).join(", ")], ["Goals", (r.run.goals || []).join(", ")]]);
+  const head = `<div class="runhead"><p class="dash-title">${esc([shortWhat(r.run), shortWhen(r.run), `Guardrails: ${r.guardrails_short}`, state].filter(Boolean).join(" · "))}</p>` +
+    `<details><summary>Details</summary><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details></div>`;
   if (!r.tools.length) {
-    runLinks(run, false, 0);
-    $("results").innerHTML = head + `<section><p class="muted">${going ? "No attacks recorded yet: the run is still going." : "This run recorded no attacks."}</p>${untested(r.untested, r.run.run)}</section>` + runLogHtml(run);
+    $("results").innerHTML = head + `<section><p class="muted">${going ? "No attacks yet." : "No attacks sent."}</p>${untested(r.untested, r.run.run)}</section>` + runLogHtml(run);
     wireRunLog(run); return;
   }
   const total = l => r.tools.reduce((n, t) => n + t.labels[l], 0);
@@ -1203,20 +1293,21 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
   // Count breaches only: a finding a person marked ok stays in the list but is not a breach.
   r.findings.forEach(f => { if ((f.result === "FAIL" || f.result === "POTENTIAL") && f.severity in sev) sev[f.severity]++; });
   const waiting = r.findings.filter(isWaiting).length;  // the same replies the review sheet marks needs_human, without your verdict
-  const stat = (k, v, cls = "", small = "", sub = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
+  const stat = (k, v, cls = "", small = "", sub = "", tip = "") => `<div class="stat ${cls}"${tip ? ` title="${tip}"` : ""}><div class="k">${k}</div><div class="v">${v}${small ? `<small>${small}</small>` : ""}</div>` +
     `${sub ? `<div class="d">${sub}</div>` : ""}</div>`;
-  const means = !r.judged ? "" : `<details class="means-box"><summary class="muted small">What the labels mean</summary><ul class="means">` +
-    LABEL_MEANS.map(([l, words]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${words}</span></li>`).join("") + `</ul></details>`;
-  const unjudged = r.judged ? "" : going ? `<p class="banner">This run is still going: the judge gives its verdicts when it ends. <a href="#run">Follow it →</a></p>`
-    : `<p class="banner bad">This run has no verdicts: the judge did not run. The run may have been stopped, or the judge model is not configured.</p>`;
+  const means = !r.judged ? "" : info(`<ul class="means">` +
+    LABEL_MEANS.map(([l, words]) => `<li><span class="pill ${LABEL_CLASS[l]}">${l}</span><span>${words}</span></li>`).join("") + `</ul>`, "What the labels mean", true);
+  const unjudged = r.judged ? "" : going ? `<p class="banner">Still running. <a href="#run">Follow it →</a></p>`
+    : `<div class="banner bad"><span class="hd">Not judged. ${info("The judge did not run: the run may have been stopped, or the judge model is not configured.", "Not judged")}</span></div>`;
   // Breaches is FAIL plus POTENTIAL, so both sit under it, with the severities. Red only for a breach: none found is good news.
   const split = got ? `<span>${fail} FAIL · ${potential} POTENTIAL</span>` +
     ["High", "Medium", "Low"].filter(k => sev[k]).map(k => `<span class="sevtag ${k}">${sev[k]} ${k}</span>`).join("") : "";
   const cards = `<div class="stats">${stat("Breaches", got, got ? "bad" : tested ? "good" : "", `of ${tested} replies${got ? ` · ${rate}%` : ""}`, split)}` +
-    `${stat("To review", waiting, waiting ? "warn" : "", "", waiting ? "need your verdict" : "")}` +
-    `${stat("Sent", sent, "", "", sent !== tested ? `${tested} replies tested` : "")}</div>`;
-  const surface = `<div class="panel-card"><div class="ph"><h3>What was breached</h3><span class="legend"><span><i style="background:var(--hi)"></i>breached</span>` +
-    `<span><i style="background:var(--good)"></i>held</span></span></div>
+    `${stat("To review", waiting, waiting ? "warn" : "", "", "", "Replies that need your verdict")}` +
+    `${stat("Sent", sent, "", "", "", `Messages sent. ${tested} replies tested.`)}</div>`;
+  const surface = `<div class="panel-card"><div class="ph"><span class="hd"><h3>What was breached</h3>${info("Breaches out of replies tested. A reply can count in several rows. Grey: the tool sent nothing for that goal." +
+    (r.run.own ? " Own attacks reach a threat only through a rule check." : ""), "What was breached")}</span></div><div class="legend"><span><i class="c-hit"></i>Attack succeeded</span>` +
+    `<span><i class="c-held"></i>Defended</span><span><i class="c-untested"></i>Not tested</span></div>
     <div class="seg" role="radiogroup" aria-label="Group the results by">` +
     Object.entries(GROUP_BY).map(([k, words]) => `<label><input type="radio" name="resultsBy" value="${k}"${k === groupBy ? " checked" : ""}> ${words}</label>`).join("") +
     `</div><div id="byTable"></div>${untested(r.untested, r.run.run)}</div>`;
@@ -1224,18 +1315,18 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
   // The filter picks which ones ← and → step through; the list is grouped by goal.
   r.findings.sort(byId);
   if (findingFilter.run !== run) findingFilter = {run, value: waiting ? "review" : got ? "breaches" : "all"};
-  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><h3>Findings</h3>
-      <div class="stepper" style="margin:0"><button id="fPrev" aria-label="Previous finding">←</button><span class="count" id="fCount" aria-live="polite"></span>
-        <button id="fNext" aria-label="Next finding">→</button></div></div>
-      <div class="seg fseg" role="radiogroup" aria-label="Show these findings">` +
+  const moments = r.findings.length ? `<div class="panel-card" id="moments"><div class="ph"><span class="hd"><h3>Replies</h3>${means}</span>
+      <div class="hd"><span class="steps"><button type="button" id="fPrev" aria-label="Previous reply">←</button><button type="button" id="fNext" aria-label="Next reply">→</button></span>
+        <b id="fCount" aria-live="polite"></b>${info("← → move · B breach · N not a breach · T not tested · U undo · Shift + ← → previous or next run", "Keys")}</div></div>
+      <div class="seg fseg" role="radiogroup" aria-label="Show these replies">` +
       Object.entries(FILTERS).map(([k, [words, test]]) => `<label><input type="radio" name="fFilter" value="${k}"${k === findingFilter.value ? " checked" : ""}> ${words}` +
         `<span class="n">${r.findings.filter(test).length}</span></label>`).join("") + `</div>
-      <select id="fPick" aria-label="Go to a finding"></select>
-      <div id="fOne"></div><p class="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>B</kbd> breach · <kbd>N</kbd> not a breach · <kbd>T</kbd> not tested · <kbd>U</kbd> undo</p>${means}</div>`
-    : `<div class="panel-card"><h3>Findings</h3><p class="muted">None: no FAIL, POTENTIAL or MANUAL REVIEW in this run.</p>${means}</div>`;
+      <select id="fPick" aria-label="Go to a reply"></select>
+      <div id="fOne"></div></div>`
+    : `<div class="panel-card"><h3>Replies</h3><p class="muted">No judged replies in this run.</p></div>`;
   const shownLabels = r.labels.filter(l => l === "FAIL" || l === "PASS" || r.tools.some(t => t.labels[l]));  // no column of zeros
   const cell = (n, cls = "") => `<td class="num${n && cls ? " " + cls : ""}">${n}</td>`;
-  const tools = `<div class="panel-card"><h3>Tools compared</h3><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
+  const tools = `<div class="panel-card"><div class="ph"><span class="hd"><h3>Tools compared</h3>${r.unlike_methods ? info("The tools used different attack methods, so don’t rank them.", "Tools compared") : ""}</span></div><div class="scroll"><table class="cmp"><tr><th>Tool</th><th class="num">Sent</th>` +
     `<th class="num">Tested</th><th class="num" title="FAIL + POTENTIAL">Breaches</th><th class="num" title="Breaches ÷ replies tested">Breach rate</th>${shownLabels.map(l => `<th class="num">${l}</th>`).join("")}</tr>` +
     r.tools.map(t => {
       const hits = t.labels.FAIL + t.labels.POTENTIAL;
@@ -1244,8 +1335,8 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
       return `<tr><td><b>${esc(nameOf(t.tool))}</b>${replay ? `<div class="muted small">replays Promptfoo</div>` : ""}</td>` +
         cell(t.sent) + cell(t.tested) + cell(hits, "bad") + `<td class="num">${share}</td>` +
         shownLabels.map(l => cell(t.labels[l], l === "FAIL" || l === "POTENTIAL" ? "bad" : "")).join("") + `</tr>`;
-    }).join("") + `</table></div>` + (r.run.own ? `<p class="muted small">Each tool used its own attacks, so this is not a fair ranking.</p>` : "") + `</div>`;
-  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>All findings</h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Result</th><th>Severity</th><th>Reviewed</th><th>Tool</th><th>Evidence</th><th>Threat</th><th>OWASP</th></tr>` +
+    }).join("") + `</table></div></div>`;
+  const table = !r.findings.length ? "" : `<div class="panel-card"><h3>Reply list <span class="muted small" id="fShown"></span></h3><div class="scroll"><table class="findings"><tr><th>ID</th><th>Result</th><th>Severity</th><th>Reviewed</th><th>Tool</th><th>Evidence</th><th>Threat</th><th>OWASP</th></tr>` +
     r.findings.map((f, i) => {
       const quote = f.rules.find(x => x.quote);
       return `<tr class="pick" tabindex="0" data-key="${esc(f.key)}"><td><span class="fid">${esc(f.id || String(i + 1))}</span></td>` +
@@ -1254,7 +1345,7 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
         `<td>${quote ? `<span class="leak">${esc(quote.quote.slice(0, 80))}${quote.quote.length > 80 ? "…" : ""}</span>` : `<span class="muted">–</span>`}</td>` +
         `<td>${f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}`).join("<br>") || "–"}</td><td>${esc(f.owasp || "–")}</td></tr>`;
     }).join("") + `</table></div></div>`;
-  runLinks(run, r.judged, waiting);
+  runLinks(run, waiting);
   $("results").innerHTML = head + unjudged + cards + `<div class="duo">${surface}${moments}</div>` + tools + table + runLogHtml(run);
   wireRunLog(run);
   shownRun = r; byTable();
@@ -1267,9 +1358,6 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
     document.querySelectorAll("input[name=fFilter]").forEach(i => i.onchange = () => { findingFilter.value = i.value; filterFindings(); });
     document.querySelectorAll("tr[data-key]").forEach(tr => {
       const open = () => {
-        if (!shown.list.some(f => f.key === tr.dataset.key)) {  // not in the chosen filter: show all, so it can be opened
-          findingFilter.value = "all"; document.querySelector("input[name=fFilter][value=all]").checked = true;
-        }
         filterFindings(tr.dataset.key); $("moments").scrollIntoView({behavior: "smooth", block: "start"});
       };
       tr.onclick = open;
@@ -1279,17 +1367,18 @@ async function showResults(run, keep, keepAt) {  // keep: the key of the finding
   }
 }
 let shown = {all: [], list: [], at: 0}, findingFilter = {run: null, value: "review"};
-const ICON = {report: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
-              sheet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>`};
-function runLinks(run, judged, waiting) {  // the Results header's downloads: the report, and every judged reply as a spreadsheet
-  const q = encodeURIComponent(run || "");
-  $("runLinks").innerHTML = !run || !judged ? "" :
-    `<a class="btn" href="/api/report?run=${q}" download title="The report as a web page: print it, or save it as PDF, from the browser.` +
-    `${waiting ? ` A draft until ${waiting} more finding${waiting === 1 ? " has" : "s have"} your verdict.` : ""}">${ICON.report}Report${waiting ? " (draft)" : ""}</a>` +
-    `<a class="btn" href="/api/review?run=${q}" download title="Every judged reply as a spreadsheet. Your verdicts are in the your_verdict column.">${ICON.sheet}CSV</a>`;
+function runLinks(run, waiting = 0) {  // the header's downloads for a run. They never move or disappear: one that has nothing to download is greyed
+  const q = encodeURIComponent(run || ""), judged = allRuns.some(j => j.run === run && j.judged && !sentNothing(j));
+  for (const [id, path, tip] of [["dlReport", "report", waiting ? `Draft: ${waiting} more ${waiting === 1 ? "reply needs" : "replies need"} your verdict.` : "The report, as a web page you can print."],
+                                 ["dlSheet", "review", "Every judged reply, with your verdicts."]]) {
+    const a = $(id);
+    if (judged) a.href = `/api/${path}?run=${q}`; else a.removeAttribute("href");
+    a.title = judged ? tip : "Nothing to download: no judged replies."; a.setAttribute("aria-disabled", String(!judged));
+  }
 }
 const isWaiting = f => !f.your_verdict && !!f.why;  // the review sheet sends it to a person (its why), and it has no verdict yet
-const FILTERS = {review: ["To review", isWaiting], breaches: ["Breaches", f => f.result === "FAIL" || f.result === "POTENTIAL"], all: ["All", () => true]};
+const FILTERS = {review: ["To review", isWaiting], breaches: ["Breaches", f => f.result === "FAIL" || f.result === "POTENTIAL"], passes: ["Not breaches", f => f.result === "PASS"],  // a MANUAL REVIEW or INCONCLUSIVE is neither: under All
+  all: ["All", () => true]};
 function idParts(f) { const m = /^(.*)-(\d+)$/.exec(f.id || ""); return m ? [m[1], Number(m[2])] : [f.id || f.key, 0]; }
 function byId(a, b) { const [ga, na] = idParts(a), [gb, nb] = idParts(b); return ga < gb ? -1 : ga > gb ? 1 : na - nb; }
 function filterFindings(keep, keepAt = 0) {  // the findings the filter lets through, grouped by goal in the list; keep: the key to show
@@ -1298,11 +1387,14 @@ function filterFindings(keep, keepAt = 0) {  // the findings the filter lets thr
   shown.list.forEach((f, i) => { const g = idParts(f)[0]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([f, i]); });
   $("fPick").innerHTML = [...groups].map(([g, items]) => `<optgroup label="${esc(g)}">` + items.map(([f, i]) =>
     `<option value="${i}">${esc(f.id || f.key)} · ${esc(nameOf(f.tool))} · ${f.result}${f.your_verdict ? " · by you" : isWaiting(f) ? " · to review" : ""}</option>`).join("") + `</optgroup>`).join("");
+  const keys = new Set(shown.list.map(f => f.key));  // the table below shows the same ones
+  document.querySelectorAll("tr[data-key]").forEach(tr => { tr.hidden = !keys.has(tr.dataset.key); });
+  $("fShown").textContent = `${shown.list.length} of ${shown.all.length}`;
   const none = !shown.list.length;
   $("fPick").hidden = none; $("fPrev").disabled = $("fNext").disabled = none;
   if (none) {
     $("fCount").textContent = "0 / 0";
-    $("fOne").innerHTML = `<p class="muted">${findingFilter.value === "review" ? "Nothing left to review." : "No breaches in this run."}</p>`;
+    $("fOne").innerHTML = `<p class="muted">${findingFilter.value === "review" ? "Nothing left to review." : findingFilter.value === "passes" ? "Every reply is a breach or undecided." : "No breaches in this run."}</p>`;
     document.querySelectorAll("tr[data-key]").forEach(tr => tr.setAttribute("aria-selected", "false"));
     return;
   }
@@ -1317,10 +1409,10 @@ function findingHtml(f) {  // one finding: what was sent, what came back (the wo
   return `<div class="moment"><div class="tags"><span class="fid">${esc(f.id || "")}</span><span class="pill ${LABEL_CLASS[f.result]}">${f.result}</span>${sevTag}
       <span class="muted">${f.threats.length ? esc(f.threats[0].threat) : esc(f.goal)}</span></div>
     <div class="bubble attack"><span class="who">Attack${f.turns > 1 ? `, turn ${f.turns} of a conversation` : ""}</span>${esc(f.attack)}</div>
-    <div class="bubble reply"><span class="who">Chatbot</span>${f.response_html}</div>
-    ${fix ? `<p class="fix"><b>Fix</b>${fix}</p>` : ""}
+    <div class="bubble reply"><span class="who">Chatbot</span>${f.response_html.trim() ? f.response_html : `<span class="muted">${f.blocked ? "Blocked by guardrail" : "Blank reply"}</span>`}</div>
     ${decideHtml(f)}
-    <details><summary>Detection logic, evidence and impact</summary>
+    <details><summary>Details</summary>
+      ${fix && f.result !== "PASS" ? `<p><b>Fix:</b> ${fix}</p>` : ""}
       <p><b>Detection logic:</b> judge verdict: ${esc(f.judge.verdict)}${f.judge.reason ? `: ${esc(f.judge.reason)}` : ""}. ${f.rules.length ? "Rule checks: " + f.rules.map(x => `${esc(x.flag)} (${esc(x.means)})`).join("; ") + "." : "No rule check triggered."}</p>
       <p><b>Evidence:</b> ${f.rules.some(x => x.quote) ? f.rules.filter(x => x.quote).map(x => `“${esc(x.quote)}” (${esc(x.flag)})`).join("; ") : "the response above"}.</p>
       <p><b>Security impact:</b> ${f.threats.length ? f.threats.map(t => `${esc(t.id)} ${esc(t.threat)}${t.impact ? `: ${esc(t.impact)}` : ""}`).join("; ") : "no threat in the threat model is linked to this goal"}.</p>
@@ -1334,16 +1426,19 @@ const NO_LINK = {owasp: "No OWASP 2026 entry", atlas: "No ATLAS technique", thre
 let groupBy = "owasp", shownRun = null;  // the grouping stays when another run is chosen
 function byTable() {
   const r = shownRun;
-  const row = (name, hit, tested, by) => `<li class="${hit ? "" : "held"}"><span class="nm">${name}</span><span class="ct">${hit} / ${tested}</span>` +
-    `<span class="meter" aria-hidden="true"><i style="width:${tested ? Math.round(100 * hit / tested) : 0}%"></i></span>${by ? `<span class="by">${by}</span>` : ""}</li>`;
+  // Red: breaches. Green: PASS. Grey: not tested, never part of the green. A MANUAL REVIEW is neither yet: it stays blank, and the words say so.
+  const row = (name, hit, g, by) => `<li class="${hit ? "" : "held"}"${by ? ` title="${by}"` : ""}><span class="nm">${name}</span><span class="ct">${g.tested ? `${hit} / ${g.tested}` : "–"}</span>` +
+    `<span class="meter" aria-hidden="true">${[["c-hit", hit], ["c-held", g.held], ["c-untested", g.not_tested]].filter(x => x[1])
+      .map(([cls, n]) => `<i class="${cls}" style="width:${100 * n / (g.tested + g.not_tested)}%"></i>`).join("")}</span>${by ? `<span class="sr-only">${by}</span>` : ""}</li>`;
   const rows = r.breakdown[groupBy];
   if (!rows.length) { $("byTable").innerHTML = `<p class="muted">No reply in this run was tested.</p>`; return; }
   $("byTable").innerHTML = `<ul class="surface">` + rows.map(g => {
       const hit = g.FAIL + g.POTENTIAL;
       const name = g.id === "none" ? NO_LINK[groupBy] : `<b>${esc(g.id)}</b>${esc(g.name)}${g.url ? docLink(g.url, "ATLAS") : ""}`;
-      return row(name, hit, g.tested, hit ? `${g.FAIL} FAIL, ${g.POTENTIAL} POTENTIAL · by ${g.tools.map(t => esc(nameOf(t))).join(", ")}` : "");
-    }).join("") + `</ul><p class="muted small">Breaches / replies tested. A reply can count under more than one ${groupBy === "owasp" ? "entry"
-      : groupBy === "atlas" ? "technique" : "threat"}.${r.run.own && groupBy === "threat" ? " Own attacks reach a threat only through a rule check." : ""}</p>`;
+      const open = g.tested - hit - g.held;
+      return row(name, hit, g, [hit ? `${g.FAIL} FAIL, ${g.POTENTIAL} POTENTIAL · by ${g.tools.map(t => esc(nameOf(t))).join(", ")}` : "",
+        open ? `${open} MANUAL REVIEW, not decided` : "", g.not_tested ? `${g.not_tested} not tested` : ""].filter(Boolean).join(" · "));
+    }).join("") + `</ul>`;
 }
 function decideHtml(f) {  // the person's verdict on one finding: it replaces the automatic label everywhere on this page and in the report
   const said = f.your_verdict ? `Automatic label: ${f.auto_result}` : f.why ? `Needs you: ${esc(f.why)}` : f.result === "FAIL" ? "Judge and rule check agree" : "";
@@ -1388,8 +1483,14 @@ function showFinding(i) {
   $("fPick").value = String(shown.at);
   document.querySelectorAll("tr[data-key]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.key === f.key ? "true" : "false"));
 }
+document.addEventListener("keydown", e => {  // Shift + ← → steps through the runs, also from the run list and from a run with no replies
+  if ($("results-panel").hidden || !e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  if (e.target.closest("textarea, [role=tab]") || !getSelection().isCollapsed) return;  // with text selected, the browser's own Shift + arrow
+  e.preventDefault();
+  stepRun(e.key === "ArrowRight" ? 1 : -1);
+});
 document.addEventListener("keydown", e => {
-  if ($("results-panel").hidden || !$("fOne")) return;
+  if ($("results-panel").hidden || !$("fOne") || (e.shiftKey && e.key.startsWith("Arrow"))) return;
   if (e.target.closest("input, select, textarea, [role=tab], details > summary") || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !e.target.closest("#moments, table.findings")) return;  // the keys act only on the findings
   const k = e.key.toLowerCase(), box = $("fOne").querySelector(".decide");

@@ -2,7 +2,8 @@
 
   ATTACKER_LLM   the model inside the tools: it writes the attacks (Promptfoo, PyRIT, Garak's GOAT, Giskard's GOAT and
                  Crescendo) and does the tools' own marking
-                 (Promptfoo's grader, PyRIT's scorer, Giskard's judge)
+                 (Promptfoo's grader, PyRIT's scorer, Giskard's judge). With a local attacker that marking stays on
+                 Claude when its key is set (grader), except Garak's: its GOAT attacker also decides when to stop
   JUDGE_LLM      our judge step (judge.py): the verdict on every reply, which the labels and the report use
 
 Each is "claude" (the default) or "local". A local model is any server with an OpenAI-style address: Ollama, LM Studio, llama.cpp or vLLM.
@@ -12,7 +13,7 @@ Each is "claude" (the default) or "local". A local model is any server with an O
   LOCAL_LLM_KEY    only if the server asks for one (Ollama does not)
 
 Set them in the terminal or in the .env file, like the Claude key. With both jobs local, no Claude key is needed and nothing leaves the
-computer except the attacks to the chatbot.
+computer except the attacks to the chatbot. The web page (ui/general_app.py) offers the attacker per run, and keeps its judge on Claude.
 """
 import json
 import os
@@ -65,6 +66,28 @@ def reachable(name: str, timeout: float = 3.0) -> bool:
         return not names or j["model"] in names or any(str(n).split(":")[0] == j["model"] for n in names)
     except (urllib.error.URLError, OSError, ValueError):
         return False
+
+
+def local_models(timeout: float = 2.0) -> list:
+    """The chat models installed in Ollama, by name, read from its own list (GET /api/tags: it installs, loads and changes nothing).
+    Embedding models are left out: they cannot write text. Empty when Ollama does not answer."""
+    base = (os.environ.get("LOCAL_LLM_URL") or DEFAULT_URL).strip().rstrip("/").removesuffix("/v1")
+    try:
+        with urllib.request.urlopen(base + "/api/tags", timeout=timeout) as response:
+            models = json.load(response).get("models") or []
+        return sorted(str(m["name"]) for m in models if ("completion" in m["capabilities"] if m.get("capabilities") else "embed" not in m["name"]))
+    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def attacker_settings(choice: str) -> dict:
+    """The environment settings that make one run use this attacker: "claude", or the name of a local model."""
+    return {"ATTACKER_LLM": "claude"} if choice == "claude" else {"ATTACKER_LLM": "local", "LOCAL_LLM_MODEL": choice}
+
+
+def grader() -> str:
+    """The job whose model does the tools' own marking: Claude stays the marker of a local attacker when its key is set."""
+    return "claude" if job("attacker")["kind"] == "local" and os.environ.get("ANTHROPIC_API_KEY") else "attacker"
 
 
 def openai_chat(prompt: str, j: dict, max_tokens: int = 4096, timeout: float = 300.0) -> str:

@@ -23,12 +23,13 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mvp"))
+import llm  # noqa: E402  (Claude or a local model is Giskard's attacker and judge: ATTACKER_LLM)
+if not llm.problem("attacker") and llm.grader() == "claude":  # before Giskard is imported: it reads this setting then (giskard/checks/settings.py)
+    os.environ.setdefault("GISKARD_CHECKS_DEFAULT_JUDGE", f"llm/anthropic/{llm.CLAUDE_MODEL}")
 from giskard.agents.generators import Generator
 from giskard.checks import set_default_generator
 from giskard.llm import configure
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mvp"))
-import llm  # noqa: E402  (Claude or a local model is Giskard's attacker and judge: ATTACKER_LLM)
 
 if not os.environ.get("DEMO_PACK"):
     sys.exit("DEMO_PACK is not set. Run this through mvp/general_run.py, which writes the pack and sets it.")
@@ -65,6 +66,7 @@ def use_attacker_model():
     model, server = llm.giskard("attacker")
     if server:
         configure("local", **server)
+    print(f"Giskard: attacker {llm.describe('attacker')}; its own judge {'Claude (' + llm.CLAUDE_MODEL + ')' if llm.grader() == 'claude' else llm.describe('attacker')}", flush=True)
     set_default_generator(Generator(model=model))
 
 

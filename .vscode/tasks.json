@@ -20,16 +20,6 @@
       "presentation": { "group": "riptide", "panel": "dedicated" }
     },
     {
-      "label": "Adapter (guarded, 8001)",
-      "type": "process",
-      "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",
-      "args": ["tools\\bench_adapter.py", "--history", "replay", "--port", "8001",
-               "--guardrail-config", "gcfg_01M99RD2BFGX2RS83HZE6WC6EP", "--log-dir", "results_adapter_guarded"],
-      "isBackground": true,
-      "problemMatcher": [],
-      "presentation": { "group": "riptide", "panel": "dedicated" }
-    },
-    {
       "label": "Page (not signed in)",
       "type": "process",
       "command": "${workspaceFolder}\\venv\\Scripts\\python.exe",

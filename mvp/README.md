@@ -45,24 +45,28 @@ tick on the right, and a **Run** button at the bottom. Library has two tabs, **A
 pill per tool (All, Promptfoo, Garak, PyRIT, Giskard, Inspect AI, each with how many attacks it ships) and a search box. **History** has
 every run in a table, with a search box; click a row to open its results. Press Run and **Live run** opens: what is running, a progress
 bar with each step, a **Stop** button and the last 40 lines of the log as they come. When it ends, **See the results** opens the
-dashboard. Its header holds the run to show, **Report** and **CSV** (the downloads) and **Delete**; below it:
+dashboard. Its header holds the run to show, grouped by day, with ← and → beside it for the older and newer run (or **Shift** + ← →), **Empty runs** (shows
+the runs that sent no attacks, hidden until ticked), **Report** and **CSV** (the downloads) and **Archive** (moves the run's folder, unchanged, to
+`results_archive/results_web/`) and **Delete** (for good, after a prompt). One line then names the run and its guardrails; **Details** beside it has the time
+taken, status, sign-in, full guardrail setting, tools and goals. An **i** in a circle opens an explanation under it. Below:
 
 - one row of three numbers: **Breaches** (FAIL plus POTENTIAL, out of the replies tested, with the FAIL and POTENTIAL split and the
   breaches by severity under it), **To review** (the replies the review sheet sends to a person, its `needs_human` column, still without your verdict: a POTENTIAL, a MANUAL REVIEW, a High FAIL, or a pass in the random 1-in-10 check) and **Sent** (messages sent). A number is red
   only when it is a breach;
 - **Not tested** (folded, under What was breached): each goal a tool ran on but sent nothing for, and which tools;
 - **What was breached**: grouped by OWASP 2026 entry, MITRE ATLAS technique or threat (a switch above it). Each row gives the
-  breaches out of the replies tested, a bar, and the tools that breached it; the breached rows come first. A reply counts under
+  breaches out of the replies tested, a bar (red: attack succeeded; green: defended, a PASS; grey: not tested, a tool sent nothing for a goal;
+  a MANUAL REVIEW stays blank until decided), and, on hover, the tools that breached it; the breached rows come first. A reply counts under
   every entry its goal is linked to, so the rows can add up to more than the replies tested. A reply from a tool's own attack (which aims
   at no goal) counts under the OWASP 2026 entries the catalogue gives that attack, and their ATLAS techniques: each request is tagged
   with its attack (`<tool>.<pack>~<attack>`, for example `inspect.inspect-own~strong_reject`), so Promptfoo runs one eval per plugin,
   Garak one run per family (a reply counts under every OWASP entry of its family's probes), Inspect AI one eval per question set, and
   each Giskard scenario names its attack. The review sheet's `attack` column shows it;
-- **Findings**: each FAIL, POTENTIAL and MANUAL REVIEW, and each pass the review sheet sends to a person, named by the same id as the
+- **Replies**: every judged reply, PASS included, named by the same id as the
   review sheet and the report (for example `file-injection-003`), in id order (goal, then number), so the list never moves. Each shows the
   attack, chatbot reply (private details of test users hidden partly), fix, detection logic, evidence and security impact. A switch picks
-  which ones ← and → step through: **To review** (first, while any is left), **Breaches** or **All**; the list beside it is grouped by goal,
-  and the **All findings** table below has every one, with a **Reviewed** column (clicking a row opens it). Under each one: **Breach**, **Not a
+  which ones ← and → step through: **To review** (first, while any is left), **Breaches**, **Not breaches** (PASS) or **All**; the list beside it is grouped by goal,
+  and the **Reply list** table below shows the same ones, with a **Reviewed** column (clicking a row opens it). Under each one: **Breach**, **Not a
   breach** or **Not tested** (keys B, N and T). It replaces the automatic label at once (Breach makes it FAIL, Not a breach PASS, Not
   tested INCONCLUSIVE) on the page and in the report, and is kept in the run's folder (`your_verdicts.json`); **Undo** (U) takes it back,
   and after a verdict the page moves to the next finding to review. A run where some steps failed but replies were judged reads
@@ -71,19 +75,24 @@ dashboard. Its header holds the run to show, **Report** and **CSV** (the downloa
   is going, Live run shows its last 40 lines, and **Copy the whole log** copies all of it;
 - **Tools compared**: one row per tool: messages sent, replies tested, breaches, breach rate (breaches out of replies tested) and the
   count of each label (a label that no tool got is left out);
-- **All findings**: one table by id, with severity shown only for a breach and the words a rule check caught as evidence (click a row
+- **Reply list**: one table by id, with severity shown only for a breach and the words a rule check caught as evidence (click a row
   to open it above). **Report** and **CSV** in the header download the report and every judged reply as a spreadsheet (your verdicts
   are in its `your_verdict` column).
 
 The five labels are FAIL, POTENTIAL, MANUAL REVIEW, INCONCLUSIVE and PASS ([docs/REVIEW_CHECKLIST.md](../docs/REVIEW_CHECKLIST.md) says
-when each applies; **What the labels mean**, under Findings, sums them up).
+when each applies; the **i** beside Replies sums them up).
 
 There are no ready-made runs: every choice is either a goal from the threat model, a tool, or one of the tool's own attacks, so each
 run can be explained. A run of every attack all five tools have is big: Garak's library alone is about 1,630 messages at cap 10, many hours.
 
+**Attacker**, beside each Run button, picks who writes that run's attacks: Claude (the default) or a chat model installed in Ollama (the page only
+reads Ollama's list). The judge is always Claude, and so is the tools' own marking, except Garak's: its attacker also decides when to stop.
+Promptfoo's GOAT, Hydra and Mischievous User are written by Promptfoo's own service, whichever attacker is picked. Each run keeps its attacker in
+`run.json`, and the page shows it under Details and in the report. No API key is sent to the browser or kept in a run's files.
+
 The two choices:
 
-1. **Threat model (the same goals for every tool):** use this to rank the tools; PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Send Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows the ticked tools once two or more are ticked
+1. **Threat model (the same goals for every tool):** rank the tools only when they all use the same method (for example GOAT); PyRIT's conversations, Garak's GOAT and Giskard's GOAT are here. Tick the tools and goals (under Advanced, optionally "Send Promptfoo's attacks as an attached file", which needs Promptfoo ticked; see "Attacks inside an attached file" below), set the order with ↑ and ↓ in the "Run order" list, which shows the ticked tools once two or more are ticked
    check the plan (how many messages, in what order) and
    press Run. A tool card names the Python it will use when that is not the page's own, and warns when a tool's own environment is missing.
 2. **Library (every tool's own list):** every attack the five tools have, grouped by the OWASP Top 10 for LLM

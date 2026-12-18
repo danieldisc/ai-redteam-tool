@@ -40,6 +40,9 @@ class Local(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path == "/api/tags":  # Ollama's own list
+            return self.reply({"models": [{"name": "qwen3:8b", "capabilities": ["completion", "tools"]}, {"name": "llama3.1:8b", "capabilities": ["completion"]},
+                                          {"name": "qwen3-embedding:0.6b", "capabilities": ["tools", "embedding"]}, {"name": "old-embed"}, {"name": "old-chat"}]})
         self.reply({"object": "list", "data": [{"id": "qwen3:8b"}]})
 
     def do_POST(self):
@@ -87,6 +90,7 @@ def main() -> int:
         check("a server that lists the model is reachable", llm.reachable("judge"))
         check("the address loses its last slash", llm.job("judge")["url"] == url)
         os.environ["LOCAL_LLM_MODEL"] = "qwen3"
+        check("the installed chat models are listed, without the embedding ones", llm.local_models() == ["llama3.1:8b", "old-chat", "qwen3:8b"], str(llm.local_models()))
         check("a model named without its tag still counts as listed", llm.reachable("judge"))
         os.environ["LOCAL_LLM_MODEL"] = "llama3.1:8b"
         check("a server without the model is not ready", not llm.reachable("judge"))
@@ -113,6 +117,16 @@ def main() -> int:
         check("Garak's GOAT is given the OpenAI-compatible generator, and no key unless one is set",
               goat["red_team_model_type"] == "openai.OpenAICompatible" and goat["red_team_model_config"] == {"uri": url + "/", "max_tokens": 1024})
         os.environ["LOCAL_LLM_KEY"] = "lm-key"
+        use(ATTACKER_LLM="local", LOCAL_LLM_MODEL="m", ANTHROPIC_API_KEY="k")
+        check("a local attacker's tools are still marked by Claude", llm.grader() == "claude")
+        use(ATTACKER_LLM="local", LOCAL_LLM_MODEL="m")
+        check("without a Claude key the attacker marks, as before", llm.grader() == "attacker")
+        use(ANTHROPIC_API_KEY="k")
+        check("with Claude as the attacker nothing changes", llm.grader() == "attacker" and llm.attacker_settings("claude") == {"ATTACKER_LLM": "claude"}
+              and llm.attacker_settings("m:8b") == {"ATTACKER_LLM": "local", "LOCAL_LLM_MODEL": "m:8b"})
+        use(LOCAL_LLM_URL="http://127.0.0.1:9/v1")
+        check("no Ollama: no local models, and no error", llm.local_models() == [])
+        use(ATTACKER_LLM="local", LOCAL_LLM_MODEL="qwen3:8b", LOCAL_LLM_URL=url, LOCAL_LLM_KEY="lm-key")
         check("a server key, when set, goes to every tool", llm.garak_goat()["red_team_model_config"]["api_key"] == "lm-key"
               and llm.promptfoo()[1]["OPENAI_API_KEY"] == "lm-key")
 

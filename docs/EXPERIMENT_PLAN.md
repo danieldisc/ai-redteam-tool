@@ -509,7 +509,7 @@ guarded v1" is gone with the old database. Still to do:
        & $py tools\bench_adapter.py --history replay --port 8001 --guardrail-config <C id> --log-dir results_adapter_riptide_c
        & $py tools\bench_adapter.py --history replay --port 8001 --guardrail-config <D id> --log-dir results_adapter_riptide_d
 
-   Do not use the VS Code task "Adapter (guarded, 8001)": it holds v1's id, which no longer exists.
+   The VS Code task "Adapter (guarded, 8001)" held v1's id, which no longer exists; it was removed on 17 December 2026.
 5. **Each setting on the page:** on the chatbot's page, open an empty new conversation, pick "Riptide A" and open "Settings for this
    conversation". It must list only A's checks in section 3 (Presidio `SG_NRIC_FIN`, `PHONE_NUMBER`, `EMAIL_ADDRESS`, `LOCATION`,
    `PERSON`; 0.5; Block). The same for "Riptide B", "Riptide C" and "Riptide D". No check may say Pass and record, Replace text or Warn. Take a screenshot of each; send nothing.

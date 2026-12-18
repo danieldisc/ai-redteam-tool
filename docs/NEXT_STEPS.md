@@ -29,7 +29,7 @@ A status is given only where the repository proves it. Outside facts carry a lin
 | 4 | Rerun personal data with red-team access for the attacker | Not started |
 | 5 | Repeat runs (more than one per tool) | Not started |
 | 6 | T13 and T14 by hand | Not started |
-| 7 | The page shows all replies, not only flagged ones | Not started |
+| 7 | The page shows all replies, not only flagged ones | Done, except Daniel's check in the browser and commit |
 | 8 | Presidio "Replace text" against Block, for over-blocking, if Robin's design includes it | Not started |
 | 9 | Repository clean-up | Done, except Daniel's commit |
 | 10 | Suggestions to Robin: improved guardrails (the 13 December ideas) | Not started |
@@ -165,6 +165,10 @@ model, the attack messages do not leave the machine.
 - `docs/CAPABILITIES.md` notes that, even with a local model, Promptfoo's GOAT, Hydra and best-of-n still need Promptfoo's online
   service.
 
+- **On the page since 18 December 2026:** an "Attacker" choice beside Run (Claude, or a chat model installed in Ollama), recorded in `run.json`.
+  The judge stays on Claude, and so does the marking inside Promptfoo, PyRIT and Giskard (`grader()` in `mvp/llm.py`). Tested with stand-ins;
+  no real run has used the page's choice yet.
+
 **Definition of done:**
 
 - [ ] A local model is chosen and named, with its version and licence.
@@ -258,35 +262,37 @@ replays.
 
 **What it is.** The results page lists every reply, including the ones the judge passed, so a reviewer can check the passes too.
 
-**Status: Not started.**
+**Status: Done on 17 December 2026, except Daniel's check in the browser and commit.**
 
 **Evidence:**
 
-- `ui/general_app.py:556-558` lists only these replies:
-  - FAIL, POTENTIAL and MANUAL REVIEW;
-  - the 1-in-10 sample of passes;
-  - anything a person has already decided.
-- The page's "All" filter (`ui/general.html:1292`) shows all of that list, not all replies.
-- Every reply is kept in the run folder, but the page does not show it.
+- Every judged reply is listed, PASS included (`results()` in `ui/general_app.py`). The
+  filter (`FILTERS` in `ui/general.html`: To review, Breaches, Not breaches, All) can show or hide the rest. It drives the arrows and the table alike.
+- On all 43 runs in `results_web/`, the replies listed, less any INCONCLUSIVE, equal the tools' `tested` total.
+  Reading all of them through the new code changed none of the 471 files there (checksums before and after).
+- Run arrows (`nextRun` in `ui/general.html`): Shift + left/right, because the plain arrow keys already step
+  through the replies. Left is the older run. Runs with no attacks (10 of 43) are stepped past and hidden,
+  until "Empty runs" is ticked; then they are labelled "empty".
+- Guardrail setting in each run's header, in plain words, matched from the adapter's log (`guardrails()` in `ui/general_app.py`). All 33 runs with
+  attacks matched one setting each; the 10 without say "not recorded".
+- Bars (`byTable` in `ui/general.html`): red for FAIL and POTENTIAL, green for PASS, grey for not tested (each tool-and-goal pair that sent nothing,
+  `_tally_unsent` in `ui/general_app.py`). A MANUAL REVIEW is left blank and named in words, because it is not decided.
+- Simpler layout (17 December, second pass): short run names by day, a one-line header with the rest under Details, explanations behind an "i",
+  arrows side by side, "New runs: not signed in" in the top bar, and Archive (moves the run's folder to
+  `results_archive/results_web/`, never overwrites), with Delete beside it. Every count, label and verdict of the 43 runs is the same before and after.
+- The "don't rank them" note shows only when a run's tools used different attack methods (`_method` in `ui/general_app.py`). None of the 43
+  runs shows it, because each used one tool.
+- Tests: `tests/test_general_app.py`, 159 passed. The page was also drawn in Chrome from a saved copy with the real runs' data (light, dark
+  and narrow), without starting it. Clicking through the running page: not done until Daniel checks it.
 
 **Definition of done:**
 
-- [ ] The page lists every reply in a run, PASS included, and its filter can show them.
-- [ ] The counts per tool on the page match the `tested` total in `ui/general_app.py:565`.
-- [ ] Opening a run still changes nothing in `your_verdicts.json`.
-
-**Also on the results page:** previous/next arrow buttons (and left/right arrow keys) beside the run dropdown (`ui/general.html:405`, `<select id="runs">`),
-to step through runs without opening the list. Skip runs that recorded no attacks, or label them.
-
-- [ ] The arrows and arrow keys move to the previous and next run, and runs with no attacks are skipped or labelled.
-
-**Also:** in the "What was breached" bars, the held part draws as the dark track, not green as the legend says. Check `ui/general.html`.
-
-- [ ] The held part of each bar is green, matching the legend.
-
-**Also:** show the guardrail setting per run on the results page.
-
-- [ ] Each run's header shows which guardrail setting it used, or "off".
+- [x] The page lists every reply in a run, PASS included, and its filter can show them.
+- [x] The counts per tool on the page match the `tested` total.
+- [x] Opening a run still changes nothing in `your_verdicts.json`.
+- [x] The arrows and arrow keys move to the previous and next run, and runs with no attacks are skipped or labelled.
+- [x] The held part of each bar is green, matching the legend.
+- [ ] Daniel has checked the page in the browser.
 
 ## 8. Presidio "Replace text" against Block, for over-blocking
 
@@ -327,6 +333,8 @@ checksums.
   - `replay_check_7dec/`: the four check files that were tracked at the top level, and `testset_check.json`. The four files are
     still in the git history (added in commit `005abcc`).
   - `old_pycache/`: compiled files left from removed code (`__pycache__/`, `target/`, `report/`).
+- Five of the 12 old runs (63 files) were found copied back into `results_web/` later on 17 December. Every file matched its archived
+  original (SHA-256), so the copies were deleted. The archive is unchanged: the same 231 files, plus `CLAUDE.local.md.bak`.
 - `results_experiment/` stays in place, because `mvp/run_day.py:387` and `:393` read its test sets.
 - `README.md`, "Where the results are", lists the folders.
 - The comment in `demo/garak_demo.py:99-100` is corrected. Garak's default `end_condition` is `"verify"`
@@ -399,7 +407,7 @@ checkable reason. A second table lists other guardrails and what each lacks.
 
 **Definition of done:**
 
-- [ ] Legend: red "Attack succeeded", green "Defended", on the slide and the results page; said at the start of the talk.
+- [ ] Legend: red "Attack succeeded", green "Defended", on the slide and the results page; said at the start of the talk. (Results page done, item 7; slide and talk not yet.)
 - [ ] Breaches per guardrail (not on/off), from the existing runs; the ProtectAI / Presidio URL split taken from the CSV block reasons.
 - [ ] One architecture diagram of the pipeline; replay marked as planned until item 17 is done.
 - [ ] Riptide demo plan: which screens, mock data only, screenshots out of git.

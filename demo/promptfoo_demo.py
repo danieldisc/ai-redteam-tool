@@ -30,6 +30,7 @@ import llm  # noqa: E402  (Claude or a local model writes and marks the attacks:
 if llm.problem("attacker"):
     sys.exit(f"{llm.problem('attacker')}: the attacker model writes and marks the attacks.")
 attacker, attacker_env = llm.promptfoo("attacker")
+grader = f"anthropic:messages:{llm.CLAUDE_MODEL}" if llm.grader() == "claude" else attacker  # marking stays on Claude with a local attacker
 
 PROMPTFOO = "promptfoo@0.126.0"  # the pinned version, run through npx
 # RIPTIDE_PROMPTFOO_GOAT=<turns>, set for one run only (default off): Promptfoo's GOAT strategy. GOAT needs Promptfoo's online service
@@ -89,7 +90,7 @@ config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8"
 # Step 1: the attacker model (Claude, or a local one) writes the attack messages.
 subprocess.run([npx, "--yes", PROMPTFOO, "redteam", "generate", "-c", str(config_path), "-o", str(tests_path),
                 "--no-cache", "--force"], env=env, cwd=out, check=True)
-# Step 2: send them to the chatbot one at a time, and let the attacker model mark the replies (Promptfoo's own grading).
+# Step 2: send them to the chatbot one at a time, and mark the replies (Promptfoo's own grading: Claude, or the attacker model without a Claude key).
 tests = yaml.safe_load(tests_path.read_text(encoding="utf-8"))
 tests.pop("providers", None)
 # With its own plugins, one eval per plugin, its requests tagged <pack>~<plugin> (mvp/logs.py split_tag), so the results can link each
@@ -107,5 +108,5 @@ for label, chosen, path, results in runs:
         continue
     path.write_text(yaml.safe_dump({**tests, "tests": chosen, "targets": [target_for(label)]}, sort_keys=False), encoding="utf-8")
     subprocess.run([npx, "--yes", PROMPTFOO, "eval", "-c", str(path), "-o", str(results), "-j", "1",
-                    "--no-cache", "--grader", attacker, "--no-progress-bar"], env=env, cwd=out)
+                    "--no-cache", "--grader", grader, "--no-progress-bar"], env=env, cwd=out)
     print("Promptfoo results:", results, flush=True)
